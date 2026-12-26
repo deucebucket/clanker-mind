@@ -104,6 +104,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .busy { align-self: flex-start; font-size: 12.5px; color: var(--dim); padding: 2px 4px; }
 #notice a { color: var(--you); }
 #notice { margin: 0; padding: 0 14px 6px; font-size: 11.5px; color: var(--dim); }
+#keeping { margin: 0; padding: 0 14px 6px; font-size: 11.5px; color: var(--dim); }
+#keeping .ghost { font-size: 11.5px; padding: 2px 8px; }
 #updated { margin: 0; padding: 0 14px 8px; font-size: 13px; color: var(--hot); }
 #oops { color: #E08A8A; font-size: 12.5px; padding: 0 14px; }
 form#say { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
@@ -156,7 +158,7 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
 }
 @media (max-width: 699px) and (max-height: 560px) { .scan { height: 24dvh; min-height: 120px; } .meter { display: none; } }
 /* An on-screen keyboard is up: the conversation gets the room that is left */
-.typing #notice, .typing .meter, .typing .readout { display: none; }
+.typing #notice, .typing #keeping, .typing .meter, .typing .readout { display: none; }
 .typing #log { padding-top: 8px; }
 @media (max-width: 699px) {
   .typing .bar, .typing .scan, .typing .tabs { display: none; }
@@ -215,6 +217,7 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
     </form>
     <div id="log"><div class="hello"><b>Say something.</b>It reads how your words feel, lets them wake other words, and builds an answer one word at a time. You can watch each step on the brain. No language model is involved.</div></div>
     <p id="notice" hidden>Everyone here teaches one mind, and your words can turn up in what it says to others. Chats are logged for 90 days so its replies can be checked. Type nothing private. <a href="/about">More about it</a></p>
+    <p id="keeping" hidden>This talk is kept in this browser. <button class="ghost" id="clear" type="button">New conversation</button></p>
     <p id="updated" role="status" hidden>Clanker was updated. <button class="ghost" id="reload" type="button">Load the new version</button></p>
     <div id="oops" role="alert"></div>
     <form id="say">
@@ -435,7 +438,7 @@ function job(word, cls) {
 let running = null, playing = false;
 function showState(st) {
   mark("mind", st.own); calm = st.own[1];
-  if (running && st.version !== running) $("updated").hidden = false;
+  if (running && st.version !== running) { $("updated").hidden = false; handBack = true; }
   running ??= st.version;
   const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even", stats = $("stats");
   for (const [k, v] of [["words", st.words.toLocaleString()], ["people met", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
@@ -501,16 +504,40 @@ async function replay(r, st, used, came, run) {
   await run("memory", "learn", 120); fire("learn", st.turns ? `${st.turns.toLocaleString()} replies measured` : "your words are kept");
 }
 
-// The talk so far stays in this tab, so that loading the page again does not
-// clear it. Closing the tab does.
+// The talk so far stays in this browser until it is cleared here, so that
+// whoever comes back finds it.
 function remember(lines) {
-  try { sessionStorage.setItem("clanker-chat", JSON.stringify([...JSON.parse(sessionStorage.getItem("clanker-chat") || "[]"), ...lines].slice(-80))); } catch {}
+  try { localStorage.setItem("clanker-chat", JSON.stringify([...JSON.parse(localStorage.getItem("clanker-chat") || "[]"), ...lines].slice(-80))); $("keeping").hidden = false; } catch {}
 }
+const hello = $("log").querySelector(".hello");
 try {
-  const lines = JSON.parse(sessionStorage.getItem("clanker-chat") || "[]");
-  if (lines.length) $("log").querySelector(".hello")?.remove();
+  const lines = JSON.parse(localStorage.getItem("clanker-chat") || "[]");
+  if (lines.length) hello.remove();
   for (const [kind, by, text] of lines) bubble(kind === "own" ? "own" : "you", by, text);
+  $("keeping").hidden = !lines.length;
 } catch {}
+// The mind holds a talk only while its server runs. After that the page hands
+// back the end of it, so that coming back goes on where it was left.
+let handBack = !hello.isConnected;
+async function takeUp(who) {
+  if (!handBack) return;
+  let lines = [];
+  try { lines = JSON.parse(localStorage.getItem("clanker-chat") || "[]"); } catch {}
+  lines = lines.filter(([kind, by]) => kind === "own" || by === who).slice(-12);
+  // Losing the thread is better than not being heard.
+  try { await post("/resume", [who, ...lines.map(([kind, , text]) => (kind === "own" ? "<" : ">") + text.replace(/\n/g, " "))].join("\n")); } catch {}
+  handBack = false;
+}
+$("clear").addEventListener("click", async () => {
+  if (playing) return;
+  $("clear").disabled = true; $("oops").textContent = "";
+  try {
+    await post("/new", $("who").value.trim() || "you");
+    try { localStorage.removeItem("clanker-chat"); } catch {}
+    handBack = false; letGo(); $("log").replaceChildren(hello); $("keeping").hidden = true; $("text").focus();
+  } catch (err) { $("oops").textContent = "The last talk is still going: " + err.message; }
+  $("clear").disabled = false;
+});
 
 // The owner's browser is given a key once, after the # so it is never sent
 // with a page, and can then mark replies.
@@ -556,7 +583,7 @@ $("say").addEventListener("submit", async e => {
   $("send").disabled = true; $("oops").textContent = ""; $("log").querySelector(".hello")?.remove(); $("text").value = "";
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
   gauge("processor", "measuring", 0); playing = true;
-  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); await play(who, text, out.reply, out.state, out.parts, out.used, out.id); }
+  try { await takeUp(who); const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); await play(who, text, out.reply, out.state, out.parts, out.used, out.id); }
   catch (err) { $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); }
   finally { playing = false; $("send").disabled = false; if (!touch) $("text").focus(); }
 });

@@ -49,8 +49,8 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use clanker_mind::{
-    mask, Audit, Composed, Disposition, EngineProcess, Meter, Mind, Rating, Ratings, Reply, Tally,
-    Usage, Version, KEPT,
+    mask, Audit, Composed, Disposition, EngineProcess, Meter, Mind, Rating, Ratings, Reply, Side,
+    Tally, Usage, Version, KEPT,
 };
 use clanker_vadugwi::Vadugwi;
 
@@ -61,6 +61,9 @@ const PUBLIC_MAX_BODY: usize = 2000;
 const PUBLIC_MAX_REMARK: usize = 400;
 /// Connections served at once; more than this are turned away.
 const MOST_AT_ONCE: usize = 64;
+/// Lines of an earlier talk taken up again. Its subject fades with each line,
+/// so older ones would hardly count.
+const RESUMED: usize = 12;
 /// How long a visitor has to send a whole request.
 const PATIENCE: Duration = Duration::from_secs(10);
 /// Remarks one address may send in a burst, and how long each takes to earn
@@ -523,26 +526,14 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             if name.is_empty() || text.is_empty() {
                 return respond(stream, "400 Bad Request", "text/plain", "say who and what");
             }
-            // Strangers can pick any name, so in public a person is their
-            // name and the key their own browser holds: nobody can ask for
-            // someone else's memories by typing their name.
-            let who = if public {
-                if key.len() < 16 || text.chars().count() > PUBLIC_MAX_REMARK {
-                    return respond(
-                        stream,
-                        "400 Bad Request",
-                        "text/plain",
-                        "too long, or no key",
-                    );
-                }
-                let name: String = name
-                    .chars()
-                    .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
-                    .take(24)
-                    .collect();
-                format!("{}#{key}", name.trim())
-            } else {
-                name.to_owned()
+            let short = !public || text.chars().count() <= PUBLIC_MAX_REMARK;
+            let Some(who) = person(name, &key, public).filter(|_| short) else {
+                return respond(
+                    stream,
+                    "400 Bad Request",
+                    "text/plain",
+                    "too long, or no key",
+                );
             };
             if public && !hold(&shared.pace).allow(from, Instant::now()) {
                 return respond(
@@ -596,6 +587,30 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             }
             respond(stream, "200 OK", "application/json", &json)
         }
+        ("POST", "/new" | "/resume") => {
+            let (name, lines) = body.split_once('\n').unwrap_or((&body, ""));
+            let Some(who) = person(name.trim(), &key, public).filter(|w| !w.is_empty()) else {
+                return respond(stream, "400 Bad Request", "text/plain", "say who");
+            };
+            if public && !hold(&shared.pace).allow(from, Instant::now()) {
+                return respond(
+                    stream,
+                    "429 Too Many Requests",
+                    "text/plain",
+                    "that is a lot at once, wait a few seconds",
+                );
+            }
+            let mut mind = hold(&shared.mind);
+            let done = if path == "/new" {
+                mind.begin(&who)?;
+                true
+            } else {
+                mind.resume(&who, &lines_of(lines))?
+            };
+            drop(mind);
+            let done = if done { "true" } else { "false" };
+            respond(stream, "200 OK", "application/json", done)
+        }
         ("POST", "/read") if public => respond(
             stream,
             "403 Forbidden",
@@ -617,6 +632,37 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
         }
         _ => respond(stream, "404 Not Found", "text/plain", "not found"),
     }
+}
+
+/// Who somebody is to the mind. Strangers can pick any name, so in public a
+/// person is their name and the key their own browser holds: nobody can ask
+/// for someone else's memories by typing their name.
+fn person(name: &str, key: &str, public: bool) -> Option<String> {
+    if !public {
+        return Some(name.to_owned());
+    }
+    let name: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+        .take(24)
+        .collect();
+    (key.len() >= 16).then(|| format!("{}#{key}", name.trim()))
+}
+
+/// The end of a talk as a page hands it back: each line opens with `<` if the
+/// mind said it and `>` if they did.
+fn lines_of(text: &str) -> Vec<(Side, &str)> {
+    let line = |line| -> Option<(Side, &str)> {
+        let (side, said) = match str::split_at_checked(line, 1)? {
+            ("<", said) => (Side::Mind, said),
+            (">", said) => (Side::Them, said),
+            _ => return None,
+        };
+        let short = said.chars().count() <= PUBLIC_MAX_REMARK;
+        (short && !said.trim().is_empty()).then_some((side, said.trim()))
+    };
+    let all: Vec<_> = text.lines().filter_map(line).collect();
+    all[all.len().saturating_sub(RESUMED)..].to_vec()
 }
 
 /// Sent with everything: keep to encryption, take the type as given, tell other
@@ -846,6 +892,36 @@ mod tests {
                 assert!(!page.contains(inline), "{inline}");
             }
         }
+    }
+
+    #[test]
+    fn a_talk_is_read_back_line_by_line() {
+        let long = format!(">{}", "x".repeat(PUBLIC_MAX_REMARK + 1));
+        for n in 0..200 {
+            let mut text = String::new();
+            for k in 0..n {
+                text += &format!(">said {k}\n<answered {k}\n?no side\n>  \n\u{e9}\n\n{long}\n");
+            }
+            let lines = lines_of(&text);
+            assert_eq!(lines.len(), RESUMED.min(2 * n));
+            for (back, (side, said)) in lines.iter().rev().enumerate() {
+                let k = n - 1 - back / 2;
+                let (is, words) = [(Side::Mind, "answered"), (Side::Them, "said")][back % 2];
+                assert_eq!((*side, *said), (is, format!("{words} {k}").as_str()));
+            }
+        }
+    }
+
+    #[test]
+    fn in_public_a_name_alone_is_nobody() {
+        let key = "0123456789abcdef";
+        assert_eq!(person("Sam", "short", true), None);
+        assert_eq!(person("S#a\nm", key, true).unwrap(), format!("Sam#{key}"));
+        assert_ne!(
+            person("Sam", key, true),
+            person("Sam", "fedcba9876543210", true)
+        );
+        assert_eq!(person("Sam", "", false).unwrap(), "Sam");
     }
 
     #[test]

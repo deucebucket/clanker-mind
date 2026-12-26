@@ -11,7 +11,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use clanker_mind::{Disposition, EngineProcess, Lesson, Mind};
+use clanker_mind::{Disposition, EngineProcess, Lesson, Mind, Side};
 use clanker_testkit::SplitMix64;
 
 fn root() -> PathBuf {
@@ -523,4 +523,81 @@ fn you_is_the_mind_itself() {
     }
     let (own, theirs) = (worth_after("you are so kind"), worth_after("he is so kind"));
     assert!(own > theirs, "{own} {theirs}");
+}
+
+/// A mind that has heard enough talk about a few things to hold a subject.
+fn talkative(name: &str) -> (PathBuf, Mind<EngineProcess>) {
+    let path = fresh(name);
+    let mut mind = open(&path, Disposition::EVEN, false);
+    let things = [["garden", "roses"], ["guitar", "songs"], ["soup", "onions"]];
+    let mut talk = String::new();
+    for n in 0..60 {
+        let [a, b] = things[n % 3];
+        talk += &format!("I love my {a}.\nDo you have {b}?\nMy {a} has {b}.\nI like {b} too.\n\n");
+    }
+    mind.overhear_all(&repo(), &talk, 2).unwrap();
+    (path, mind)
+}
+
+fn minds(reply: &clanker_mind::Reply, word: &str) -> bool {
+    reply.minded.iter().any(|(w, _)| w == word)
+}
+
+#[test]
+fn a_new_talk_does_not_carry_the_last_one() {
+    let (_, mut mind) = talkative("new_talk.words");
+    for n in 0..60 {
+        let (went_on, began) = (format!("goes on {n}"), format!("begins {n}"));
+        for who in [&went_on, &began] {
+            for line in ["I love my garden.", "You are awful and I hate you."] {
+                mind.hear(who, line).unwrap();
+            }
+            assert!(mind.is_talking_with(who));
+        }
+        mind.begin(&began).unwrap();
+        assert!(!mind.is_talking_with(&began));
+        let same = mind.hear(&went_on, "My guitar has songs.").unwrap();
+        let new = mind.hear(&began, "My guitar has songs.").unwrap();
+        assert!(minds(&same, "garden") && !minds(&new, "garden"));
+        assert!(minds(&new, "guitar"));
+        let first = mind
+            .hear(&format!("stranger {n}"), "My guitar has songs.")
+            .unwrap();
+        assert_eq!(new.speaker, first.speaker, "no mood is left over");
+        assert_ne!(same.speaker, new.speaker);
+    }
+    mind.begin("never met").unwrap();
+    assert!(mind.state_of("never met").is_none());
+}
+
+#[test]
+fn a_talk_is_taken_up_after_a_restart() {
+    let (path, mut mind) = talkative("taken_up.words");
+    for n in 0..40 {
+        mind.hear(&format!("friend {n}"), "I love my garden.")
+            .unwrap();
+    }
+    mind.close().unwrap();
+    let mut mind = open(&path, Disposition::EVEN, false);
+    let lines = [
+        (Side::Them, "I love my garden."),
+        (Side::Mind, "Do you have roses?"),
+    ];
+    let (words, learned) = (mind.memory().len(), mind.learned_contagion());
+    for n in 0..40 {
+        let who = format!("friend {n}");
+        let felt = mind.state_of(&who);
+        assert!(mind.resume(&who, &lines).unwrap());
+        assert!(!mind.resume(&who, &lines).unwrap(), "it has it in hand");
+        assert_eq!(mind.state_of(&who), felt, "nothing is felt twice");
+        let reply = mind.hear(&who, "Yes, it does.").unwrap();
+        assert!(minds(&reply, "garden") && minds(&reply, "roses"));
+        // It was only told that it had said this, so it learns nothing of
+        // how that went.
+        assert_eq!(mind.learned_contagion(), learned);
+    }
+    assert!(mind.memory().len() >= words);
+    assert!(!mind.resume("friend 0", &[]).unwrap());
+    let lost = mind.hear("somebody new", "Yes, it does.").unwrap();
+    assert!(!minds(&lost, "garden"));
 }

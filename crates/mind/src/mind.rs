@@ -231,6 +231,9 @@ struct Last {
     subject: Subject,
     /// What it said to them of late, and how freshly: 1 when just said.
     lately: BTreeMap<String, f64>,
+    /// Whether the mind was there. What it was only told of is not learned
+    /// from: it cannot know that those were its own words.
+    witnessed: bool,
 }
 
 /// A mind with a memory, a temperament and a growing sense of how its words
@@ -357,8 +360,12 @@ impl<R: Reader> Mind<R> {
         let speaker = express(before, heard.felt, &self.listener_params);
         let last = self.last.remove(who);
 
-        if let (Some((_, told)), Some(prior)) = (last.as_ref().and_then(|l| l.told.as_ref()), known)
-        {
+        if let (Some((_, told)), Some(prior)) = (
+            last.as_ref()
+                .filter(|l| l.witnessed)
+                .and_then(|l| l.told.as_ref()),
+            known,
+        ) {
             // Raw readings on both sides: the smoothed state lags, and a
             // lagging observation would teach the mind that its words
             // barely matter.
@@ -422,11 +429,11 @@ impl<R: Reader> Mind<R> {
             .iter()
             .max_by(|a, b| a.worth().total_cmp(&b.worth()))
             .cloned();
-        let answering = last
-            .as_ref()
+        let witnessed = last.as_ref().filter(|l| l.witnessed);
+        let answering = witnessed
             .and_then(|l| l.told.as_ref())
             .map(|(said, read)| (said.as_str(), *read));
-        let earlier = last.as_ref().map(|l| l.text.as_str());
+        let earlier = witnessed.map(|l| l.text.as_str());
         self.store
             .hear(who, earlier, answering, text, &heard, speaker)?;
         let mut minded = self.store.talk_about(&subject);
@@ -444,6 +451,7 @@ impl<R: Reader> Mind<R> {
                 lately,
                 text: text.to_owned(),
                 told: said.as_ref().map(|s| (s.text.clone(), s.reading)),
+                witnessed: true,
             },
         );
         self.save()?;
@@ -542,6 +550,39 @@ impl<R: Reader> Mind<R> {
         })
     }
 
+    /// Start a new talk with `who`. What the last one was about, what was said
+    /// in it and the mood it left are let go of. What the mind knows of them
+    /// stays.
+    pub fn begin(&mut self, who: &str) -> io::Result<()> {
+        self.last.remove(who);
+        if let Some(person) = self.people.get_mut(who) {
+            person.state = Vadugwi::NEUTRAL;
+            person.last_heard = Vadugwi::NEUTRAL;
+            self.save()?;
+        }
+        Ok(())
+    }
+
+    /// Whether a talk with `who` is under way.
+    pub fn is_talking_with(&self, who: &str) -> bool {
+        self.last.contains_key(who)
+    }
+
+    /// Take up a talk with `who` where it was left, from the lines of it they
+    /// still have. Does nothing if the mind still has it in hand. How they
+    /// felt is known from before, so the lines do not count for it twice.
+    pub fn resume(&mut self, who: &str, lines: &[(Side, &str)]) -> io::Result<bool> {
+        if lines.is_empty() || self.is_talking_with(who) {
+            return Ok(false);
+        }
+        let known = self.people.get(who).copied();
+        self.join(who, lines)?;
+        if let Some(person) = known {
+            self.people.insert(who.to_owned(), person);
+        }
+        Ok(true)
+    }
+
     /// Come into a talk already under way: who said each line, the mind or
     /// `who`, and what. It takes in the subject and how they feel, and learns
     /// nothing.
@@ -551,6 +592,7 @@ impl<R: Reader> Mind<R> {
             told: None,
             subject: Subject::default(),
             lately: BTreeMap::new(),
+            witnessed: false,
         };
         for &(side, text) in lines {
             let felt = self.reader.read(text)?.felt;
