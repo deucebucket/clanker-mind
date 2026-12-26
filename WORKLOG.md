@@ -60,6 +60,8 @@ The ranges are over development sets and settings. The final sets are still seal
 
 **Not shipped: letting go of an old subject sooner.** Asked cold what color the sky is, it says "Blue." After a long talk about other things it said "That's a beautiful color", because the older words together outweighed "sky". Making unrelated old words step back when a line has a clear subject of its own brought "Blue." back. On talks spliced so that the subject changes, the new reply was preferred 56% ± 8 of 41 times, and on a larger new set 57% ± 5 of 119. On talks that keep their subject, 52% ± 9 of 31. The bar set before the larger run was two standard errors above half, and this is about one and a half.
 
+**A talk goes on, or a new one starts.** The page forgot the talk when its tab was closed, and the mind did when its server started anew. Yet it carried the subject and mood of an old talk into the next one. Now the talk is kept in the visitor's browser and taken up where it was left. **New conversation** lets go of its subject and mood; what the mind knows about somebody stays. Lines a page hands back are not learned from, since the mind cannot know they were its own. [#40](https://github.com/deucebucket/clanker-mind/issues/40)
+
 **Also that day**
 
 - Said to Clanker, "you" means Clanker. [#17](https://github.com/deucebucket/clanker-mind/pull/17)
