@@ -213,13 +213,13 @@ fn folder(at: &Path) -> u64 {
         .map_or(0, |about| bytes_under(at, about.dev()))
 }
 
-/// How big it is and what it has cost to run, for the page about it.
 /// What the mind says it was taught from, one source to a line, in a file
 /// that goes wherever the mind goes: `x.from` beside `x.words`.
 fn taught_from(weights: &Path) -> String {
     std::fs::read_to_string(weights.with_extension("from")).unwrap_or_default()
 }
 
+/// How big it is and what it has cost to run, for the page about it.
 fn facts(shared: &Shared) -> String {
     let (helper, words) = {
         let mind = hold(&shared.mind);
