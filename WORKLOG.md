@@ -72,6 +72,14 @@ The ranges are over development sets and settings. The final sets are still seal
 
 None of the three is live. Better picking did not make better talk: of the 24 drafts it writes, the one it says beats only 61% of the others in a blind reading of 90 talks, where 50% is chance. The choice is what holds it back. [#29](https://github.com/deucebucket/clanker-mind/issues/29)
 
+**A correction.** The 61% above came from yes or no marks on single replies, and those lean towards short, bland ones. A choice learned from such marks looked ten points better and was preferred only 47% ± 5 of 92 times, with replies down to three words. Drafts are now compared side by side, at the same length.
+
+**The engine reads everyday talk better.** Of 649 ordinary remarks it had read as low, a blind reading found 16% really were. "I don't know" counted as "nobody loves me", plain words wore a feeling away, and "glad" held none. On 610 everyday remarks nobody tuned on, it is now right about bad, even or good 54.9% of the time, up from 48.0%. By itself this did not make the replies better: 90 of 400 changed, and the new ones were preferred 50% ± 5 of the time. [clanker#196](https://github.com/deucebucket/clanker/pull/196)
+
+**Not shipped: a choice that liked reciting.** The weights it chooses by were fitted again, on 2,001 blind comparisons between two drafts of the same talk, then fixed and tried once on 600 other talks. The new reply was preferred 58.2% ± 2.9 of 297 times. But long sentences copied from what it heard went from 33% to 45%, and the goal is 30% or less. Fitted again with copying kept at 34%, it agreed with the reader 1.4 ± 1.0 points oftener than today's weights, which is not clear of chance. A recited sentence hangs together and its own sometimes do not, and the reader rewards that. So the thing to mend is how its own sentences hold together. [#29](https://github.com/deucebucket/clanker-mind/issues/29)
+
+**A plain goodbye is plain.** The engine read "goodbye" as distress. [clanker#197](https://github.com/deucebucket/clanker/pull/197)
+
 **Also that day**
 
 - Said to Clanker, "you" means Clanker. [#17](https://github.com/deucebucket/clanker-mind/pull/17)
