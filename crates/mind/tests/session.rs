@@ -601,3 +601,29 @@ fn a_talk_is_taken_up_after_a_restart() {
     let lost = mind.hear("somebody new", "Yes, it does.").unwrap();
     assert!(!minds(&lost, "garden"));
 }
+
+/// What a page says was said is not proof that it was.
+#[test]
+fn nothing_is_learned_from_lines_handed_back() {
+    let (path, mut mind) = talkative("handed_back.words");
+    for n in 0..60 {
+        let who = format!("friend {n}");
+        let theirs = format!("My submarine{n} is haunted.");
+        let own = format!("Every accordion{n} explodes.");
+        let lines = [(Side::Them, theirs.as_str()), (Side::Mind, own.as_str())];
+        assert!(mind.resume(&who, &lines).unwrap());
+        for line in ["I love my garden.", "My guitar has songs.", "I like soup."] {
+            mind.hear(&who, line).unwrap();
+        }
+    }
+    mind.close().unwrap();
+    for file in ["words", "fresh", "mind"] {
+        let kept = fs::read(path.with_extension(file)).unwrap();
+        for word in ["submarine", "haunted", "accordion", "explodes"] {
+            let found = kept.windows(word.len()).any(|w| w == word.as_bytes());
+            assert!(!found, "{word} in {file}");
+        }
+    }
+    let kept = fs::read(&path).unwrap();
+    assert!(kept.windows(6).any(|w| w == b"garden"));
+}

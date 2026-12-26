@@ -600,14 +600,35 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                     "that is a lot at once, wait a few seconds",
                 );
             }
+            let lines = lines_of(lines);
             let mut mind = hold(&shared.mind);
             let done = if path == "/new" {
                 mind.begin(&who)?;
                 true
             } else {
-                mind.resume(&who, &lines_of(lines))?
+                mind.resume(&who, &lines)?
             };
             drop(mind);
+            if let Some(audit) = shared.audit.as_ref().filter(|_| done) {
+                let what = if path == "/new" {
+                    "\"began\":true".to_owned()
+                } else {
+                    let said = lines.iter().map(|&(side, said)| {
+                        let by = if side == Side::Mind { "mind" } else { "them" };
+                        format!("[{},{}]", quote(by), quote(said))
+                    });
+                    format!("\"handed_back\":{}", list(said))
+                };
+                let line = format!(
+                    "{},\"name\":{},\"visitor\":{},{what}",
+                    shared.version.fields(),
+                    quote(shown(&who, public)),
+                    quote(&mask(&key))
+                );
+                if let Err(e) = audit.write(&line) {
+                    eprintln!("a chat was not logged: {e}");
+                }
+            }
             let done = if done { "true" } else { "false" };
             respond(stream, "200 OK", "application/json", done)
         }

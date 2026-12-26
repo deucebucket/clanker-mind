@@ -229,6 +229,9 @@ struct Last {
     told: Option<(String, Vadugwi)>,
     /// What the talk is about.
     subject: Subject,
+    /// The same, from what the mind heard and said itself and not from what
+    /// it was told had been said. Only this is learned from.
+    seen: Subject,
     /// What it said to them of late, and how freshly: 1 when just said.
     lately: BTreeMap<String, f64>,
     /// Whether the mind was there. What it was only told of is not learned
@@ -386,7 +389,9 @@ impl<R: Reader> Mind<R> {
         let target = self.aim(speaker);
         let earlier = last.as_ref().and_then(|l| l.told.as_ref());
         let mut subject = last.as_ref().map(|l| l.subject.clone()).unwrap_or_default();
-        self.store.follow_talk(&mut subject, text);
+        let mut seen = last.as_ref().map(|l| l.seen.clone()).unwrap_or_default();
+        self.store.follow_talk(&mut seen, text);
+        subject.hear(text);
         let cue = Cue {
             text,
             subject: &subject,
@@ -442,12 +447,14 @@ impl<R: Reader> Mind<R> {
         lately.retain(|_, fresh| *fresh > FORGOTTEN);
         if let Some(said) = &said {
             subject.hear(&said.text);
+            seen.hear(&said.text);
             lately.insert(said.text.clone(), 1.0);
         }
         self.last.insert(
             who.to_owned(),
             Last {
                 subject,
+                seen,
                 lately,
                 text: text.to_owned(),
                 told: said.as_ref().map(|s| (s.text.clone(), s.reading)),
@@ -591,6 +598,7 @@ impl<R: Reader> Mind<R> {
             text: String::new(),
             told: None,
             subject: Subject::default(),
+            seen: Subject::default(),
             lately: BTreeMap::new(),
             witnessed: false,
         };

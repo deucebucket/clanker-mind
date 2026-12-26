@@ -478,7 +478,7 @@ async function play(who, said, r, st, parts, used, id) {
     meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
     rateable(b, id);
   } else bubble("quiet", "No reply", "It has no words for this yet. It learned from yours.");
-  remember([["you", who, said], ...(r.said ? [["own", "Clanker", r.said.text]] : [])]);
+  remember([["you", who, said], ...(r.said ? [["own", "Clanker", r.said.text, who]] : [])]);
   replay(r, st, used, came, async (...step) => { await run(...step); if (now !== turn) throw replay; }).catch(e => { if (e !== replay) throw e; });
 }
 async function replay(r, st, used, came, run) {
@@ -523,7 +523,7 @@ async function takeUp(who) {
   if (!handBack) return;
   let lines = [];
   try { lines = JSON.parse(localStorage.getItem("clanker-chat") || "[]"); } catch {}
-  lines = lines.filter(([kind, by]) => kind === "own" || by === who).slice(-12);
+  lines = lines.filter(([kind, by, , to]) => (kind === "own" ? to : by) === who).slice(-12);
   // Losing the thread is better than not being heard.
   try { await post("/resume", [who, ...lines.map(([kind, , text]) => (kind === "own" ? "<" : ">") + text.replace(/\n/g, " "))].join("\n")); } catch {}
   handBack = false;
