@@ -56,7 +56,7 @@ The ranges are over development sets and settings. The final sets are still seal
 | Kneser-Ney counting for word order | Guesses the next word better (surprise 3.74, from 4.13) but tells a broken sentence from a whole one worse |
 | Scoring how sound a sentence is on average | Preferred 49% and 52%, two ways, and copied more |
 
-**The page held back the answer.** An outside tester timed 7 to 8 seconds a reply. The server had taken 0.31 to 0.48. The page waited for the brain to finish its replay before it showed the reply. Now the reply comes first and the replay runs beside it: 0.7 and 0.8 seconds in a browser, against a small test mind. Loading the page again no longer clears the talk.
+**The page held back the answer.** An outside tester timed 7 to 8 seconds a reply. The server had taken 0.31 to 0.48. The page waited for the brain to finish its replay before it showed the reply. Now the reply comes first and the replay runs beside it: 0.7 and 0.8 seconds in a browser, against a small test mind. Loading the page again no longer clears the talk. The replay takes about 2 seconds, and the paths it took stay lit until the next remark.
 
 **Also that day**
 
