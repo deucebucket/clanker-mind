@@ -186,6 +186,8 @@ pub struct Reply {
     pub wanted: Option<Vadugwi>,
     /// What was made of the remark: its feeling, and each word's class.
     pub heard: Reading,
+    /// How it landed on the mind, to whom "you" is itself.
+    pub landed: Reading,
     /// The speaker's tracked state after saying it.
     pub speaker: Vadugwi,
     /// The mind's own state after hearing it.
@@ -335,7 +337,8 @@ impl<R: Reader> Mind<R> {
                 .observe(prior.last_heard, *told, heard.felt, &Params::default());
             self.relearn();
         }
-        self.own = receive(self.rested(), heard.felt, &self.own_params);
+        let landed = self.reader.lands(text)?;
+        self.own = receive(self.rested(), landed.felt, &self.own_params);
         self.people.insert(
             who.to_owned(),
             Person {
@@ -412,6 +415,7 @@ impl<R: Reader> Mind<R> {
             recalled,
             wanted,
             heard,
+            landed,
             speaker,
             own: self.own,
         })

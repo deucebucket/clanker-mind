@@ -464,3 +464,23 @@ fn what_is_right_after_one_remark_can_be_wrong_after_another() {
     mind.close().unwrap();
     check(&mut open(&path, Disposition::EVEN, false), "after");
 }
+
+/// What is said to the mind is about it when it says "you", and only then.
+#[test]
+fn you_is_the_mind_itself() {
+    let worth_after = |remark: &str| {
+        let path = fresh("receiver.words");
+        let mut mind = open(&path, Disposition::EVEN, false);
+        mind.hear("someone", remark).unwrap();
+        mind.own().w
+    };
+    for word in ["useless", "stupid", "worthless", "pathetic"] {
+        let own = worth_after(&format!("you're {word}"));
+        for other in ["he is", "I am"] {
+            let theirs = worth_after(&format!("{other} {word}"));
+            assert!(own < theirs, "you're {word}: {own}, {other}: {theirs}");
+        }
+    }
+    let (own, theirs) = (worth_after("you are so kind"), worth_after("he is so kind"));
+    assert!(own > theirs, "{own} {theirs}");
+}
