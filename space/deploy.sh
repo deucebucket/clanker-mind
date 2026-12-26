@@ -59,6 +59,9 @@ refuse() { echo "$want" > "$home/refused"; echo "${want:0:8} was refused: $1" >&
 
 git checkout -q --detach "$want"
 git submodule update -q --init
+# A link in a commit could bring files of this machine into the image.
+links="$(git ls-tree -r HEAD | grep '^120000' || true; git -C clanker ls-tree -r HEAD engine | grep '^120000' || true)"
+[ -z "$links" ] || refuse "it has symbolic links in it"
 CLANKER_SOURCE="$PWD" "$tools/assemble.sh" "$work/build"
 docker build -q -t "$name:${want:0:12}" "$work/build" >/dev/null || refuse "it does not build"
 
