@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use clanker_dynamics::Params;
-use clanker_memory::{Cue, MemoryStore, OpenError};
+use clanker_memory::{Cue, MemoryStore, OpenError, Subject};
 use clanker_testkit::SplitMix64;
 use clanker_vadugwi::{Class, Phase, Reading, Sorted, Vadugwi};
 
@@ -74,6 +74,7 @@ fn told(store: &MemoryStore) -> String {
                 text,
                 felt: Vadugwi::NEUTRAL,
                 earlier: None,
+                subject: &Subject::default(),
                 state: Vadugwi::NEUTRAL,
                 target: Vadugwi::NEUTRAL,
             };

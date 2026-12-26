@@ -28,9 +28,9 @@ to disk or if the classes differ from the engine's.
 
 ## Being changed now (2026-12-26)
 
-The public site runs the voice of 2026-12-25 with a newer page. The voice in
-this tree is newer and is NOT live: it has not met its goal yet. The goal,
-the numbers so far and the work still open are in the GitHub issues.
+The public site runs the voice of 2026-12-26. It has not met its goal yet. What
+was measured is in WORKLOG.md: add to the top of it with every change that was
+measured, failures too. The work still open is in the GitHub issues.
 
 - **Choosing.** A finished reply is chosen by `Composed::worth`, a sum of learned
   weights: how the whole of it answers (`Voice::answering`), how likely it was
@@ -40,6 +40,16 @@ the numbers so far and the work still open are in the GitHub issues.
   back, how its feeling suits, and where it leaves the listener. The weights
   were fitted on tutors' marks (`mind.rs`), each part of the lessons judged by
   what the rest taught.
+- **Subject.** `company.rs` learns which telling words share a talk, and a talk's
+  own words stay on the mind (`Subject`), fading by .85 a line. A draft is
+  weighed by how close its telling words are to them (`KEEPS`). On 267 unheard
+  talks a blind judge that reads the whole talk preferred the changed replies
+  59% of the time (110 changed, ±5), and long sentences copied fell from 46% to
+  38%. Tried and left out: favouring those words while building (55%), and
+  scoring the average join of a sentence (49%, and more copying), although the
+  average join tells a broken sentence from a whole one better than the weakest.
+- **Repeating.** What it just said to someone costs a draft with that person
+  only, and less with each line since. It used to be barred for everyone.
 - **Tutoring.** `examples/tutor.rs` reads lessons: a remark, then replies marked
   `* ` best, `+ ` good or `- ` bad, with the wrong words after a tab. Marks change
   three weights: a word, a join of two words, and a word of a reply after a

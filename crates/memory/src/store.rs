@@ -9,6 +9,7 @@ use clanker_vadugwi::{Class, Phase, Raw, Reading, Vadugwi};
 use crate::claims::{ask, claims, Ask, Names, Owner, NAME};
 use crate::classes::Classes;
 use crate::codec::{Pack, Unpack};
+use crate::company::{Company, Subject};
 use crate::deeds::Deeds;
 use crate::manner::Manner;
 use crate::tagger::{tag, Kinds, Parsed, Part};
@@ -18,7 +19,7 @@ use crate::web::{tokenize, Web, WordId};
 /// What a weights file starts with, before the digit of its version.
 const MAGIC: &[u8; 7] = b"CLKWTS0";
 /// The version written. Every one from [`OLDEST`] on can be read.
-const VERSION: u8 = 8;
+const VERSION: u8 = 9;
 const OLDEST: u8 = 4;
 /// Intent is not a feeling a word carries.
 const FEELING: Raw = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0];
@@ -31,6 +32,8 @@ const LINK_POOL: usize = 48;
 const THEIR_OWN: f64 = 2.0;
 /// Meetings below which a weight fades after a long read.
 const FADE: u32 = 2;
+/// Talks two words must have shared to stay tied after a long read.
+const TALKS: u32 = 3;
 
 /// Why a store could not be opened.
 #[derive(Debug)]
@@ -105,6 +108,8 @@ pub struct Cue<'a> {
     pub felt: Vadugwi,
     /// The line they said it in answer to, if there was one.
     pub earlier: Option<&'a str>,
+    /// What the talk is about, this line included.
+    pub subject: &'a Subject,
     /// How the listener feels now.
     pub state: Vadugwi,
     /// Where they should end up; their baseline.
@@ -140,6 +145,7 @@ struct Person {
 struct Weights {
     web: Web,
     voice: Voice,
+    company: Company,
     kinds: Kinds,
     classes: Classes,
     manner: Manner,
@@ -226,6 +232,7 @@ impl Weights {
     fn absorb(&mut self, other: Weights) {
         self.web.absorb(&other.web);
         self.voice.absorb(&other.voice);
+        self.company.absorb(&other.company);
         self.kinds.absorb(&other.kinds);
         self.classes.absorb(&other.classes);
         self.manner.absorb(&other.manner);
@@ -265,6 +272,7 @@ impl Weights {
             person.deeds.pack(out);
         }
         pack_facts(out, &self.own);
+        self.company.pack(out);
     }
 
     fn unpack(from: &mut Unpack<'_>, version: u8) -> Option<Self> {
@@ -286,9 +294,16 @@ impl Weights {
             people.insert(who, Person { web, facts, deeds });
         }
         let own = unpack_facts(from)?;
+        // Files before version 9 say nothing of talks as a whole.
+        let company = if version >= 9 {
+            Company::unpack(from)?
+        } else {
+            Company::default()
+        };
         Some(Self {
             web,
             voice,
+            company,
             kinds,
             classes,
             manner,
@@ -396,6 +411,20 @@ impl MemoryStore {
         self.save_fresh()
     }
 
+    /// Learn which words share a talk from a line someone else said in one
+    /// about `subject`, which then takes it in.
+    pub fn overhear_talk(&mut self, subject: &mut Subject, text: &str) {
+        self.all.company.learn(subject, text);
+        subject.hear(text);
+    }
+
+    /// The same from a line said to the mind. It is saved with the rest.
+    pub fn follow_talk(&mut self, subject: &mut Subject, text: &str) {
+        self.all.company.learn(subject, text);
+        self.fresh.company.learn(subject, text);
+        subject.hear(text);
+    }
+
     /// Know something about itself from the start.
     pub fn know_self(&mut self, thing: &str, value: &str) -> io::Result<()> {
         for weights in [&mut self.all, &mut self.fresh] {
@@ -441,6 +470,7 @@ impl MemoryStore {
     pub fn fade(&mut self) {
         self.all.web.fade(FADE);
         self.all.voice.fade(FADE);
+        self.all.company.fade(TALKS);
     }
 
     /// Write every weight as settled.
@@ -716,6 +746,22 @@ impl MemoryStore {
         self.all.voice.worn(&self.moment(cue, &pull), reply)
     }
 
+    /// How well a finished reply keeps to what the talk is about.
+    pub fn keeps(&self, cue: &Cue<'_>, reply: &str) -> f64 {
+        self.all.company.keeps(cue.subject, reply)
+    }
+
+    /// What a talk is about: the words on the mind with their share of it,
+    /// the largest first.
+    pub fn talk_about(&self, subject: &Subject) -> Vec<(String, f64)> {
+        self.all.company.about(subject)
+    }
+
+    /// Ties between words that shared a talk.
+    pub fn talk_ties(&self) -> usize {
+        self.all.company.ties()
+    }
+
     /// How well a finished reply answers `cue` as a whole.
     pub fn answering(&self, cue: &Cue<'_>, reply: &str) -> f64 {
         let pull = HashMap::new();
@@ -804,15 +850,6 @@ impl MemoryStore {
     }
 }
 
-/// The words on the mind, from 0 to 1.
-fn in_mind(cue: &Cue<'_>, recalled: &[Recalled]) -> HashMap<String, f64> {
-    let strongest = recalled.first().map_or(1.0, |r| r.strength).max(1e-9);
-    let came = recalled
-        .iter()
-        .map(|r| (r.word.clone(), r.strength / strongest));
-    came.chain(tokenize(cue.text).map(|w| (w, 1.0))).collect()
-}
-
 fn links(web: &Web, word: &str, mood: Option<Vadugwi>, limit: usize) -> Vec<Link> {
     let Some(id) = web.id(&word.to_lowercase()) else {
         return Vec::new();
@@ -837,6 +874,15 @@ fn links(web: &Web, word: &str, mood: Option<Vadugwi>, limit: usize) -> Vec<Link
         .collect();
     out.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.word.cmp(&b.1.word)));
     out.into_iter().take(limit).map(|(_, link)| link).collect()
+}
+
+/// The words on the mind, from 0 to 1.
+fn in_mind(cue: &Cue<'_>, recalled: &[Recalled]) -> HashMap<String, f64> {
+    let strongest = recalled.first().map_or(1.0, |r| r.strength).max(1e-9);
+    let came = recalled
+        .iter()
+        .map(|r| (r.word.clone(), r.strength / strongest));
+    came.chain(tokenize(cue.text).map(|w| (w, 1.0))).collect()
 }
 
 fn fresh_path(path: &Path) -> PathBuf {

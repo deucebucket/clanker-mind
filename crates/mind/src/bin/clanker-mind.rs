@@ -689,7 +689,7 @@ fn list(items: impl Iterator<Item = String>) -> String {
 
 fn draft(c: &Composed) -> String {
     format!(
-        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"worth\":{:.4}}}",
+        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"worth\":{:.4}}}",
         quote(&c.text),
         coord(c.reading),
         coord(c.predicted),
@@ -698,6 +698,7 @@ fn draft(c: &Composed) -> String {
         c.suits,
         c.steers,
         c.answers,
+        c.keeps,
         c.worth()
     )
 }
@@ -713,8 +714,13 @@ fn reply_json(r: &Reply) -> String {
             w.theirs
         )
     }));
+    let minded = list(
+        r.minded
+            .iter()
+            .map(|(word, share)| format!("{{\"word\":{},\"share\":{share:.4}}}", quote(word))),
+    );
     format!(
-        "{{\"heard\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"drafts\":{}}}",
+        "{{\"heard\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}}}",
         coord(r.heard.felt),
         coord(r.speaker),
         coord(r.own),

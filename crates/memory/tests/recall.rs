@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use clanker_dynamics::Params;
-use clanker_memory::{Cue, MemoryStore};
+use clanker_memory::{Cue, MemoryStore, Subject};
 use clanker_testkit::SplitMix64;
 use clanker_vadugwi::{Reading, Vadugwi};
 
@@ -190,6 +190,7 @@ fn what_comes_to_mind_leans_toward_what_helps() {
         text: "the statue",
         felt: feeling(60),
         earlier: None,
+        subject: &Subject::default(),
         state: feeling(60),
         target: Vadugwi::NEUTRAL,
     };

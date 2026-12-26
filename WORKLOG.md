@@ -1,0 +1,70 @@
+# Work log
+
+One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
+
+## Check it yourself
+
+| Claim | How to check |
+|---|---|
+| No language model and no neural net runs when it answers | `Cargo.lock` lists five packages, all in this repository, and nothing from outside. The engine in `clanker/` runs on plain Python. Unplug the network and it still answers. |
+| It stores no sentences | `crates/mind/tests/direction.rs` fails if a piece of any sentence it heard reaches the mind's files. A public server can also keep chat logs for auditing, apart from the mind; the page says so when it does. |
+| It has no canned lines | Start one with an empty mind, as in the [README](README.md#run-it). It has nothing to say until it is taught. |
+| It shows why it said something | Every reply on the page comes with its drafts and their scores. |
+| It is cheap | The page shows the processor time and memory of each reply, measured by the server. |
+
+## What this does not prove
+
+- That it is good at talking. It is often wrong. The goal below is not met yet.
+- That AI had no part in making it. Most of the conversations it learned word weights from were written by a language model (the SODA collection). Language-model agents marked replies good or bad to tutor it. A local language model is the blind judge in the tests. None of them runs when it answers.
+- That nothing else like it exists. Nobody has checked that properly.
+- The blind judge is one model, not a panel of people.
+
+## The goal
+
+Tracked in [issue 1](https://github.com/deucebucket/clanker-mind/issues/1). Measured on remarks it never heard:
+
+| | Goal | Live since 2026-12-26 |
+|---|---|---|
+| Preferred to the voice of 2026-12-25, everyday remarks | 60% or more | 54 to 58% |
+| Fits bad news, good news and insults | 70% or more | 67 to 70% |
+| Long sentences copied from what it heard | 30% or less | 32 to 44% |
+
+The ranges are over development sets and settings. The final sets are still sealed.
+
+## 2026-12-26
+
+**It keeps the subject of a talk.** Food was named, and "What are you in the mood for?" was still answered "a comedy". The newest line was all it went by. Now it learns which telling words share a talk, and a talk's own words stay on its mind and fade.
+
+| Measured | Before | After |
+|---|---|---|
+| Picking the real reply out of ten, 1,489 unheard questions, trial outside the mind | 48.4% | up to 70.9% |
+| The same, where the newest line says little (313) | 43.8% | up to 65.5% |
+| Blind reading of whole talks, 267 unheard: the 110 replies it changed | | preferred 59% ± 5 |
+| Long sentences copied, same 267 talks | 46% | 38% |
+
+**It may say the same thing to two people.** A reply just said to one person was barred for everyone, so the best answer was sometimes scored first and then not said. In a small made-up test, 4 of 60 vague questions got the answer that fit the talk. With repeating counted per person, 60 of 60.
+
+**The page timed its own animation.** "Took 5.5 s" was the replay. It now gives the time the server measured.
+
+**Tried and left out**
+
+| Idea | Why not |
+|---|---|
+| Favouring words of the subject while a sentence is built | Preferred 55%, against 59% for using them only to choose |
+| Kneser-Ney counting for word order | Guesses the next word better (surprise 3.74, from 4.13) but tells a broken sentence from a whole one worse |
+| Scoring how sound a sentence is on average | Preferred 49% and 52%, two ways, and copied more |
+
+**Also that day**
+
+- Said to Clanker, "you" means Clanker. [#17](https://github.com/deucebucket/clanker-mind/pull/17)
+- What a tutor says of a word is kept apart from what they say of it after a certain remark. [#19](https://github.com/deucebucket/clanker-mind/pull/19)
+- Made safe for the open internet, and moved to a repository of its own. [#16](https://github.com/deucebucket/clanker-mind/pull/16)
+- New brain, numbers that stay current, a site that can update itself. [#20](https://github.com/deucebucket/clanker-mind/pull/20)
+- The line before a short question counts: 200 of 200 made-up short questions answered from it.
+
+## 2026-12-25
+
+- First version in Rust: it learns words and their weights, remembers people, and answers by the VADUGWI math.
+- The direction was fixed in four points, which are in [HANDOFF.md](HANDOFF.md).
+- Went live.
+- Telling a real sentence from two joined ones: two words back 51% (a coin toss), every earlier pair of words 65%. So a sentence is weighed by all of it.
