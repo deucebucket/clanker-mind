@@ -58,6 +58,8 @@ The ranges are over development sets and settings. The final sets are still seal
 
 **The page held back the answer.** An outside tester timed 7 to 8 seconds a reply. The server had taken 0.31 to 0.48. The page waited for the brain to finish its replay before it showed the reply. Now the reply comes first and the replay runs beside it: 0.7 and 0.8 seconds in a browser, against a small test mind. Loading the page again no longer clears the talk. The replay takes about 2 seconds, and the paths it took stay lit until the next remark.
 
+**Not shipped: letting go of an old subject sooner.** Asked cold what color the sky is, it says "Blue." After a long talk about other things it said "That's a beautiful color", because the older words together outweighed "sky". Making unrelated old words step back when a line has a clear subject of its own brought "Blue." back. On talks spliced so that the subject changes, the new reply was preferred 56% ± 8 of 41 times, and on a larger new set 57% ± 5 of 119. On talks that keep their subject, 52% ± 9 of 31. The bar set before the larger run was two standard errors above half, and this is about one and a half.
+
 **Also that day**
 
 - Said to Clanker, "you" means Clanker. [#17](https://github.com/deucebucket/clanker-mind/pull/17)
