@@ -14,6 +14,8 @@ days="${CLANKER_DAYS:-30}"
 data="$home/data"
 kept="$home/snapshots"
 files=(mind.words mind.fresh mind.mind)
+# What it was taught from belongs to the mind, if it says.
+[ -e "$data/mind.from" ] && files+=(mind.from)
 
 keep() {
   mkdir -p -m 700 "$kept"
@@ -56,7 +58,8 @@ back() {
   (cd "$from" && sha256sum --quiet -c sums) || { echo "that copy is damaged, nothing was changed" >&2; exit 1; }
   docker stop "$server" >/dev/null
   keep before-going-back
-  for f in "${files[@]}"; do
+  rm -f "$data/mind.from"
+  cut -c67- "$from/sums" | while read -r f; do
     cp -p "$from/$f" "$data/.$f.back"
     mv "$data/.$f.back" "$data/$f"
   done

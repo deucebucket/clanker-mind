@@ -13,3 +13,5 @@ cp Cargo.toml Cargo.lock "$dest/rust/"
 cp -r crates "$dest/rust/crates"
 cp clanker/engine/*.py "$dest/engine/"
 install -m 644 "$taught" "$dest/taught.words"
+# What it was taught from, one source to a line, shown on the About page.
+install -m 644 "${taught%.words}.from" "$dest/taught.from"
