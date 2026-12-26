@@ -252,6 +252,16 @@ impl Weights {
         }
     }
 
+    /// Every list of words is kept by the alphabet, never as they came.
+    fn put_in_order(&mut self) {
+        self.web.put_in_order();
+        self.voice.put_in_order();
+        self.company.put_in_order();
+        for person in self.people.values_mut() {
+            person.web.put_in_order();
+        }
+    }
+
     fn pack(&self, out: &mut Pack) {
         self.web.pack(out);
         self.voice.pack(out);
@@ -475,13 +485,15 @@ impl MemoryStore {
 
     /// Write every weight as settled.
     pub fn settle(&mut self) -> io::Result<()> {
+        self.all.put_in_order();
         save(&self.path, self.settled + 1, &self.all, self.durable)?;
         self.settled += 1;
         self.fresh = Weights::default();
         self.save_fresh()
     }
 
-    fn save_fresh(&self) -> io::Result<()> {
+    fn save_fresh(&mut self) -> io::Result<()> {
+        self.fresh.put_in_order();
         save(
             &fresh_path(&self.path),
             self.settled,

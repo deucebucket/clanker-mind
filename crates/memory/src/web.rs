@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use clanker_vadugwi::{Raw, Vadugwi};
 
-use crate::codec::{Pack, Unpack};
+use crate::codec::{placed, places, Pack, Unpack};
 
 pub(crate) type WordId = u32;
 
@@ -169,6 +169,30 @@ impl Web {
         for (&(a, b), weight) in &other.ties {
             let (a, b) = (ids[a as usize], ids[b as usize]);
             self.tie(a.min(b), a.max(b), weight);
+        }
+    }
+
+    /// Number the words by the alphabet, so that their order tells nothing of
+    /// what was heard.
+    pub fn put_in_order(&mut self) {
+        let Some(to) = places(&self.words, 0) else {
+            return;
+        };
+        let to_id = |id: WordId| to[id as usize];
+        self.words = placed(std::mem::take(&mut self.words), &to);
+        self.weights = placed(std::mem::take(&mut self.weights), &to);
+        self.ids.values_mut().for_each(|id| *id = to_id(*id));
+        let ties = std::mem::take(&mut self.ties).into_iter();
+        self.ties = ties
+            .map(|((a, b), tie)| {
+                let (a, b) = (to_id(a), to_id(b));
+                ((a.min(b), a.max(b)), tie)
+            })
+            .collect();
+        self.tied = placed(std::mem::take(&mut self.tied), &to);
+        for tied in &mut self.tied {
+            tied.iter_mut().for_each(|id| *id = to_id(*id));
+            tied.sort_unstable();
         }
     }
 

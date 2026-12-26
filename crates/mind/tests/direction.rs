@@ -28,6 +28,17 @@ fn pieces(text: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
         .map(<[u8]>::to_ascii_lowercase)
 }
 
+/// Every three words in a row, whatever stands between them.
+fn runs(text: &[u8]) -> HashSet<String> {
+    let letter = |c: &u8| c.is_ascii_alphabetic() || b"'-".contains(c);
+    let words: Vec<String> = text
+        .split(|c| !letter(c))
+        .filter(|w| !w.is_empty())
+        .map(|w| String::from_utf8_lossy(w).to_lowercase())
+        .collect();
+    words.windows(3).map(|w| w.join(" ")).collect()
+}
+
 #[test]
 fn the_classes_are_the_engines_own() {
     let out = Command::new("python3")
@@ -71,9 +82,11 @@ fn no_piece_of_a_sentence_is_ever_written() {
     let mut mind = open();
     mind.read_book(&book).unwrap();
     let mut given: HashSet<Vec<u8>> = pieces(book.as_bytes()).collect();
+    let mut in_a_row: HashSet<String> = runs(book.as_bytes());
     for (n, remark) in remarks.iter().enumerate() {
         let reply = mind.hear(["ana", "brian", "chidi"][n % 3], remark).unwrap();
         given.extend(pieces(remark.as_bytes()));
+        in_a_row.extend(runs(remark.as_bytes()));
         given.extend(reply.said.iter().flat_map(|s| pieces(s.text.as_bytes())));
     }
     mind.hear("ana", "My sister is a very good nurse in Ohio.")
@@ -90,6 +103,15 @@ fn no_piece_of_a_sentence_is_ever_written() {
                 let text = String::from_utf8_lossy(&piece).into_owned();
                 assert!(!given.contains(&piece), "{when}: kept {text:?}");
             }
+            let kept: Vec<String> = runs(&bytes).intersection(&in_a_row).cloned().collect();
+            // What somebody says of their own things is kept as a tie of
+            // three words ("sister is nurse"). Beside those there is chance.
+            let most = in_a_row.len() / 1000;
+            assert!(
+                kept.len() < most,
+                "{when}: {} in a row: {kept:?}",
+                kept.len()
+            );
         }
         assert!(files >= 2, "{when}: {files} files");
     };

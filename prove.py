@@ -13,17 +13,21 @@ and report what it printed, failures and skipped checks included. The words it
 teaches are made up fresh from a random seed, so no answer can come from anything
 you or any other model already knew. `--seed N` repeats a run.
 
+It keeps no text, and this checks that. It does keep, as counts, which words have
+followed which: that is what learning from talk is here. From the counts of a mind
+that heard very little, some of what it heard can be put together again.
+
 What a pass means: these programs, built from this source, learn words and answer
 from them, with no outside package and no model file. What it does not mean: that
 the replies are good. WORKLOG.md in the repository has that, failures included,
 and says where language models were used in making and testing it.
 """
-import argparse, ast, json, os, random, shutil, socket, subprocess, sys, tempfile, time
+import argparse, ast, json, os, random, re, shutil, socket, subprocess, sys, tempfile, time
 import urllib.request
 from pathlib import Path
 
 SOURCE = "https://github.com/deucebucket/clanker-mind"
-COMMIT = "49409d8779c0a8634dce32e6faa0ab9239a2bca9"
+COMMIT = "8b66400"
 ASK = "Which would you choose?"
 results = []
 
@@ -169,6 +173,28 @@ def check_source(repo):
     report("No model file in the source", size < 5_000_000, f"{len(files)} files, {sum(s for s, _ in sizes) / 1e6:.1f} MB together; the largest is {name}, {size / 1e6:.1f} MB")
 
 
+def prose(repo):
+    """Whole sentences from the documents that come with the source, as talks of eight lines."""
+    text = "\n\n".join(f.read_text() for f in sorted((repo / "clanker" / "docs").glob("*.md")))
+    joined = (" ".join(p.split()) for p in text.split("\n\n"))
+    lines = [s for p in joined for s in re.findall(r"[A-Z][A-Za-z', -]{30,160}\.", p)][:1200]
+    return "".join("\n".join(lines[n:n + 8]) + "\n\n" for n in range(0, len(lines), 8))
+
+
+def kept_pieces(folder, talk):
+    """Runs of three words of a talk that are in a mind's files, whatever stands between the words there.
+    Runs that go by the alphabet are passed over: any sorted list of words may hold them."""
+    flat = lambda data: b" " + b" ".join(re.findall(rb"[a-z'-]+", data.lower())) + b" "
+    lines = (flat(s.encode()).split() for s in re.split(r"[.?!\n]+", talk))
+    pieces = {b" " + b" ".join(w[n:n + 3]) + b" " for w in lines for n in range(len(w) - 2) if w[n:n + 3] != sorted(w[n:n + 3])}
+    kept = b"".join(flat(f.read_bytes()) for f in folder.iterdir() if f.is_file())
+    return sorted(p.decode().strip() for p in pieces if p in kept), len(pieces)
+
+
+def examples(found):
+    return f", for example {', '.join(map(repr, found[:5]))}" if found else ""
+
+
 def check_running(program, repo, folder, seed):
     rng = random.Random(seed)
     words = invent(rng, 8)
@@ -208,14 +234,21 @@ def check_running(program, repo, folder, seed):
         _, right = quiz(server, turned, rounds)
         report("Taught the other way round, it answers the other way round", right >= 0.9 * asked, f"{right} of {asked} right with every pair changed, so the answers come from the teaching")
 
-    heard = (conversations(pairs) + ASK).lower().replace(".", " ").replace("?", " ").split("\n")
-    pieces = {" ".join(w[n:n + 3]).encode() for w in (line.split() for line in heard) for n in range(len(w) - 2)}
-    files = [f for f in (folder / "one").iterdir() if f.is_file()]
-    kept = b"".join(f.read_bytes().lower() for f in files)
-    found = sorted(p.decode() for p in pieces if p in kept)
+    talk = conversations(pairs) + ASK
+    found, looked = kept_pieces(folder / "one", talk)
+    kept = b"".join(f.read_bytes().lower() for f in (folder / "one").iterdir() if f.is_file())
     held = sum(w.encode() in kept for w in words)
     report("It kept the words and none of the sentences", held == len(words) and not found,
-           f"{held} of {len(words)} invented words are in its files; {len(found)} of {len(pieces)} three-word pieces of what it heard are")
+           f"{held} of {len(words)} invented words are in its files; {len(found)} of {looked} three-word pieces of what it heard are" + examples(found))
+
+    talk = prose(repo)
+    with Server(program, repo, folder / "prose", talk) as server:
+        for n, line in enumerate(rng.sample([l for l in talk.split("\n") if l], 40)):
+            server.hear(f"guest {n % 3}", line)
+    found, looked = kept_pieces(folder / "prose", talk)
+    report("The same with ordinary prose, whatever stands between the words in the files", len(found) * 1000 < looked,
+           f"{len(found)} of {looked} three-word pieces of the project's own documents, taught as talk, are in its files" + examples(found)
+           + ". Up to 1 in 1000 is let pass: what somebody says of their own things is kept on purpose, as three single words ('sister', 'is', 'nurse')")
 
 
 def main():
