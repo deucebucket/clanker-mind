@@ -4,6 +4,8 @@ One file to read, or to send, for what Clanker Mind is, what was measured, and w
 
 ## Check it yourself
 
+`python3 prove.py` checks most of this by itself, with words made up on the spot. It is one file and needs git, Rust and Python 3.12.
+
 | Claim | How to check |
 |---|---|
 | No language model and no neural net runs when it answers | `Cargo.lock` lists five packages, all in this repository, and nothing from outside. The engine in `clanker/` runs on plain Python. Unplug the network and it still answers. |

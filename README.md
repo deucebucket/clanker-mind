@@ -39,6 +39,14 @@ The page replays these steps in their real order with their real numbers. The br
 
 The screenshots come from a private copy that has never talked with visitors.
 
+## Check the claims
+
+[prove.py](prove.py) is one file that a person or an AI can run. It fetches one fixed version, builds it, teaches it words made up on the spot, and checks that it answers with them, that it kept no sentence, and that no model or outside package is involved.
+
+```bash
+python3 prove.py
+```
+
 ## Run it
 
 You need Rust and Python 3.12 or newer. Neither side uses outside packages to run.
