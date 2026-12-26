@@ -5,7 +5,7 @@
 set -euo pipefail
 dest="$1"
 taught="${2:+$(realpath "$2")}"
-cd "$(dirname "$0")/.."
+cd "${CLANKER_SOURCE:-$(dirname "$0")/..}"
 rm -rf "$dest/rust" "$dest/engine"
 mkdir -p "$dest/rust" "$dest/engine"
 cp space/Dockerfile space/README.md "$dest/"
