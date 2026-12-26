@@ -3,7 +3,8 @@
 //! ```text
 //! clanker-mind <store file> [--repo <path with engine/>] [--outlook full|even|empty] [--port 7717]
 //!              [--public <host name>[,<host name>...]] [--talk <conversations>] [--book <text file>]
-//!              [--log <folder>] [--rate <folder>]
+//!              [--log <folder>] [--rate <folder>] [--owner-at <host name>[,<host name>...]]
+//!              [--visitor-address <header>]
 //! ```
 //!
 //! An empty mind first learns from the `--talk` file (one turn per line, a
@@ -15,8 +16,13 @@
 //! With `--rate` the owner can say which replies were good and which words were
 //! wrong, and the folder holds those ratings and the key that proves who the
 //! owner is. The page at `/owner` hands the key to the browser that opens it,
-//! and answers only to names other than the first public one, which is the one
-//! strangers use.
+//! and answers only by the names given with `--owner-at`; without it nobody is
+//! given the key. Name only addresses that strangers cannot reach.
+//!
+//! Behind a proxy every visitor has the proxy's address. `--visitor-address`
+//! names the header where it puts theirs, such as `CF-Connecting-IP`. Give it
+//! only if the proxy always sets that header itself, or visitors can pretend
+//! to be somebody new with every remark.
 //!
 //! With `--public` it listens on every interface and answers requests
 //! addressed to one of those host names, for running behind a hosting proxy. Then
@@ -34,6 +40,7 @@
 //! send.
 
 use std::collections::HashMap;
+use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
 use std::os::unix::fs::MetadataExt;
@@ -64,9 +71,54 @@ const EARN_BACK: f64 = 3.0;
 const PACED: usize = 4096;
 
 /// How the server is exposed.
+#[derive(Default)]
 struct Exposure {
     /// The host names requests may be addressed to; `None` means loopback.
     public: Option<Vec<String>>,
+    /// The names among them by which the owner is given the key.
+    owner_at: Vec<String>,
+    /// The header, in lower case, where a proxy puts a visitor's address.
+    visitor_address: Option<String>,
+}
+
+impl Exposure {
+    /// The address a header gives for the visitor, if it is to be believed.
+    fn visitor(&self, header: &str, value: &str) -> Option<IpAddr> {
+        let named = self.visitor_address.as_deref()?;
+        header
+            .eq_ignore_ascii_case(named)
+            .then(|| value.trim().parse().ok())?
+    }
+
+    /// Whether a header shows that a proxy passed the request on, whatever
+    /// it says and whether or not that proxy is the one expected.
+    fn passed_on(&self, header: &str) -> bool {
+        const MARKS: [&str; 6] = [
+            "forwarded",
+            "via",
+            "x-real-ip",
+            "true-client-ip",
+            "cf-connecting-ip",
+            "cf-ray",
+        ];
+        let header = header.to_ascii_lowercase();
+        MARKS.contains(&header.as_str())
+            || header.starts_with("x-forwarded")
+            || self.visitor_address.as_deref() == Some(&header)
+    }
+
+    /// Whether a request to this host may be given the owner's key. One that
+    /// came through the proxy is a stranger's, whatever it says.
+    fn owner_may_ask(&self, host: &str, through_proxy: bool) -> bool {
+        !through_proxy && self.owner_at.iter().any(|name| name == host)
+    }
+
+    /// Where a visitor who came through the proxy without encryption is sent.
+    fn encrypted(&self, path: &str) -> Option<String> {
+        let name = self.public.as_ref()?.first()?;
+        path.starts_with('/')
+            .then(|| format!("https://{name}{path}"))
+    }
 }
 
 /// Who an address stands for. One household is commonly given a whole /64 of
@@ -210,7 +262,7 @@ fn main() -> io::Result<()> {
     let mut repo = PathBuf::from(".");
     let mut disposition = Disposition::HALF_FULL;
     let mut port = 7717u16;
-    let mut exposure = Exposure { public: None };
+    let mut exposure = Exposure::default();
     let (mut talk, mut book, mut log, mut rate) = (None, None, None, None);
     while let Some(arg) = args.next() {
         let mut value = || {
@@ -223,6 +275,13 @@ fn main() -> io::Result<()> {
             "--public" => {
                 let names = value()?.to_ascii_lowercase();
                 exposure.public = Some(names.split(',').map(str::to_owned).collect());
+            }
+            "--owner-at" => {
+                let names = value()?.to_ascii_lowercase();
+                exposure.owner_at = names.split(',').map(str::to_owned).collect();
+            }
+            "--visitor-address" => {
+                exposure.visitor_address = Some(value()?.to_ascii_lowercase());
             }
             "--talk" => talk = Some(PathBuf::from(value()?)),
             "--rate" => rate = Some(PathBuf::from(value()?)),
@@ -337,7 +396,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     let port = stream.local_addr()?.port();
     let (mut length, mut trusted, mut local) = (0usize, false, false);
     let (mut key, mut owner) = (String::new(), String::new());
-    let (mut asked_for, mut forwarded) = (String::new(), false);
+    let (mut asked_for, mut forwarded, mut plain) = (String::new(), false, false);
     loop {
         let mut header = String::new();
         if head.read_line(&mut header)? == 0 || header.trim().is_empty() {
@@ -352,6 +411,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             );
         }
         if let Some((name, value)) = header.split_once(':') {
+            forwarded |= exposure.passed_on(name);
             match name.to_ascii_lowercase().as_str() {
                 "content-length" => length = value.trim().parse().unwrap_or(0),
                 "x-clanker" => trusted = value.trim() == "1",
@@ -362,12 +422,6 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                         .filter(char::is_ascii_hexdigit)
                         .take(16)
                         .collect();
-                }
-                // Behind the hosting proxy every visitor has the proxy's own
-                // address, and this is where it puts theirs.
-                "cf-connecting-ip" => {
-                    from = value.trim().parse().unwrap_or(from);
-                    forwarded = true;
                 }
                 "x-clanker-owner" => owner = value.trim().to_owned(),
                 "host" => {
@@ -381,7 +435,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                     };
                     asked_for = host;
                 }
-                _ => {}
+                "x-forwarded-proto" => plain = value.trim().eq_ignore_ascii_case("http"),
+                header => {
+                    if let Some(visitor) = exposure.visitor(header, value) {
+                        from = visitor;
+                    }
+                }
             }
         }
     }
@@ -389,6 +448,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     // requests that name this machine are answered.
     if !local {
         return respond(stream, "403 Forbidden", "text/plain", "bad host");
+    }
+    if forwarded && plain {
+        return match exposure.encrypted(&path) {
+            Some(to) => redirect(stream, "308 Permanent Redirect", &to),
+            None => respond(stream, "400 Bad Request", "text/plain", "bad path"),
+        };
     }
     let public = exposure.public.is_some();
     if length > if public { PUBLIC_MAX_BODY } else { MAX_BODY } {
@@ -399,16 +464,15 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     let body = String::from_utf8_lossy(&body);
 
     match (method.as_str(), path.as_str()) {
-        ("GET", "/") => respond(stream, "200 OK", "text/html; charset=utf-8", PAGE),
-        // Whoever comes by the public name is a stranger, whatever they say.
+        ("GET", "/") => show(stream, PAGE),
         ("GET", "/owner") => match (&shared.ratings, &exposure.public) {
-            (Some(ratings), Some(names)) if !forwarded && names.first() != Some(&asked_for) => {
+            (Some(ratings), Some(names)) if exposure.owner_may_ask(&asked_for, forwarded) => {
                 let to = format!("https://{}/#owner={}", names[0], hold(ratings).key());
-                redirect(stream, &to)
+                redirect(stream, "303 See Other", &to)
             }
             _ => respond(stream, "404 Not Found", "text/plain", "not found"),
         },
-        ("GET", "/about") => respond(stream, "200 OK", "text/html; charset=utf-8", ABOUT),
+        ("GET", "/about") => show(stream, ABOUT),
         ("GET", "/facts") => respond(stream, "200 OK", "application/json", &facts(shared)),
         ("GET", "/state") => respond(
             stream,
@@ -548,19 +612,47 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     }
 }
 
-fn respond(mut stream: TcpStream, status: &str, kind: &str, body: &str) -> io::Result<()> {
+/// Sent with everything: keep to encryption, take the type as given, tell other
+/// sites nothing, and never be shown inside one.
+const GUARDS: &str = "Strict-Transport-Security: max-age=31536000\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nCross-Origin-Opener-Policy: same-origin\r\nPermissions-Policy: camera=(), microphone=(), geolocation=()\r\nCache-Control: no-store\r\nConnection: close\r\n";
+const NOTHING_ELSE: &str = "default-src 'none'; frame-ancestors 'none'";
+
+fn respond(stream: TcpStream, status: &str, kind: &str, body: &str) -> io::Result<()> {
+    send(stream, status, kind, NOTHING_ELSE, body)
+}
+
+fn send(
+    mut stream: TcpStream,
+    status: &str,
+    kind: &str,
+    policy: &str,
+    body: &str,
+) -> io::Result<()> {
     write!(
         stream,
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nContent-Security-Policy: {policy}\r\n{GUARDS}\r\n",
         body.len()
     )?;
     stream.write_all(body.as_bytes())
 }
 
-fn redirect(mut stream: TcpStream, to: &str) -> io::Result<()> {
+/// A page whose own script runs, and no other: the script carries a mark that
+/// is new each time, and the browser is told to run only what carries it.
+fn show(stream: TcpStream, page: &str) -> io::Result<()> {
+    let mut random = [0u8; 16];
+    File::open("/dev/urandom")?.read_exact(&mut random)?;
+    let mark: String = random.iter().map(|b| format!("{b:02x}")).collect();
+    let policy = format!(
+        "default-src 'none'; script-src 'nonce-{mark}'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    );
+    let page = page.replacen("<script>", &format!("<script nonce=\"{mark}\">"), 1);
+    send(stream, "200 OK", "text/html; charset=utf-8", &policy, &page)
+}
+
+fn redirect(mut stream: TcpStream, status: &str, to: &str) -> io::Result<()> {
     write!(
         stream,
-        "HTTP/1.1 303 See Other\r\nLocation: {to}\r\nContent-Length: 0\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
+        "HTTP/1.1 {status}\r\nLocation: {to}\r\nContent-Length: 0\r\n{GUARDS}\r\n"
     )
 }
 
@@ -682,6 +774,60 @@ fn state(mind: &Mind<EngineProcess>, public: bool, caller: Option<&str>) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_is_trusted_unless_it_was_asked_for() {
+        let plain = Exposure {
+            public: Some(vec!["a.example".to_owned(), "b.example".to_owned()]),
+            ..Exposure::default()
+        };
+        for header in ["cf-connecting-ip", "x-forwarded-for", "x-real-ip"] {
+            assert_eq!(plain.visitor(header, "203.0.113.9"), None);
+            assert!(plain.passed_on(header));
+        }
+        for host in ["a.example", "b.example", "", "localhost"] {
+            assert!(!plain.owner_may_ask(host, false));
+        }
+
+        let told = Exposure {
+            owner_at: vec!["b.example".to_owned()],
+            visitor_address: Some("cf-connecting-ip".to_owned()),
+            ..plain
+        };
+        let visitor: IpAddr = "203.0.113.9".parse().unwrap();
+        assert_eq!(
+            told.visitor("cf-connecting-ip", " 203.0.113.9 "),
+            Some(visitor)
+        );
+        assert_eq!(told.visitor("cf-connecting-ip", "nonsense"), None);
+        assert!(told.passed_on("CF-Connecting-IP") && !told.passed_on("host"));
+        assert_eq!(told.visitor("x-forwarded-for", "203.0.113.9"), None);
+        assert_eq!(
+            told.encrypted("/about").as_deref(),
+            Some("https://a.example/about")
+        );
+        assert_eq!(told.encrypted("@evil.example/"), None);
+        assert!(told.owner_may_ask("b.example", false));
+        assert!(!told.owner_may_ask("b.example", true));
+        assert!(!told.owner_may_ask("a.example", false));
+    }
+
+    #[test]
+    fn a_page_has_one_script_and_nothing_inline_beside_it() {
+        for page in [PAGE, ABOUT] {
+            assert_eq!(page.matches("<script").count(), 1);
+            assert_eq!(page.matches("<script>").count(), 1);
+            for inline in [
+                "onclick=",
+                "onload=",
+                "onerror=",
+                "javascript:",
+                "src=\"http",
+            ] {
+                assert!(!page.contains(inline), "{inline}");
+            }
+        }
+    }
 
     #[test]
     fn a_household_shares_one_allowance() {
