@@ -13,13 +13,14 @@ Most chat programs predict text with a very large neural network. This one count
 - **It remembers words, not sentences.** Each word keeps its weights, how it felt, and what job it does. Text is read, turned into weights and thrown away. A test fails if a piece of any sentence reaches the disk.
 - **It writes its own replies.** There are no canned lines. It picks words that answer you, orders a sentence toward them, writes about two dozen drafts, and says the one that weighs best as a whole.
 - **It reads feeling with math.** The [Clanker engine](https://github.com/deucebucket/clanker) turns each remark into seven numbers, by rules you can trace.
+- **It knows who "you" is.** Said to Clanker, "you" means Clanker. In a book it reads, "you" is someone else.
 - **It keeps learning.** Everyone who talks to it teaches the same mind.
 
 It is honest work in progress. Its replies are short, often fitting and sometimes nonsense. See [where it stands](#where-it-stands).
 
 ## How a reply is made
 
-1. **Hearing.** The engine reads how the remark feels and what each word does in it.
+1. **Hearing.** The engine reads the remark twice: from the speaker's side, for how they feel, and from Clanker's side, for how it lands.
 2. **Who you are.** Its picture of the speaker's mood moves, and so does its own.
 3. **Word web.** The words you used wake other words that keep company with them.
 4. **Voice.** It picks telling words that answer yours, then builds sentences toward them one word at a time, from what it has learned follows what.
