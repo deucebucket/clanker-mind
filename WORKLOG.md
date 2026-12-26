@@ -25,19 +25,31 @@ One file to read, or to send, for what Clanker Mind is, what was measured, and w
 
 Tracked in [issue 1](https://github.com/deucebucket/clanker-mind/issues/1). Measured on remarks it never heard:
 
-| | Goal | Live, measured on 2026-12-26 |
-|---|---|---|
-| Preferred to the voice of 2026-12-25, 400 everyday remarks | 60% or more | 53.3% ± 2.5 of the 390 that differ |
-| Fits bad news, good news and insults, 150 remarks | 70% or more | 55% (bad 58, good 68, insults 38) |
-| Long sentences copied from what it heard | 30% or less | 36% on everyday remarks, 50% on the 150 |
+| | Goal | Live since the evening of 2026-12-26 | Before that |
+|---|---|---|---|
+| Preferred to the voice of 2026-12-25, 400 everyday remarks | 60% or more | 61.2% ± 2.5 of the 394 that differ | 53.3% ± 2.5 of 390 |
+| Fits bad news, good news and insults, 150 remarks | 70% or more | 58% (bad 62, good 78, insults 34) | 55% (bad 58, good 68, insults 38) |
+| Long sentences copied from what it heard | 30% or less | 28% on everyday remarks, 23% on the 150 | 36% and 50% |
 
 These are development sets. The final sets are still sealed.
 
-**What "fits" means.** The blind reader is asked yes or no, and a reply counts when it gives "yes" at least 21%. That sounds low, but the reader is strict with everybody: by that bar 85% of the replies people really gave pass, and 9% of replies taken from other talks. If "yes" had to be the likelier answer, real people would pass 64% of the time and Clanker 37% on the 150 remarks.
+**What "fits" means.** The blind reader is asked yes or no, and a reply counts when it gives "yes" at least 21%. That sounds low, but the reader is strict with everybody: by that bar 85% of the replies people really gave pass, and 9% of replies taken from other talks. If "yes" had to be the likelier answer, real people would pass 64% of the time and Clanker 35% on the 150 remarks.
 
 **Correction.** This table said 54 to 58%, 67 to 70% and 32 to 44%, and did not say where the bar was. Those were ranges over trial settings, not the version that went live. The best of them for bad news, good news and insults came from replies three or four words long, which this reader favours. Replies are now about seven words long.
 
 ## 2026-12-26
+
+**Three thousand lessons from comparing its own drafts.** 6,012 pairs of its own drafts were read side by side by the blind reader, and the 3,730 sure ones became lessons. The table above shows what changed, at the same reply length. Against the version live that morning, the first copy taught this way was preferred 58.7% ± 2.7 of 334 times. The second, with 514 more lessons, is live. Agreement with the reader on pairs kept out of the lessons rises by about one point each time the number of lessons doubles, and has not levelled off. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
+
+**The choice is what holds it back on bad news and insults.** All drafts for 60 remarks were read. It said a fitting reply to bad news 50% of the time, one of its first five drafts fitted 93% of the time, and some draft always did. For insults: 43%, 67% and 90%. [#29](https://github.com/deucebucket/clanker-mind/issues/29)
+
+| Tried on that | What came of it |
+|---|---|
+| Hearing 15,858 more talks in which somebody is put down | 56%, no better than 58% |
+| How a remark lands on the one it is said to, as a cue for words | 55%, and 59% when it counts six times as much; within chance |
+| Suiting a reply to all seven channels in both views, not to valence alone | +0.2 ± 0.5 points of agreement |
+| Lessons for each kind of moment | +1.4 ± 0.6 if told the true mood, -0.5 to -0.1 with the mood as the engine reads it |
+| A place for every word, worked out from what answered it | Tells a real answer from a stranger's 93% of the time, but +0.8 ± 0.6 at best in choosing among its own drafts |
 
 **It keeps the subject of a talk.** Food was named, and "What are you in the mood for?" was still answered "a comedy". The newest line was all it went by. Now it learns which telling words share a talk, and a talk's own words stay on its mind and fade.
 
