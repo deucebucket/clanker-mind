@@ -258,6 +258,9 @@ const GROOVE = "M284 398C372 378 470 352 586 306C492 368 400 402 300 432Z";
 const LITTLE = "M604 448C652 426 764 420 800 452C822 494 784 552 706 556C642 558 598 520 604 448Z";
 const sheet = $("fibres"), ink = sheet.getContext("2d"), rest = document.createElement("canvas");
 const fibres = [], bundles = {}, heat = {}, pulses = new Set();
+// The ways taken for the last reply. They stay lit until the next remark.
+const taken = new Set(), KEPT = .2;
+let turn = 0;
 let scale = 1, left = 0, top_ = 0, dots = 1, calm = 128;
 
 function rand(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
@@ -331,6 +334,11 @@ function paint(now) {
     ink.fillStyle = glow; ink.fillRect(s.x - 74, s.y - 74, 148, 148);
     ink.strokeStyle = `rgba(255,168,66,${.5 * heat[key]})`; for (const line of s.near) trail(ink, line);
   }
+  for (const way of taken) {
+    const lit = bundles[way];
+    ink.lineWidth = 1.3; ink.strokeStyle = "rgba(255,176,59,.34)"; for (const { line } of lit) trail(ink, line);
+    ink.lineWidth = 2.2; ink.strokeStyle = "rgba(255,206,130,.6)"; for (const { line } of lit.slice(0, 3)) trail(ink, line);
+  }
   for (const p of pulses) {
     const k = (now - p.t0) / p.ms;
     for (const { line, late } of p.bundle) {
@@ -345,10 +353,10 @@ function paint(now) {
 }
 let drawn = 0, before = 0;
 function beat(now) {
-  const lively = pulses.size || Object.values(heat).some(h => h > .16);
+  const lively = pulses.size || Object.values(heat).some(h => h > KEPT + .01);
   if (now - drawn > (lively ? 15 : 66)) {
     const gone = Math.min(100, now - before); before = drawn = now;
-    for (const key in heat) { const floor = SITES[key].g.classList.contains("was") ? .15 : 0; heat[key] = Math.max(floor, heat[key] - gone / 1100); }
+    for (const key in heat) { const floor = SITES[key].g.classList.contains("was") ? KEPT : 0; heat[key] = Math.max(floor, heat[key] - gone / 700); }
     paint(now);
   }
   requestAnimationFrame(beat);
@@ -365,16 +373,24 @@ function buildBrain() {
   new ResizeObserver(layFibres).observe(sheet); layFibres();
   if (!still) requestAnimationFrame(beat);
 }
-async function run(a, b, ms = 420) {
-  if (still) return;
-  const pulse = { bundle: bundles[a + ">" + b], t0: performance.now(), ms };
-  pulses.add(pulse); await wait(ms); pulses.delete(pulse);
+async function run(a, b, ms = 100) {
+  const way = a + ">" + b, during = turn, pulse = { bundle: bundles[way], t0: performance.now(), ms };
+  if (!still) { pulses.add(pulse); await wait(ms); pulses.delete(pulse); }
+  if (during === turn) taken.add(way);
+}
+// Let go of the last reply's ways, for a new one to be thought of.
+function letGo() {
+  turn++; taken.clear(); pulses.clear();
+  for (const k in SITES) { SITES[k].g.classList.remove("was", "on"); heat[k] = 0; }
+  $("words").replaceChildren();
+  if (still) paint(0);
 }
 function fire(key, text) {
   const s = SITES[key]; s.g.classList.remove("was"); s.g.classList.add("on"); heat[key] = still ? .5 : 1;
   if (still) paint(0);
   if (text) { s.got.textContent = text; $("now").textContent = s.name + ": " + text; }
-  setTimeout(() => { s.g.classList.remove("on"); s.g.classList.add("was"); }, 650);
+  const during = turn;
+  setTimeout(() => { if (during !== turn) return; s.g.classList.remove("on"); s.g.classList.add("was"); }, 260);
 }
 function words(list) {
   const box = $("words"); box.replaceChildren(); const s = SITES.web, shown = list.slice(0, 5);
@@ -391,7 +407,7 @@ function words(list) {
       if (!taken.some(o => at.x < o.x + o.width + 5 && o.x < at.x + at.width + 5 && at.y < o.y + o.height + 3 && o.y < at.y + at.height + 3)) break;
     }
     taken.push(at);
-    setTimeout(() => t.style.opacity = 1, still ? 0 : 70 * k);
+    setTimeout(() => t.style.opacity = 1, still ? 0 : 30 * k);
   });
 }
 
@@ -406,7 +422,7 @@ function buildChans() {
 function mark(key, coord) { marks[key].forEach((m, k) => { m.style.opacity = coord ? 1 : 0; if (coord) m.style.left = (coord[k] / 255 * 100) + "%"; }); if (key === "you" && coord) marks.val.forEach((v, k) => v.textContent = coord[k]); }
 
 function bubble(kind, by, text) { const m = el("div", "msg " + kind); m.append(el("div", "by", by), el("div", "words", text)); $("log").append(m); $("log").scrollTop = 1e9; return m; }
-async function type(node, text) { if (still) { node.textContent = text; return; } node.classList.add("caret"); for (let i = 1; i <= text.length; i++) { node.textContent = text.slice(0, i); if (i % 6 === 0) $("log").scrollTop = 1e9; await wait(11); } node.classList.remove("caret"); $("log").scrollTop = 1e9; }
+async function type(node, text) { if (still) { node.textContent = text; return; } node.classList.add("caret"); for (let i = 1; i <= text.length; i++) { node.textContent = text.slice(0, i); if (i % 6 === 0) $("log").scrollTop = 1e9; if (i % 2 === 0) await wait(8); } node.classList.remove("caret"); $("log").scrollTop = 1e9; }
 function meta(m, parts) { const d = el("div", "meta num"); for (const p of parts) d.append(typeof p === "string" ? el("span", null, p) : p); m.append(d); $("log").scrollTop = 1e9; }
 
 // What a word does, told from Clanker's side: "you" is Clanker itself.
@@ -448,40 +464,53 @@ function showUsed(u) {
   gauge("memory", size(u.memory), u.all_memory ? u.memory / u.all_memory : 0);
 }
 
+// The reply is ready before the brain has shown how it came about, so it is
+// said first and the steps are replayed beside it, until the next remark.
 async function play(who, said, r, st, parts, used, id) {
+  const now = turn, came = r.recalled.map(w => w.word);
   const mine = bubble("you", who, said); meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`, ...(r.minded.length ? ["talk is about " + r.minded.slice(0, 4).map(m => m.word).join(", ")] : [])]);
   if (parts && parts.length) { const row = el("div", "parts"); for (const [w, cls, seen, phase] of parts) { const p = el("span", "part " + phase); p.title = `${phase.toLowerCase()}, met ${seen.toLocaleString()} times`; p.append(el("b", null, w), el("i", null, job(w, cls))); row.append(p); } mine.append(row); $("log").scrollTop = 1e9; }
-  const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9;
-  for (const k in SITES) { SITES[k].g.classList.remove("was", "on"); heat[k] = 0; }
-  $("words").replaceChildren(); $("clock").textContent = "thinking";
+  if (r.said) {
+    const b = bubble("own", "Clanker", ""); await type(b.lastChild, r.said.text);
+    meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
+    rateable(b, id);
+  } else bubble("quiet", "No reply", "It has no words for this yet. It learned from yours.");
+  remember([["you", who, said], ...(r.said ? [["own", "Clanker", r.said.text]] : [])]);
+  replay(r, st, used, came, async (...step) => { await run(...step); if (now !== turn) throw replay; }).catch(e => { if (e !== replay) throw e; });
+}
+async function replay(r, st, used, came, run) {
+  $("clock").textContent = `thought for ${used.took.toFixed(2)} s, replayed slower`;
 
   await run("in", "hear"); fire("hear", `valence ${r.heard[0]}, intent ${r.heard[6]}`);
   await run("hear", "you"); fire("you", `valence ${r.speaker[0]}, worth ${r.speaker[5]}`); mark("you", r.speaker);
   await run("you", "feel"); fire("feel", `valence ${r.own[0]}, gravity ${r.own[4]}`); mark("mind", r.own);
-  const lit = [...new Set(r.recalled.map(w => w.via))], came = r.recalled.map(w => w.word);
-  await run("feel", "web"); fire("web", lit.length ? `from ${lit.slice(0, 3).join(", ")}` : "no ties yet"); words(came); await wait(220);
-  await run("web", "memory"); fire("memory", r.filled ? `knows: ${r.filled}` : came.length ? came.slice(0, 3).join(", ") : "nothing yet");
+  const lit = [...new Set(r.recalled.map(w => w.via))];
+  await run("feel", "web"); fire("web", lit.length ? `from ${lit.slice(0, 3).join(", ")}` : "no ties yet"); words(came);
+  await run("web", "memory", 150); fire("memory", r.filled ? `knows: ${r.filled}` : came.length ? came.slice(0, 3).join(", ") : "nothing yet");
   await run("memory", "aim"); fire("aim", r.wanted ? `target valence ${r.wanted[0]}` : "drafting off"); mark("aim", r.wanted);
   await run("aim", "voice"); fire("voice", r.drafts.length ? `${r.drafts.length} drafts` : "no draft held");
 
   const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)).slice(0, 12), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren();
   if (!sorted.length) box.append(el("div", "none", "No draft held together. It has not met enough words around this."));
   const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
-  for (const d of r.drafts.slice(0, 4)) { await run("voice", "judge", 150); fire("judge", `leaves you ${d.steers >= 0 ? "nearer" : "further"}`); await run("judge", "voice", 130); }
+  for (const d of r.drafts.slice(0, 4)) { await run("voice", "judge", 50); fire("judge", `leaves you ${d.steers >= 0 ? "nearer" : "further"}`); await run("judge", "voice", 45); }
   requestAnimationFrame(() => rows.forEach(([row, d]) => row.style.setProperty("--w", Math.abs(worth(d)) / most * 100 + "%")));
   if (r.said) rows.find(([, d]) => d.text === r.said.text)?.[0].classList.add("win");
   mark("land", r.said ? r.said.predicted : null);
-  await run("voice", "out", 300); busy.remove();
-  $("clock").textContent = `thought for ${used.took.toFixed(2)} s, replayed slower`;
-
-  if (r.said) {
-    const b = bubble("own", "Clanker", ""); await type(b.lastChild, r.said.text);
-    meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
-    rateable(b, id);
-  } else bubble("quiet", "No reply", "It has no words for this yet. It learned from yours.");
-  run("memory", "learn", 500).then(() => fire("learn", st.turns ? `${st.turns.toLocaleString()} replies measured` : "your words are kept"));
-  showState(st);
+  await run("voice", "out", 110); showState(st);
+  await run("memory", "learn", 120); fire("learn", st.turns ? `${st.turns.toLocaleString()} replies measured` : "your words are kept");
 }
+
+// The talk so far stays in this tab, so that loading the page again does not
+// clear it. Closing the tab does.
+function remember(lines) {
+  try { sessionStorage.setItem("clanker-chat", JSON.stringify([...JSON.parse(sessionStorage.getItem("clanker-chat") || "[]"), ...lines].slice(-80))); } catch {}
+}
+try {
+  const lines = JSON.parse(sessionStorage.getItem("clanker-chat") || "[]");
+  if (lines.length) $("log").querySelector(".hello")?.remove();
+  for (const [kind, by, text] of lines) bubble(kind === "own" ? "own" : "you", by, text);
+} catch {}
 
 // The owner's browser is given a key once, after the # so it is never sent
 // with a page, and can then mark replies.
@@ -525,9 +554,10 @@ $("say").addEventListener("submit", async e => {
   const who = $("who").value.trim() || "you", text = $("text").value.trim();
   if (!text) return;
   $("send").disabled = true; $("oops").textContent = ""; $("log").querySelector(".hello")?.remove(); $("text").value = "";
+  const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
   gauge("processor", "measuring", 0); playing = true;
-  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); showUsed(out.used); await play(who, text, out.reply, out.state, out.parts, out.used, out.id); }
-  catch (err) { $("oops").textContent = "That did not go through: " + err.message; $("log").querySelector(".busy")?.remove(); gauge("processor", "not measured", 0); }
+  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); await play(who, text, out.reply, out.state, out.parts, out.used, out.id); }
+  catch (err) { $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); }
   finally { playing = false; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
 $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classList.toggle("open"); $("shelfbtn").setAttribute("aria-expanded", open); if (open) { tab("chat"); $("book").focus(); } });
