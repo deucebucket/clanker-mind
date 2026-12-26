@@ -27,7 +27,7 @@ import urllib.request
 from pathlib import Path
 
 SOURCE = "https://github.com/deucebucket/clanker-mind"
-COMMIT = "8b66400"
+COMMIT = "0771ee6671bb9ee302bc035c7f90641e4b1d42d8"
 ASK = "Which would you choose?"
 results = []
 
