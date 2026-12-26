@@ -26,12 +26,27 @@ const LITTLE: f64 = 6.0;
 /// saying one that goes with it.
 const AGAIN: f64 = 1.0;
 
+/// Telling words taken from one line, and held on the mind at once. Each new
+/// one is tied to all the others, so without a limit a stranger's long line
+/// of odd words would cost the square of its length, for good.
+const FROM_LINE: usize = 32;
+const IN_MIND: usize = 64;
+
+/// The first [`FROM_LINE`] telling words of a text, each once.
 fn telling(text: &str) -> BTreeSet<String> {
     let words = text.split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '\u{2019}'));
-    words
-        .map(|w| w.trim_matches('\'').to_lowercase().replace('\u{2019}', "'"))
-        .filter(|w| !w.is_empty() && !is_small(w))
-        .collect()
+    let mut out = BTreeSet::new();
+    for word in words {
+        let word = word.to_lowercase().replace('\u{2019}', "'");
+        let word = word.trim_matches('\'');
+        if out.len() == FROM_LINE {
+            break;
+        }
+        if !word.is_empty() && !is_small(word) {
+            out.insert(word.to_owned());
+        }
+    }
+    out
 }
 
 /// The words on the mind in one talk, and how firmly: 1 when just said. Words
@@ -45,6 +60,10 @@ impl Subject {
         self.0.values_mut().for_each(|hold| *hold *= HOLD);
         self.0.retain(|_, hold| *hold >= GONE);
         self.0.extend(telling(text).into_iter().map(|w| (w, 1.0)));
+        if self.0.len() > IN_MIND {
+            let kept = self.held().into_iter().take(IN_MIND);
+            self.0 = kept.map(|(w, hold)| (w.to_owned(), hold)).collect();
+        }
     }
 
     /// The words on the mind, the firmest first.
@@ -323,6 +342,20 @@ mod tests {
         one.pack(&mut a);
         Company::pack(&both, &mut b);
         assert_eq!(a.0, b.0);
+    }
+
+    #[test]
+    fn a_flood_of_odd_words_costs_only_so_much() {
+        let mut company = Company::default();
+        let mut subject = Subject::default();
+        for line in 0..50 {
+            let flood: String = (0..5000).map(|n| format!("odd{line}x{n} ")).collect();
+            company.learn(&subject, &flood);
+            subject.hear(&flood);
+            assert!(subject.held().len() <= IN_MIND);
+        }
+        assert!(company.ties() <= 50 * FROM_LINE * (IN_MIND + FROM_LINE));
+        assert_eq!(company.words.len(), 50 * FROM_LINE);
     }
 
     #[test]
