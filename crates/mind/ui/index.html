@@ -48,7 +48,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .meter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 20px; padding: 9px 14px 10px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12.5px; }
 .use { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 8px; align-content: start; min-width: 0; }
-.use span { color: var(--dim); } .use b { font-weight: 500; text-align: right; }
+.use span { color: var(--dim); } .use b { font-weight: 500; text-align: right; white-space: nowrap; }
 .use div { grid-column: 1 / -1; height: 3px; background: var(--line); }
 .use div i { display: block; height: 100%; width: 0; background: var(--signal); transition: width .5s; }
 .meter p { grid-column: 1 / -1; margin: 0; color: var(--dim); }
@@ -178,7 +178,7 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
   <section class="stage" aria-label="The mind at work">
     <div class="scan">
       <canvas id="fibres" aria-hidden="true"></canvas>
-      <svg id="brain" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of a brain drawn in nerve fibres. Each reply is traced from hearing, through feeling, the word web and what comes to mind, to aim, voice and judge, then to learning.">
+      <svg id="brain" viewBox="90 66 780 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of a brain drawn in nerve fibres. Each reply is traced from hearing, through feeling, the word web and what comes to mind, to aim, voice and judge, then to learning.">
         <g id="words"></g><g id="sites"></g>
       </svg>
       <div class="num" id="clock"></div>
@@ -236,15 +236,15 @@ const worth = d => d.worth;
 const AXES = ["Valence", "Arousal", "Dominance", "Urgency", "Gravity", "Self-worth", "Intent"];
 
 const SITES = {
-  hear:   { x: 432, y: 414, name: "Hearing",     idle: "reads how words feel", side: -1 },
+  hear:   { x: 424, y: 432, name: "Hearing",     idle: "reads how words feel", side: -1 },
   you:    { x: 646, y: 326, name: "Who you are", idle: "its picture of you", side: 1 },
   feel:   { x: 480, y: 300, name: "Feeling",     idle: "its own mood", side: -1 },
   web:    { x: 596, y: 214, name: "Word web",    idle: "words wake words", side: 1 },
-  memory: { x: 548, y: 420, name: "In mind",     idle: "words that came up", side: 1 },
+  memory: { x: 548, y: 414, name: "In mind",     idle: "words that came up", side: 1 },
   aim:    { x: 236, y: 268, name: "Aim",         idle: "what a reply should feel like", side: 1 },
   judge:  { x: 356, y: 178, name: "Judge",       idle: "reads its own drafts", side: 1 },
   voice:  { x: 284, y: 352, name: "Voice",       idle: "builds sentences", side: 1 },
-  learn:  { x: 700, y: 478, name: "Learning",    idle: "measures how replies land", side: 1 },
+  learn:  { x: 712, y: 492, name: "Learning",    idle: "measures how replies land", side: 1 },
 };
 const ROUTE = [["in", "hear"], ["hear", "you"], ["you", "feel"], ["feel", "web"], ["web", "memory"], ["memory", "aim"], ["aim", "voice"], ["voice", "judge"], ["judge", "voice"], ["voice", "out"], ["memory", "learn"]];
 const ENDS = { in: { x: 70, y: 540 }, out: { x: 120, y: 470 } };
@@ -252,8 +252,10 @@ const ENDS = { in: { x: 70, y: 540 }, out: { x: 120, y: 470 } };
 // The brain is drawn as nerve fibres, coloured by the way they run, as in a
 // tractography scan. The fibres are only a picture; what travels along them in
 // amber is a step that was really taken.
-const CORTEX = "M158 338C140 262 196 168 300 124C380 90 500 84 590 104C690 126 772 196 786 286C794 340 770 392 716 412C690 422 650 424 618 418C590 446 520 456 470 444C430 470 350 470 310 440C262 446 214 430 190 396C170 380 160 360 158 338Z";
-const LITTLE = "M606 438C650 418 750 418 780 452C800 486 766 528 700 532C646 534 604 500 606 438Z";
+const CORTEX = "M150 326C142 236 214 150 332 114C432 86 562 84 652 120C742 156 798 234 800 312C801 366 768 408 716 422C682 431 652 430 622 432C572 470 502 494 420 490C358 487 314 470 302 438C298 426 300 416 290 410C248 424 196 412 172 388C156 372 152 350 150 326Z";
+// The deep groove along the side, which no fibre crosses at the surface.
+const GROOVE = "M284 398C372 378 470 352 586 306C492 368 400 402 300 432Z";
+const LITTLE = "M604 448C652 426 764 420 800 452C822 494 784 552 706 556C642 558 598 520 604 448Z";
 const sheet = $("fibres"), ink = sheet.getContext("2d"), rest = document.createElement("canvas");
 const fibres = [], bundles = {}, heat = {}, pulses = new Set();
 let scale = 1, left = 0, top_ = 0, dots = 1, calm = 128;
@@ -261,15 +263,15 @@ let scale = 1, left = 0, top_ = 0, dots = 1, calm = 128;
 function rand(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 function growFibres() {
   const r = rand(11), probe = document.createElement("canvas").getContext("2d");
-  const cortex = new Path2D(CORTEX), little = new Path2D(LITTLE), within = (p, x, y) => probe.isPointInPath(p, x, y);
+  const cortex = new Path2D(CORTEX), little = new Path2D(LITTLE), groove = new Path2D(GROOVE), within = (p, x, y) => probe.isPointInPath(p, x, y);
   const grow = (x, y, angle, turn, steps, home, wander = .07, step = 7) => {
     const line = [x, y];
     for (let k = 0; k < steps; k++) {
       angle += turn + (r() - .5) * wander; x += Math.cos(angle) * step; y += Math.sin(angle) * step;
-      if (home && !within(home, x, y)) break;
+      if (home && (!within(home, x, y) || (home === cortex && within(groove, x, y)))) break;
       line.push(x, y);
     }
-    if (line.length > 9) fibres.push(line);
+    if (line.length > 9 && !(home === cortex && within(groove, line[0], line[1]))) fibres.push(line);
   };
   // The crossing in the middle, fanning out to the whole surface.
   for (let i = 0; i < 620; i++) {
@@ -278,7 +280,7 @@ function growFibres() {
   }
   // Long ones from front to back, above and below the crossing.
   for (let i = 0; i < 210; i++) grow(200 + r() * 210, 215 + r() * 175, -.42 + (r() - .5) * .5, .012 + r() * .016, 34 + r() * 44, cortex, .05);
-  for (let i = 0; i < 150; i++) grow(300 + r() * 140, 398 + r() * 44, -.1 + (r() - .5) * .3, -.012 - r() * .012, 24 + r() * 32, cortex, .05);
+  for (let i = 0; i < 150; i++) grow(316 + r() * 150, 424 + r() * 48, -.12 + (r() - .5) * .3, -.012 - r() * .012, 24 + r() * 32, cortex, .05);
   // Short loops under the surface, from one fold to the next.
   const rim = document.createElementNS(NS, "path"); rim.setAttribute("d", CORTEX); const around = rim.getTotalLength();
   for (let i = 0; i < 540; i++) {
@@ -287,7 +289,7 @@ function growFibres() {
   }
   // The stem, and the little brain branching off it.
   for (let i = 0; i < 90; i++) grow(520 + r() * 70, 372 + r() * 20, 1.25 + (r() - .5) * .22, -.003 + r() * .004, 26 + r() * 8, null, .03, 8);
-  for (let i = 0; i < 190; i++) { const a = -1 + r() * 2.3; grow(628 + r() * 30, 474 + r() * 14, a, (r() - .5) * .09, 10 + r() * 22, little, .1, 6); }
+  for (let i = 0; i < 240; i++) { const a = -1 + r() * 2.3; grow(630 + r() * 34, 484 + r() * 16, a, (r() - .5) * .09, 12 + r() * 24, little, .1, 6); }
 
   for (const key in SITES) {
     const s = SITES[key]; heat[key] = 0;
@@ -307,7 +309,7 @@ function trail(c, line, from = 0, to = line.length) { c.beginPath(); c.moveTo(li
 function place(c) { c.setTransform(scale * dots, 0, 0, scale * dots, left * dots, top_ * dots); c.lineCap = c.lineJoin = "round"; }
 function layFibres() {
   const box = sheet.getBoundingClientRect(); if (!box.width || !box.height) return;
-  dots = Math.min(2, devicePixelRatio || 1); scale = Math.min(box.width / 900, box.height / 620); left = (box.width - 900 * scale) / 2; top_ = (box.height - 620 * scale) / 2;
+  dots = Math.min(2, devicePixelRatio || 1); scale = Math.min(box.width / 780, box.height / 560); left = (box.width - 780 * scale) / 2 - 90 * scale; top_ = (box.height - 560 * scale) / 2 - 66 * scale;
   for (const c of [sheet, rest]) { c.width = Math.round(box.width * dots); c.height = Math.round(box.height * dots); }
   const c = rest.getContext("2d"); place(c); c.globalCompositeOperation = "lighter"; c.lineWidth = Math.max(.8, .55 / scale);
   for (const line of fibres) {
@@ -465,7 +467,7 @@ async function play(who, said, r, st, parts, used, id) {
 
   const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)).slice(0, 12), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren();
   if (!sorted.length) box.append(el("div", "none", "No draft held together. It has not met enough words around this."));
-  const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, suits the feeling ${d.suits.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
+  const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
   for (const d of r.drafts.slice(0, 4)) { await run("voice", "judge", 150); fire("judge", `leaves you ${d.steers >= 0 ? "nearer" : "further"}`); await run("judge", "voice", 130); }
   requestAnimationFrame(() => rows.forEach(([row, d]) => row.style.setProperty("--w", Math.abs(worth(d)) / most * 100 + "%")));
   if (r.said) rows.find(([, d]) => d.text === r.said.text)?.[0].classList.add("win");
@@ -478,7 +480,7 @@ async function play(who, said, r, st, parts, used, id) {
     meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
     rateable(b, id);
   } else bubble("quiet", "No reply", "It has no words for this yet. It learned from yours.");
-  run("memory", "learn", 500).then(() => fire("learn", `${st.turns} replies measured`));
+  run("memory", "learn", 500).then(() => fire("learn", st.turns ? `${st.turns.toLocaleString()} replies measured` : "your words are kept"));
   showState(st);
 }
 

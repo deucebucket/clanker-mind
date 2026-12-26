@@ -224,7 +224,9 @@ A Docker container on a home server, capped at 2 cores and 2 GB, public since
 `--public` mode: each browser is its own person and book upload is hidden. One
 address may send 10 remarks in a burst and one more every 3 seconds; 64
 connections are served at once and each has 10 seconds to send its request.
-`space/assemble.sh` gathers what the image needs and `space/snapshots.sh`
+`space/deploy.sh` puts a commit in service, and a timer on the server runs it
+so that the site follows `main`. `space/assemble.sh` gathers what the image
+needs and `space/snapshots.sh`
 keeps dated copies of the mind to go back to.
 
 ## Not done, in the order to do it

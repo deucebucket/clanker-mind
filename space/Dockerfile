@@ -9,7 +9,8 @@ RUN useradd -m -u 1000 user
 WORKDIR /app
 COPY --from=build /src/target/release/clanker-mind /usr/local/bin/clanker-mind
 COPY engine ./engine
-COPY taught.words taught.from ./
+# Both are left out where the mind is already at /data.
+COPY README.md taught.* ./
 USER user
 EXPOSE 7860
 # SPACE_HOST: every name the page answers to, the public one first.
