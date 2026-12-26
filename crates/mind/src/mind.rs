@@ -50,7 +50,7 @@ const ATTUNED: f64 = 1.5;
 /// How much it counts that a draft says more, by the logarithm of its words.
 /// Most of what is weighed is an average, so without this a mind that has
 /// been corrected learns to say next to nothing.
-const SAYS: f64 = 0.44;
+const SAYS: f64 = 0.18;
 /// How much each sentence after the first counts: one good thought is
 /// oftener spoiled than helped by another.
 const MORE: f64 = -0.1;
