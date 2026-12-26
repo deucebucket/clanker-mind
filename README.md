@@ -65,7 +65,13 @@ Then open the address it prints. `talk.txt` has one turn per line and a blank li
 | `--owner-at <names>` | Private host names where `/owner` hands out the rating key. Without it, nobody gets the key |
 | `--visitor-address <header>` | The header in which your proxy puts visitors' addresses. Give it only if the proxy always sets it |
 
-The mind on the public site is not in this repository. It was taught 47,000 conversations from [SODA](https://huggingface.co/datasets/allenai/soda) and PersonaChat, and five public-domain novels. Most of those conversations are from SODA, which was written by an AI language model. Clanker counted their words; it does not contain or call that model.
+The mind on the public site is not in this repository. It was taught about 77,000 conversations from [SODA](https://huggingface.co/datasets/allenai/soda) and PersonaChat, about 2,000 short example chats, and five public-domain novels. Most of the conversations are from SODA, which was written by an AI language model, and so were the example chats. An AI model also marked replies as good or bad to tutor it. Clanker counted words; it does not contain or call any of those models.
+
+## Keep a public one up to date
+
+`space/deploy.sh` puts a commit in service with Docker. The new version first has to answer with a copy of the mind; then the mind is copied for safekeeping and the server changes over, or goes back if it does not come up. Run without a commit, it follows `main`, so a timer can call it. Install the scripts outside the clone first with `space/deploy.sh install`; new code then only ever runs inside a container.
+
+The page asks the running mind for its numbers while it is open, and says when a newer version is up.
 
 ## Teach it
 

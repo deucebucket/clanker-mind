@@ -214,6 +214,12 @@ fn folder(at: &Path) -> u64 {
 }
 
 /// How big it is and what it has cost to run, for the page about it.
+/// What the mind says it was taught from, one source to a line, in a file
+/// that goes wherever the mind goes: `x.from` beside `x.words`.
+fn taught_from(weights: &Path) -> String {
+    std::fs::read_to_string(weights.with_extension("from")).unwrap_or_default()
+}
+
 fn facts(shared: &Shared) -> String {
     let (helper, words) = {
         let mind = hold(&shared.mind);
@@ -225,8 +231,9 @@ fn facts(shared: &Shared) -> String {
     let (processor, took) = tally.mean().unwrap_or_default();
     let (busy, up) = clanker_mind::since_start(helper).unzip();
     format!(
-        "{{{},\"logged\":{},\"words\":{words},\"weights\":{},\"program\":{},\"engine\":{},\"installed\":{},\"replies\":{},\"processor\":{:.4},\"took\":{:.4},\"busy\":{},\"up\":{:.1},\"cores\":{},\"memory\":{},\"all_memory\":{},\"graphics\":{}}}",
+        "{{{},\"from\":{},\"logged\":{},\"words\":{words},\"weights\":{},\"program\":{},\"engine\":{},\"installed\":{},\"replies\":{},\"processor\":{:.4},\"took\":{:.4},\"busy\":{},\"up\":{:.1},\"cores\":{},\"memory\":{},\"all_memory\":{},\"graphics\":{}}}",
         shared.version.fields(),
+        list(taught_from(&shared.package.weights).lines().map(quote)),
         shared.audit.as_ref().map_or(0, |_| KEPT),
         size(&shared.package.weights),
         std::env::current_exe().map_or(0, |path| size(&path)),
@@ -478,7 +485,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             stream,
             "200 OK",
             "application/json",
-            &state(&hold(&shared.mind), public, None),
+            &state(&hold(&shared.mind), &shared.version, public, None),
         ),
         ("POST", _) if !trusted => {
             respond(stream, "403 Forbidden", "text/plain", "missing X-Clanker")
@@ -567,7 +574,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 "{{\"id\":{id},\"parts\":{parts},\"used\":{},\"reply\":{},\"state\":{}}}",
                 usage(&used),
                 reply_json(&reply),
-                state(&mind, public, Some(&who))
+                state(&mind, &shared.version, public, Some(&who))
             );
             drop(mind);
             if let Some(audit) = &shared.audit {
@@ -603,7 +610,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             let read = mind.read_book(&body)?;
             let json = format!(
                 "{{\"read\":{read},\"state\":{}}}",
-                state(&mind, public, None)
+                state(&mind, &shared.version, public, None)
             );
             drop(mind);
             respond(stream, "200 OK", "application/json", &json)
@@ -741,7 +748,12 @@ fn shown(who: &str, public: bool) -> &str {
     }
 }
 
-fn state(mind: &Mind<EngineProcess>, public: bool, caller: Option<&str>) -> String {
+fn state(
+    mind: &Mind<EngineProcess>,
+    version: &Version,
+    public: bool,
+    caller: Option<&str>,
+) -> String {
     let memory = mind.memory();
     let known = memory.people().count();
     let understood = memory.understood();
@@ -761,7 +773,8 @@ fn state(mind: &Mind<EngineProcess>, public: bool, caller: Option<&str>) -> Stri
     );
     let d = mind.disposition();
     format!(
-        "{{\"public\":{public},\"words\":{},\"known\":{known},\"understood\":{understood},\"own\":{},\"baseline\":{},\"outlook\":{},\"turns\":{},\"carry\":{:?},\"people\":{people}}}",
+        "{{{},\"public\":{public},\"words\":{},\"known\":{known},\"understood\":{understood},\"own\":{},\"baseline\":{},\"outlook\":{},\"turns\":{},\"carry\":{:?},\"people\":{people}}}",
+        version.fields(),
         memory.len(),
         coord(mind.own()),
         coord(d.baseline),

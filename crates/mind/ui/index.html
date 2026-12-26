@@ -3,63 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#101418">
+<meta name="theme-color" content="#0C1424">
 <title>Clanker: live trace</title>
 <link rel="icon" href="data:,">
 <style>
 :root {
-  --bg: #101418; --panel: #161B21; --raised: #1C232B; --line: #2A323C; --text: #D9E0E8; --dim: #8593A4;
-  --signal: #F2A33A; --hot: #FFE7B3; --you: #5AA9E6; --land: #58C4A0; --mind: #B9C4D0;
-  --font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --bg: #0C1424; --panel: #111B2E; --raised: #18243A; --line: #24324C; --text: #E8EDF6; --dim: #93A3BD;
+  --signal: #FFB03B; --hot: #FFE3A8; --you: #6DB3F2; --land: #5FD0A5; --mind: #B79CF2;
+  --font: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Source Sans 3", "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
 button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
 
 .app { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr); grid-template-rows: auto minmax(0, 1fr); height: var(--seen, 100dvh); }
 .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
-.bar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
-.bar h1 span { color: var(--dim); font-weight: 400; }
+.bar h1 { margin: 0; font-size: 21px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
 .stats { display: flex; gap: 18px; color: var(--dim); font-size: 13px; overflow: hidden; white-space: nowrap; }
-.stats b { color: var(--text); font-weight: 500; }
+.stats b { color: var(--text); font-weight: 600; transition: color 1.6s; }
+.stats b.new { color: var(--signal); transition: none; }
 .bar .spacer { flex: 1; }
 .ghost { text-decoration: none; background: none; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font-size: 13px; color: var(--dim); cursor: pointer; white-space: nowrap; }
 .ghost:hover { color: var(--text); border-color: var(--dim); }
 
 .tabs { display: none; }
 .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
-.scan { position: relative; min-height: 0; background:
-  linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 48px,
-  linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 48px 100%, #0C1013; background-blend-mode: normal; }
-.scan::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(12, 16, 19, 0) 30%, #0C1013 78%); pointer-events: none; }
-#brain { position: relative; display: block; width: 100%; height: 100%; }
+.scan { position: relative; min-height: 0; overflow: hidden; background: radial-gradient(ellipse 62% 66% at 50% 47%, #16233D 0%, #0C1424 78%); }
+#fibres { position: absolute; inset: 0; width: 100%; height: 100%; }
+#brain { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 #brain text { font-family: var(--font); }
-.tissue { fill: url(#tissue); stroke: #6B7785; stroke-width: 1.4; }
-.lobe { fill: rgba(255, 255, 255, .035); stroke: #56616E; stroke-width: 1.1; }
-.sulcus { fill: none; stroke: #3B4551; stroke-width: 1.1; stroke-linecap: round; }
-.sulcus.major { stroke: #5A6573; stroke-width: 1.5; }
-.tract { fill: none; stroke: #2F3944; stroke-width: 1; }
-.trace { fill: none; stroke: var(--signal); stroke-width: 2.2; stroke-linecap: round; opacity: 0; filter: url(#soft); }
-.site .heat { opacity: 0; transition: opacity .5s; }
-.site.on .heat { opacity: 1; transition: opacity .12s; }
-.site.was .heat { opacity: .28; }
-.site .pin { fill: #0C1013; stroke: #8E9AA8; stroke-width: 1.3; }
+.site .pin { fill: #0C1424; stroke: #C4D0E4; stroke-width: 1.4; transition: fill .4s, stroke .4s; }
+.site.was .pin { stroke: var(--signal); }
 .site.on .pin { stroke: var(--hot); fill: var(--signal); }
-.site text.name { fill: var(--text); font-size: 14px; font-weight: 600; }
-.site text.got { fill: var(--dim); font-size: 12px; }
-.site.on text.got { fill: var(--hot); }
-.word { font-size: 12.5px; fill: var(--hot); opacity: 0; transition: opacity .4s; }
-.wordline { stroke: var(--signal); stroke-width: .8; opacity: .55; }
-.corner { position: absolute; font-size: 11.5px; color: var(--dim); pointer-events: none; }
-.corner.tl { left: 12px; top: 10px; } .corner.tr { right: 12px; top: 10px; text-align: right; } .corner.bl { left: 12px; bottom: 8px; }
-#now { position: absolute; right: 12px; bottom: 8px; left: 40%; text-align: right; font-size: 12.5px; color: var(--hot); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.site text { paint-order: stroke; stroke: #0C1424; stroke-width: 4px; stroke-linejoin: round; }
+.site text.name { fill: var(--text); font-size: 15px; font-weight: 600; }
+.site text.got { fill: #A9B8D0; font-size: 12.5px; }
+.site.on text.got, .site.was text.got { fill: var(--hot); }
+.word { font-size: 14px; font-weight: 600; fill: var(--hot); paint-order: stroke; stroke: #0C1424; stroke-width: 4px; opacity: 0; transition: opacity .4s; }
+#now { position: absolute; left: 18px; bottom: 12px; right: 18px; font-size: 17px; line-height: 1.3; color: var(--text); text-shadow: 0 0 8px #0C1424, 0 0 8px #0C1424; }
+#clock { position: absolute; right: 18px; top: 12px; font-size: 12.5px; color: var(--dim); }
 
 .meter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 20px; padding: 9px 14px 10px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12.5px; }
 .use { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 8px; align-content: start; min-width: 0; }
-.use span { color: var(--dim); } .use b { font-weight: 500; text-align: right; }
+.use span { color: var(--dim); } .use b { font-weight: 500; text-align: right; white-space: nowrap; }
 .use div { grid-column: 1 / -1; height: 3px; background: var(--line); }
 .use div i { display: block; height: 100%; width: 0; background: var(--signal); transition: width .5s; }
 .meter p { grid-column: 1 / -1; margin: 0; color: var(--dim); }
@@ -71,8 +60,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .legend { display: flex; gap: 10px; font-weight: 400; flex-wrap: wrap; justify-content: flex-end; }
 .legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
 .chan { display: grid; grid-template-columns: 74px minmax(0, 1fr) 30px; gap: 0 8px; align-items: center; height: 19px; font-size: 12.5px; }
-.chan .rail { position: relative; height: 1px; background: #3B4551; }
-.chan .rail::before { content: ""; position: absolute; left: 50%; top: -3px; height: 7px; border-left: 1px solid #3B4551; }
+.chan .rail { position: relative; height: 1px; background: #33456A; }
+.chan .rail::before { content: ""; position: absolute; left: 50%; top: -3px; height: 7px; border-left: 1px solid #33456A; }
 .chan .m { position: absolute; top: -4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; left: 50%; opacity: 0; transition: left .6s cubic-bezier(.2,.8,.2,1), opacity .3s; }
 .chan .m.you { background: var(--you); } .chan .m.land { background: var(--land); } .chan .m.mind { background: var(--mind); width: 7px; height: 7px; top: -3px; margin-left: -3.5px; border-radius: 1px; }
 .chan .m.aim { background: none; border: 1.5px solid var(--signal); transform: rotate(45deg); border-radius: 0; }
@@ -89,22 +78,22 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); position: relative; }
 #log { flex: 1; overflow-y: auto; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
-.hello { margin: auto; max-width: 34ch; color: var(--dim); text-align: center; }
-.hello b { display: block; color: var(--text); font-size: 17px; font-weight: 600; margin-bottom: 6px; }
-.msg { max-width: 88%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+.hello { margin: auto; max-width: 36ch; color: var(--dim); }
+.hello b { display: block; color: var(--text); font-size: 26px; line-height: 1.2; font-weight: 600; margin-bottom: 8px; }
+.msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
 .msg .by { font-size: 11.5px; color: var(--dim); margin-bottom: 2px; }
-.msg .words { font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
-.msg.you { align-self: flex-end; background: #1B2733; border-color: #2B3D50; }
-.msg.own { align-self: flex-start; border-left: 2px solid var(--land); }
+.msg .words { font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.msg.you { align-self: flex-end; background: #1B3252; border-color: #1B3252; border-bottom-right-radius: 3px; }
+.msg.own { align-self: flex-start; border-bottom-left-radius: 3px; }
 .msg.quiet { align-self: flex-start; color: var(--dim); border-style: dashed; }
 .msg .meta { margin-top: 5px; font-size: 11.5px; color: var(--dim); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .rate { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--dim); }
 .rate button { background: none; border: 1px solid var(--line); border-radius: 5px; padding: 7px 14px; cursor: pointer; }
-.rate button[aria-pressed=true] { background: var(--land); border-color: var(--land); color: #101418; font-weight: 600; }
+.rate button[aria-pressed=true] { background: var(--land); border-color: var(--land); color: #0C1424; font-weight: 600; }
 .rate button.no[aria-pressed=true] { background: #E08A8A; border-color: #E08A8A; }
 .w { background: none; border: 0; padding: 2px 0; margin: 0; cursor: pointer; border-radius: 3px; }
 .w[aria-pressed=true] { text-decoration: line-through; text-decoration-thickness: 2px; color: #E08A8A; }
-.parts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #2B3D50; }
+.parts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #31507A; }
 .part { display: inline-flex; flex-direction: column; font-size: 12.5px; line-height: 1.25; }
 .part b { font-weight: 500; }
 .part i { font-style: normal; font-size: 10.5px; color: var(--dim); }
@@ -115,11 +104,12 @@ button, input, textarea { font: inherit; color: inherit; }
 .busy { align-self: flex-start; font-size: 12.5px; color: var(--dim); padding: 2px 4px; }
 #notice a { color: var(--you); }
 #notice { margin: 0; padding: 0 14px 6px; font-size: 11.5px; color: var(--dim); }
+#updated { margin: 0; padding: 0 14px 8px; font-size: 13px; color: var(--hot); }
 #oops { color: #E08A8A; font-size: 12.5px; padding: 0 14px; }
 form#say { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
 input, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 11px; min-width: 0; font-size: 16px; }
-input::placeholder, textarea::placeholder { color: #5F6C7B; }
-.go { background: var(--text); color: #101418; border: 0; border-radius: 6px; padding: 0 16px; font-weight: 600; cursor: pointer; min-height: 42px; }
+input::placeholder, textarea::placeholder { color: #7787A3; }
+.go { background: var(--signal); color: #0C1424; border: 0; border-radius: 6px; padding: 0 16px; font-weight: 600; cursor: pointer; min-height: 42px; }
 .go[disabled] { opacity: .45; cursor: wait; }
 #shelf { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5; display: none; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); box-shadow: 0 18px 50px rgba(0, 0, 0, .6); }
 #shelf.open { display: grid; }
@@ -134,7 +124,7 @@ input::placeholder, textarea::placeholder { color: #5F6C7B; }
   .block + .block { border-left: 0; border-top: 1px solid var(--line); }
   .drafts { max-height: 96px; }
   .stats span:nth-child(n+3) { display: none; }
-  .site text.got, .corner.bl { display: none; }
+  .site text.got { display: none; }
   .site text.name { font-size: 21px; }
   .word { font-size: 19px; }
 }
@@ -145,8 +135,8 @@ input::placeholder, textarea::placeholder { color: #5F6C7B; }
   .stats span:nth-child(n+2) { display: none; }
   .stage { display: contents; }
   .scan { grid-row: 2; height: 31dvh; min-height: 170px; border-bottom: 1px solid var(--line); }
-  #brain text, .corner.tr, .corner.bl { display: none; }
-  #now { left: 12px; text-align: left; }
+  #brain text, #clock { display: none; }
+  #now { left: 12px; right: 12px; bottom: 7px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meter { grid-row: 3; gap: 5px 14px; padding: 7px 12px 8px; border-top: 0; border-bottom: 1px solid var(--line); font-size: 11.5px; }
   .tabs { grid-row: 4; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--panel); border-bottom: 1px solid var(--line); }
   .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 4px; color: var(--dim); font-size: 13.5px; cursor: pointer; }
@@ -172,14 +162,14 @@ input::placeholder, textarea::placeholder { color: #5F6C7B; }
   .typing .bar, .typing .scan, .typing .tabs { display: none; }
   .typing .chat { grid-row: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { .caret::after { animation: none; } .chan .m, .draft::after, .site .heat, .use i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .caret::after { animation: none; } .chan .m, .draft::after, .site .pin, .stats b, .use i { transition: none; } }
 </style>
 </head>
 <body data-tab="chat">
 <div class="app">
   <header class="bar">
-    <h1>Clanker <span>live trace</span></h1>
-    <div class="stats num" id="stats" aria-live="polite"></div>
+    <h1>Clanker</h1>
+    <div class="stats num" id="stats"></div>
     <div class="spacer"></div>
     <a class="ghost" href="/about">About</a>
     <button class="ghost" id="shelfbtn" type="button" aria-expanded="false">Give it a book</button>
@@ -187,29 +177,12 @@ input::placeholder, textarea::placeholder { color: #5F6C7B; }
 
   <section class="stage" aria-label="The mind at work">
     <div class="scan">
-      <svg id="brain" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of a brain. Each reply is traced from hearing, through feeling, the word web and what comes to mind, to aim, voice and judge, then to learning.">
-        <defs>
-          <radialGradient id="tissue" cx="46%" cy="42%" r="65%"><stop offset="0" stop-color="#39424D"/><stop offset="1" stop-color="#1B2128"/></radialGradient>
-          <radialGradient id="heat"><stop offset="0" stop-color="#FFF6DD"/><stop offset=".25" stop-color="#F2A33A" stop-opacity=".9"/><stop offset=".6" stop-color="#C8501E" stop-opacity=".35"/><stop offset="1" stop-color="#C8501E" stop-opacity="0"/></radialGradient>
-          <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-          <clipPath id="incortex"><path d="M158 338C140 262 196 168 300 124C380 90 500 84 590 104C690 126 772 196 786 286C794 340 770 392 716 412C690 422 650 424 618 418C590 446 520 456 470 444C430 470 350 470 310 440C262 446 214 430 190 396C170 380 160 360 158 338Z"/></clipPath>
-          <clipPath id="incereb"><path d="M606 438C650 418 750 418 780 452C800 486 766 528 700 532C646 534 604 500 606 438Z"/></clipPath>
-        </defs>
-        <path class="tissue" d="M560 448C566 500 584 556 604 606L640 598C624 556 614 504 606 452Z"/>
-        <path class="tissue" d="M158 338C140 262 196 168 300 124C380 90 500 84 590 104C690 126 772 196 786 286C794 340 770 392 716 412C690 422 650 424 618 418C590 446 520 456 470 444C430 470 350 470 310 440C262 446 214 430 190 396C170 380 160 360 158 338Z"/>
-        <g id="sulci" clip-path="url(#incortex)"></g>
-        <path class="lobe" d="M296 396C340 372 470 370 562 392C604 404 612 434 570 448C500 468 380 470 318 448C284 436 276 408 296 396Z"/>
-        <path class="sulcus major" d="M250 388C330 360 470 356 600 384"/>
-        <path class="sulcus major" d="M452 98C470 170 500 250 520 352"/>
-        <path class="sulcus major" d="M660 150C640 220 650 300 690 400"/>
-        <path class="tissue" d="M606 438C650 418 750 418 780 452C800 486 766 528 700 532C646 534 604 500 606 438Z"/>
-        <g id="folia" clip-path="url(#incereb)"></g>
-        <g id="tracts"></g><g id="words"></g><g id="traces"></g><g id="sites"></g>
+      <canvas id="fibres" aria-hidden="true"></canvas>
+      <svg id="brain" viewBox="90 66 780 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of a brain drawn in nerve fibres. Each reply is traced from hearing, through feeling, the word web and what comes to mind, to aim, voice and judge, then to learning.">
+        <g id="words"></g><g id="sites"></g>
       </svg>
-      <div class="corner tl">Sagittal view, schematic</div>
-      <div class="corner tr num" id="clock">no trace yet</div>
-      <div class="corner bl">Regions are functional stand-ins, not anatomy</div>
-      <div id="now" aria-live="polite"></div>
+      <div class="num" id="clock"></div>
+      <div id="now" aria-live="polite">At rest. Its glow breathes with its mood.</div>
     </div>
     <div class="meter num" id="meter" aria-label="What the last reply cost this computer">
       <div class="use" id="use-processor"><span>CPU</span><b>idle</b><div><i></i></div></div>
@@ -223,7 +196,7 @@ input::placeholder, textarea::placeholder { color: #5F6C7B; }
         <div id="chans"></div>
       </div>
       <div class="block" id="draftsblock">
-        <h2>Drafts: words that answer you, then where each would leave you</h2>
+        <h2>Replies it weighed, best first</h2>
         <div class="drafts" id="drafts"><div class="none">Nothing drafted yet.</div></div>
       </div>
     </div>
@@ -240,8 +213,9 @@ input::placeholder, textarea::placeholder { color: #5F6C7B; }
       <textarea id="book" aria-label="Text to read" placeholder="Paste the text here" required></textarea>
       <div class="row"><button class="go" id="readit">Read it</button><span id="readnote"></span></div>
     </form>
-    <div id="log"><div class="hello"><b>Say something.</b>It reads how your words feel, lets them wake other words, and builds an answer one word at a time. Each step is traced on the brain. No language model is involved.</div></div>
+    <div id="log"><div class="hello"><b>Say something.</b>It reads how your words feel, lets them wake other words, and builds an answer one word at a time. You can watch each step on the brain. No language model is involved.</div></div>
     <p id="notice" hidden>Everyone here teaches one mind, and your words can turn up in what it says to others. Chats are logged for 90 days so its replies can be checked. Type nothing private. <a href="/about">More about it</a></p>
+    <p id="updated" role="status" hidden>Clanker was updated. <button class="ghost" id="reload" type="button">Load the new version</button></p>
     <div id="oops" role="alert"></div>
     <form id="say">
       <input id="who" aria-label="Your name" placeholder="Name" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" maxlength="24">
@@ -262,55 +236,143 @@ const worth = d => d.worth;
 const AXES = ["Valence", "Arousal", "Dominance", "Urgency", "Gravity", "Self-worth", "Intent"];
 
 const SITES = {
-  hear:   { x: 432, y: 414, name: "Hearing",     idle: "reads how words feel", side: -1 },
+  hear:   { x: 424, y: 432, name: "Hearing",     idle: "reads how words feel", side: -1 },
   you:    { x: 646, y: 326, name: "Who you are", idle: "its picture of you", side: 1 },
   feel:   { x: 480, y: 300, name: "Feeling",     idle: "its own mood", side: -1 },
   web:    { x: 596, y: 214, name: "Word web",    idle: "words wake words", side: 1 },
-  memory: { x: 548, y: 420, name: "In mind",     idle: "words that came up", side: 1 },
+  memory: { x: 548, y: 414, name: "In mind",     idle: "words that came up", side: 1 },
   aim:    { x: 236, y: 268, name: "Aim",         idle: "what a reply should feel like", side: 1 },
   judge:  { x: 356, y: 178, name: "Judge",       idle: "reads its own drafts", side: 1 },
   voice:  { x: 284, y: 352, name: "Voice",       idle: "builds sentences", side: 1 },
-  learn:  { x: 700, y: 478, name: "Learning",    idle: "measures how replies land", side: 1 },
+  learn:  { x: 712, y: 492, name: "Learning",    idle: "measures how replies land", side: 1 },
 };
 const ROUTE = [["in", "hear"], ["hear", "you"], ["you", "feel"], ["feel", "web"], ["web", "memory"], ["memory", "aim"], ["aim", "voice"], ["voice", "judge"], ["judge", "voice"], ["voice", "out"], ["memory", "learn"]];
 const ENDS = { in: { x: 70, y: 540 }, out: { x: 120, y: 470 } };
-const tracts = {};
+
+// The brain is drawn as nerve fibres, coloured by the way they run, as in a
+// tractography scan. The fibres are only a picture; what travels along them in
+// amber is a step that was really taken.
+const CORTEX = "M150 326C142 236 214 150 332 114C432 86 562 84 652 120C742 156 798 234 800 312C801 366 768 408 716 422C682 431 652 430 622 432C572 470 502 494 420 490C358 487 314 470 302 438C298 426 300 416 290 410C248 424 196 412 172 388C156 372 152 350 150 326Z";
+// The deep groove along the side, which no fibre crosses at the surface.
+const GROOVE = "M284 398C372 378 470 352 586 306C492 368 400 402 300 432Z";
+const LITTLE = "M604 448C652 426 764 420 800 452C822 494 784 552 706 556C642 558 598 520 604 448Z";
+const sheet = $("fibres"), ink = sheet.getContext("2d"), rest = document.createElement("canvas");
+const fibres = [], bundles = {}, heat = {}, pulses = new Set();
+let scale = 1, left = 0, top_ = 0, dots = 1, calm = 128;
 
 function rand(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
-function buildBrain() {
-  const r = rand(7), sulci = $("sulci");
-  for (let i = 0; i < 34; i++) {
-    const x0 = 170 + r() * 600, y0 = 110 + r() * 320, len = 70 + r() * 120, ang = -0.9 + r() * 1.8;
-    let d = `M${x0.toFixed(0)} ${y0.toFixed(0)}`;
-    for (let s = 1; s <= 4; s++) { const t = s / 4, wob = (r() - .5) * 26; d += `L${(x0 + Math.cos(ang) * len * t - Math.sin(ang) * wob).toFixed(0)} ${(y0 + Math.sin(ang) * len * t + Math.cos(ang) * wob).toFixed(0)}`; }
-    sulci.append(svg("path", { class: "sulcus", d, "stroke-linejoin": "round" }));
+function growFibres() {
+  const r = rand(11), probe = document.createElement("canvas").getContext("2d");
+  const cortex = new Path2D(CORTEX), little = new Path2D(LITTLE), groove = new Path2D(GROOVE), within = (p, x, y) => probe.isPointInPath(p, x, y);
+  const grow = (x, y, angle, turn, steps, home, wander = .07, step = 7) => {
+    const line = [x, y];
+    for (let k = 0; k < steps; k++) {
+      angle += turn + (r() - .5) * wander; x += Math.cos(angle) * step; y += Math.sin(angle) * step;
+      if (home && (!within(home, x, y) || (home === cortex && within(groove, x, y)))) break;
+      line.push(x, y);
+    }
+    if (line.length > 9 && !(home === cortex && within(groove, line[0], line[1]))) fibres.push(line);
+  };
+  // The crossing in the middle, fanning out to the whole surface.
+  for (let i = 0; i < 620; i++) {
+    const t = r(), a = Math.PI * (1.06 + t * .88), x = 470 + Math.cos(a) * 168 + (r() - .5) * 20, y = 338 + Math.sin(a) * 88 + (r() - .5) * 16;
+    grow(x, y, a + (r() - .5) * .5, (r() - .5) * .07, 14 + r() * 34, cortex);
   }
-  for (let k = 0; k < 9; k++) $("folia").append(svg("path", { class: "sulcus", d: `M600 ${440 + k * 11}C660 ${428 + k * 11} 740 ${430 + k * 11} 800 ${448 + k * 11}` }));
+  // Long ones from front to back, above and below the crossing.
+  for (let i = 0; i < 210; i++) grow(200 + r() * 210, 215 + r() * 175, -.42 + (r() - .5) * .5, .012 + r() * .016, 34 + r() * 44, cortex, .05);
+  for (let i = 0; i < 150; i++) grow(316 + r() * 150, 424 + r() * 48, -.12 + (r() - .5) * .3, -.012 - r() * .012, 24 + r() * 32, cortex, .05);
+  // Short loops under the surface, from one fold to the next.
+  const rim = document.createElementNS(NS, "path"); rim.setAttribute("d", CORTEX); const around = rim.getTotalLength();
+  for (let i = 0; i < 540; i++) {
+    const at = r() * around, p = rim.getPointAtLength(at), q = rim.getPointAtLength((at + 2) % around), along = Math.atan2(q.y - p.y, q.x - p.x), deep = 4 + r() * 20;
+    grow(p.x - Math.sin(along) * deep, p.y + Math.cos(along) * deep, along + .9, -.13 - r() * .06, 9 + r() * 9, cortex, .06, 5);
+  }
+  // The stem, and the little brain branching off it.
+  for (let i = 0; i < 90; i++) grow(520 + r() * 70, 372 + r() * 20, 1.25 + (r() - .5) * .22, -.003 + r() * .004, 26 + r() * 8, null, .03, 8);
+  for (let i = 0; i < 240; i++) { const a = -1 + r() * 2.3; grow(630 + r() * 34, 484 + r() * 16, a, (r() - .5) * .09, 12 + r() * 24, little, .1, 6); }
+
+  for (const key in SITES) {
+    const s = SITES[key]; heat[key] = 0;
+    s.near = fibres.map(line => { let d = 1e9; for (let k = 0; k < line.length; k += 4) d = Math.min(d, Math.hypot(line[k] - s.x, line[k + 1] - s.y)); return [d, line]; }).filter(([d]) => d < 46).sort((a, b) => a[0] - b[0]).slice(0, 80).map(([d, line]) => line);
+  }
   for (const [a, b] of ROUTE) {
-    const p = SITES[a] || ENDS[a], q = SITES[b] || ENDS[b];
-    const bend = a === "judge" ? -0.12 : 0.18, mx = (p.x + q.x) / 2 + (q.y - p.y) * bend, my = (p.y + q.y) / 2 - (q.x - p.x) * bend;
-    const d = `M${p.x} ${p.y}Q${mx} ${my} ${q.x} ${q.y}`;
-    $("tracts").append(svg("path", { class: "tract", d }));
-    const trace = svg("path", { class: "trace", d }); $("traces").append(trace); tracts[a + ">" + b] = trace;
+    const p = SITES[a] || ENDS[a], q = SITES[b] || ENDS[b], bend = a === "judge" ? -.16 : .2;
+    bundles[a + ">" + b] = Array.from({ length: 16 }, () => {
+      const w = bend + (r() - .5) * .3, o = () => (r() - .5) * 18, x0 = p.x + o(), y0 = p.y + o(), x1 = q.x + o(), y1 = q.y + o();
+      const mx = (x0 + x1) / 2 + (y1 - y0) * w, my = (y0 + y1) / 2 - (x1 - x0) * w, line = [];
+      for (let k = 0; k <= 30; k++) { const t = k / 30, u = 1 - t; line.push(u * u * x0 + 2 * u * t * mx + t * t * x1, u * u * y0 + 2 * u * t * my + t * t * y1); }
+      return { line, late: r() * .28 };
+    });
   }
+}
+function trail(c, line, from = 0, to = line.length) { c.beginPath(); c.moveTo(line[from], line[from + 1]); for (let k = from + 2; k < to; k += 2) c.lineTo(line[k], line[k + 1]); c.stroke(); }
+function place(c) { c.setTransform(scale * dots, 0, 0, scale * dots, left * dots, top_ * dots); c.lineCap = c.lineJoin = "round"; }
+function layFibres() {
+  const box = sheet.getBoundingClientRect(); if (!box.width || !box.height) return;
+  dots = Math.min(2, devicePixelRatio || 1); scale = Math.min(box.width / 780, box.height / 560); left = (box.width - 780 * scale) / 2 - 90 * scale; top_ = (box.height - 560 * scale) / 2 - 66 * scale;
+  for (const c of [sheet, rest]) { c.width = Math.round(box.width * dots); c.height = Math.round(box.height * dots); }
+  const c = rest.getContext("2d"); place(c); c.globalCompositeOperation = "lighter"; c.lineWidth = Math.max(.8, .55 / scale);
+  for (const line of fibres) {
+    const n = line.length, flat = Math.abs(Math.cos(Math.atan2(line[n - 1] - line[1], line[n - 2] - line[0])));
+    const mix = (a, b) => Math.round(a + (b - a) * flat);
+    c.strokeStyle = `rgba(${mix(112, 46)},${mix(108, 190)},${mix(246, 172)},.3)`; trail(c, line);
+  }
+  paint(performance.now());
+}
+function paint(now) {
+  ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, sheet.width, sheet.height);
+  const breath = still ? .5 : .5 + .5 * Math.sin(now / 1000 * 2 * Math.PI / (8.5 - calm / 255 * 5.5));
+  ink.globalAlpha = .72 + .28 * breath; ink.drawImage(rest, 0, 0); ink.globalAlpha = 1;
+  place(ink); ink.globalCompositeOperation = "lighter"; ink.lineWidth = 1.1;
+  for (const key in heat) {
+    if (heat[key] < .02) continue;
+    const s = SITES[key], glow = ink.createRadialGradient(s.x, s.y, 0, s.x, s.y, 74);
+    glow.addColorStop(0, `rgba(255,176,59,${.42 * heat[key]})`); glow.addColorStop(1, "rgba(255,120,30,0)");
+    ink.fillStyle = glow; ink.fillRect(s.x - 74, s.y - 74, 148, 148);
+    ink.strokeStyle = `rgba(255,168,66,${.5 * heat[key]})`; for (const line of s.near) trail(ink, line);
+  }
+  for (const p of pulses) {
+    const k = (now - p.t0) / p.ms;
+    for (const { line, late } of p.bundle) {
+      const head = (k * 1.5 - late) * 31, n = line.length / 2, to = Math.min(n, Math.max(0, Math.ceil(head))), from = Math.max(0, Math.floor(head - 12));
+      ink.lineWidth = 1; ink.strokeStyle = "rgba(255,176,59,.16)"; trail(ink, line);
+      if (to - from < 2) continue;
+      ink.lineWidth = 2; ink.strokeStyle = "rgba(255,190,90,.6)"; trail(ink, line, from * 2, to * 2);
+      ink.lineWidth = 2.6; ink.strokeStyle = "rgba(255,240,208,.95)"; trail(ink, line, Math.max(from, to - 4) * 2, to * 2);
+    }
+  }
+  ink.globalCompositeOperation = "source-over";
+}
+let drawn = 0, before = 0;
+function beat(now) {
+  const lively = pulses.size || Object.values(heat).some(h => h > .16);
+  if (now - drawn > (lively ? 15 : 66)) {
+    const gone = Math.min(100, now - before); before = drawn = now;
+    for (const key in heat) { const floor = SITES[key].g.classList.contains("was") ? .15 : 0; heat[key] = Math.max(floor, heat[key] - gone / 1100); }
+    paint(now);
+  }
+  requestAnimationFrame(beat);
+}
+function buildBrain() {
+  growFibres();
   for (const key in SITES) {
     const s = SITES[key], g = svg("g", { class: "site" });
-    g.append(svg("circle", { class: "heat", cx: s.x, cy: s.y, r: 46, fill: "url(#heat)" }), svg("circle", { class: "pin", cx: s.x, cy: s.y, r: 4.5 }));
-    const anchor = s.side > 0 ? "start" : "end", tx = s.x + s.side * 12;
-    g.append(svg("text", { class: "name", x: tx, y: s.y - 3, "text-anchor": anchor }, s.name), s.got = svg("text", { class: "got num", x: tx, y: s.y + 12, "text-anchor": anchor }, s.idle));
+    g.append(svg("circle", { class: "pin", cx: s.x, cy: s.y, r: 5 }));
+    const anchor = s.side > 0 ? "start" : "end", tx = s.x + s.side * 13;
+    g.append(svg("text", { class: "name", x: tx, y: s.y - 2, "text-anchor": anchor }, s.name), s.got = svg("text", { class: "got num", x: tx, y: s.y + 14, "text-anchor": anchor }, s.idle));
     $("sites").append(g); s.g = g;
   }
+  new ResizeObserver(layFibres).observe(sheet); layFibres();
+  if (!still) requestAnimationFrame(beat);
 }
-async function run(a, b, ms = 380) {
-  const t = tracts[a + ">" + b]; if (still) return;
-  const len = t.getTotalLength(), seg = Math.min(90, len * .6);
-  t.style.strokeDasharray = `${seg} ${len + seg}`; t.style.opacity = 1;
-  const t0 = performance.now();
-  await new Promise(done => (function step(now) { const k = Math.min(1, (now - t0) / ms); t.style.strokeDashoffset = seg - (len + seg) * k; k < 1 ? requestAnimationFrame(step) : done(); })(t0));
-  t.style.opacity = 0;
+async function run(a, b, ms = 420) {
+  if (still) return;
+  const pulse = { bundle: bundles[a + ">" + b], t0: performance.now(), ms };
+  pulses.add(pulse); await wait(ms); pulses.delete(pulse);
 }
 function fire(key, text) {
-  const s = SITES[key]; s.g.classList.remove("was"); s.g.classList.add("on");
+  const s = SITES[key]; s.g.classList.remove("was"); s.g.classList.add("on"); heat[key] = still ? .5 : 1;
+  if (still) paint(0);
   if (text) { s.got.textContent = text; $("now").textContent = s.name + ": " + text; }
   setTimeout(() => { s.g.classList.remove("on"); s.g.classList.add("was"); }, 650);
 }
@@ -319,12 +381,12 @@ function words(list) {
   const taken = Object.values(SITES).flatMap(o => [...o.g.querySelectorAll("text")].map(t => t.getBBox()));
   shown.forEach((w, k) => {
     const ang = -Math.PI * (0.12 + 0.76 * (shown.length === 1 ? .5 : k / (shown.length - 1)));
-    const t = svg("text", { class: "word", "text-anchor": "middle" }, w), line = svg("line", { class: "wordline", x1: s.x, y1: s.y });
-    box.append(line, t);
+    const t = svg("text", { class: "word", "text-anchor": "middle" }, w);
+    box.append(t);
     let at;
     for (let r = 58; r < 190; r += 6) {
       const x = s.x + Math.cos(ang) * r, y = s.y + Math.sin(ang) * r;
-      t.setAttribute("x", x); t.setAttribute("y", y - 4); line.setAttribute("x2", x); line.setAttribute("y2", y);
+      t.setAttribute("x", x); t.setAttribute("y", y - 4);
       at = t.getBBox();
       if (!taken.some(o => at.x < o.x + o.width + 5 && o.x < at.x + at.width + 5 && at.y < o.y + o.height + 3 && o.y < at.y + at.height + 3)) break;
     }
@@ -347,12 +409,34 @@ function bubble(kind, by, text) { const m = el("div", "msg " + kind); m.append(e
 async function type(node, text) { if (still) { node.textContent = text; return; } node.classList.add("caret"); for (let i = 1; i <= text.length; i++) { node.textContent = text.slice(0, i); if (i % 6 === 0) $("log").scrollTop = 1e9; await wait(11); } node.classList.remove("caret"); $("log").scrollTop = 1e9; }
 function meta(m, parts) { const d = el("div", "meta num"); for (const p of parts) d.append(typeof p === "string" ? el("span", null, p) : p); m.append(d); $("log").scrollTop = 1e9; }
 
+// What a word does, told from Clanker's side: "you" is Clanker itself.
+function job(word, cls) {
+  if (cls === "self ref") return "Clanker";
+  if (cls === "other ref") return /^(i|i'm|i've|i'd|i'll|im|me|my|mine|myself)$/i.test(word.replace(/\u2019/g, "'")) ? "you" : "someone else";
+  return cls;
+}
+
+let running = null, playing = false;
 function showState(st) {
-  mark("mind", st.own);
-  const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even";
-  const stats = $("stats"); stats.replaceChildren();
-  for (const [k, v] of [["words", st.words.toLocaleString()], ["sorted for sure", st.understood.toLocaleString()], ["people", st.known], ["outlook", mood], ["replies measured", st.turns]]) { const s = el("span"); s.append(k + " ", el("b", null, v)); stats.append(s); }
+  mark("mind", st.own); calm = st.own[1];
+  if (running && st.version !== running) $("updated").hidden = false;
+  running ??= st.version;
+  const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even", stats = $("stats");
+  for (const [k, v] of [["words", st.words.toLocaleString()], ["people met", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
+    let b = stats.querySelector(`[data-of="${k}"]`);
+    if (!b) { const s = el("span"); b = el("b"); b.dataset.of = k; s.append(b, " " + k); stats.append(s); if (k === "outlook") s.replaceChildren(k + " ", b); }
+    if (b.textContent === v) continue;
+    if (b.textContent) { b.classList.add("new"); setTimeout(() => b.classList.remove("new"), 900); }
+    b.textContent = v;
+  }
   $("shelfbtn").hidden = st.public; if (st.public) $("notice").hidden = false;
+}
+// Everyone teaches the same mind, so what is shown is asked for again while
+// somebody is looking.
+async function refresh() {
+  if (document.hidden || playing) return;
+  try { const st = await (await fetch("/state")).json(); if (!playing) showState(st); $("oops").dataset.lost && ($("oops").textContent = "", delete $("oops").dataset.lost); }
+  catch { if (!running) { $("oops").textContent = "The mind is not answering. Is the server still running?"; $("oops").dataset.lost = 1; } }
 }
 
 function gauge(name, text, share) { const g = $("use-" + name); g.querySelector("b").textContent = text; g.querySelector("i").style.width = Math.min(100, share * 100) + "%"; }
@@ -367,10 +451,10 @@ function showUsed(u) {
 async function play(who, said, r, st, parts, used, id) {
   const t0 = performance.now();
   const mine = bubble("you", who, said); meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`]);
-  if (parts && parts.length) { const row = el("div", "parts"); for (const [w, cls, seen, phase] of parts) { const p = el("span", "part " + phase); p.title = `${phase.toLowerCase()}, met ${seen.toLocaleString()} times`; p.append(el("b", null, w), el("i", null, cls)); row.append(p); } mine.append(row); $("log").scrollTop = 1e9; }
-  const busy = el("div", "busy", "tracing\u2026"); $("log").append(busy); $("log").scrollTop = 1e9;
-  for (const k in SITES) SITES[k].g.classList.remove("was", "on");
-  $("words").replaceChildren(); $("clock").textContent = "tracing";
+  if (parts && parts.length) { const row = el("div", "parts"); for (const [w, cls, seen, phase] of parts) { const p = el("span", "part " + phase); p.title = `${phase.toLowerCase()}, met ${seen.toLocaleString()} times`; p.append(el("b", null, w), el("i", null, job(w, cls))); row.append(p); } mine.append(row); $("log").scrollTop = 1e9; }
+  const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9;
+  for (const k in SITES) { SITES[k].g.classList.remove("was", "on"); heat[k] = 0; }
+  $("words").replaceChildren(); $("clock").textContent = "thinking";
 
   await run("in", "hear"); fire("hear", `valence ${r.heard[0]}, intent ${r.heard[6]}`);
   await run("hear", "you"); fire("you", `valence ${r.speaker[0]}, worth ${r.speaker[5]}`); mark("you", r.speaker);
@@ -383,20 +467,20 @@ async function play(who, said, r, st, parts, used, id) {
 
   const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)).slice(0, 12), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren();
   if (!sorted.length) box.append(el("div", "none", "No draft held together. It has not met enough words around this."));
-  const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, suits the feeling ${d.suits.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
+  const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
   for (const d of r.drafts.slice(0, 4)) { await run("voice", "judge", 150); fire("judge", `leaves you ${d.steers >= 0 ? "nearer" : "further"}`); await run("judge", "voice", 130); }
   requestAnimationFrame(() => rows.forEach(([row, d]) => row.style.setProperty("--w", Math.abs(worth(d)) / most * 100 + "%")));
   if (r.said) rows.find(([, d]) => d.text === r.said.text)?.[0].classList.add("win");
   mark("land", r.said ? r.said.predicted : null);
   await run("voice", "out", 300); busy.remove();
-  $("clock").textContent = `trace ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  $("clock").textContent = `took ${((performance.now() - t0) / 1000).toFixed(1)} s`;
 
   if (r.said) {
     const b = bubble("own", "Clanker", ""); await type(b.lastChild, r.said.text);
     meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
     rateable(b, id);
   } else bubble("quiet", "No reply", "It has no words for this yet. It learned from yours.");
-  run("memory", "learn", 500).then(() => fire("learn", `${st.turns} replies measured`));
+  run("memory", "learn", 500).then(() => fire("learn", st.turns ? `${st.turns.toLocaleString()} replies measured` : "your words are kept"));
   showState(st);
 }
 
@@ -442,10 +526,10 @@ $("say").addEventListener("submit", async e => {
   const who = $("who").value.trim() || "you", text = $("text").value.trim();
   if (!text) return;
   $("send").disabled = true; $("oops").textContent = ""; $("log").querySelector(".hello")?.remove(); $("text").value = "";
-  gauge("processor", "measuring", 0);
+  gauge("processor", "measuring", 0); playing = true;
   try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); showUsed(out.used); await play(who, text, out.reply, out.state, out.parts, out.used, out.id); }
   catch (err) { $("oops").textContent = "That did not go through: " + err.message; $("log").querySelector(".busy")?.remove(); gauge("processor", "not measured", 0); }
-  finally { $("send").disabled = false; if (!touch) $("text").focus(); }
+  finally { playing = false; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
 $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classList.toggle("open"); $("shelfbtn").setAttribute("aria-expanded", open); if (open) { tab("chat"); $("book").focus(); } });
 $("shelf").addEventListener("submit", async e => {
@@ -481,7 +565,8 @@ $("who").addEventListener("keydown", e => { if (e.key === "Enter" && !$("text").
 function tab(name) { document.body.dataset.tab = name; document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name)); }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => tab(b.dataset.tab)));
 buildBrain(); buildChans();
-fetch("/state").then(r => r.json()).then(showState).catch(() => { $("oops").textContent = "The mind is not answering. Is the server still running?"; });
+refresh(); setInterval(refresh, 10000); document.addEventListener("visibilitychange", refresh);
+$("reload").addEventListener("click", () => location.reload());
 </script>
 </body>
 </html>
