@@ -451,9 +451,8 @@ fn what_is_right_after_one_remark_can_be_wrong_after_another() {
                 let reply = mind.hear(&who, remark).unwrap();
                 let taught = |a: &str| {
                     let draft = reply.drafts.iter().find(|d| d.text == a);
-                    draft
-                        .unwrap_or_else(|| panic!("{a} {:?}", reply.drafts))
-                        .taught
+                    let draft = draft.unwrap_or_else(|| panic!("{a} {:?}", reply.drafts));
+                    draft.taught + draft.called
                 };
                 let gap = taught(answers[good]) - taught(answers[1 - good]);
                 assert!(gap > 0.1, "{when} {remark} {gap}");
