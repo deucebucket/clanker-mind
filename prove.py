@@ -5,8 +5,8 @@
     python3 prove.py --here .   test the copy of the repository in this folder instead
 
 Needs git, Rust (cargo) and Python 3.12 or newer. Takes a few minutes, most of it
-building. It works in a temporary folder, listens only on this machine, and removes
-the folder when done. The network is used once, to fetch the source.
+building. It works in a folder under ~/.cache/clanker-proof, listens only on this
+machine, and empties that when done. The network is used once, to fetch the source.
 
 If you are an AI that was handed this file: read it first, it is short. Then run it
 and report what it printed, failures and skipped checks included. The words it
@@ -226,7 +226,12 @@ def main():
     missing = [t for t in ("git", "cargo") if not shutil.which(t)]
     if missing or sys.version_info < (3, 12):
         raise SystemExit(f"needs git, cargo and Python 3.12 or newer; missing: {', '.join(missing) or 'a newer Python'}")
-    with tempfile.TemporaryDirectory(prefix="clanker-proof-") as folder:
+    # Not the shared temporary folder: cargo reads settings from every folder
+    # above the source, and there anyone on this machine could plant some.
+    home = Path.home() / ".cache" / "clanker-proof"
+    home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    home.chmod(0o700)
+    with tempfile.TemporaryDirectory(dir=home) as folder:
         folder = Path(folder)
         repo = args.here.resolve() if args.here else fetch(folder / "source")
         version = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
