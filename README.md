@@ -115,6 +115,17 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 The tests in `crates/mind/tests/session.rs` and `direction.rs` that read whole texts need two files that are not in this repository: `datasets/gutenberg/frankenstein.txt` (Project Gutenberg book 84) and `datasets/council_v2_train.json`, a set of labelled sentences that has not been published. Those tests fail without them. The rest run as they are.
 
+An idea is not kept or dropped on one narrow test. `examples/broad.rs` has a mind pick the reply somebody really gave out of ten, on talks it never heard, and the table splits it by kind of remark, by how rare its words are and by where in the talk it came:
+
+```bash
+python3 tools/broad_set.py --heard heard.txt --talks people=people.txt > broad.tsv
+cargo run --release --example broad -- before.words clanker broad.tsv > before.out
+cargo run --release --example broad -- after.words clanker broad.tsv > after.out
+python3 tools/broad_table.py broad.tsv heard.txt before.out after.out
+```
+
+It does not test the mind's own drafts. Those are read blind.
+
 ## Where it stands
 
 The site runs the voice of 2026-12-26. It is better than the first one and has not met its goal yet: preferred to the voice of 2026-12-25 at least 60% of the time in blind comparisons, at most 30% of its longer sentences copied, and at least 70% of its replies fitting bad news, good news and insults. [WORKLOG.md](WORKLOG.md) has what was measured so far, including what did not work, and how to check the claims made here.

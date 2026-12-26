@@ -62,6 +62,16 @@ The ranges are over development sets and settings. The final sets are still seal
 
 **A talk goes on, or a new one starts.** The page forgot the talk when its tab was closed, and the mind did when its server started anew. Yet it carried the subject and mood of an old talk into the next one. Now the talk is kept in the visitor's browser and taken up where it was left. **New conversation** lets go of its subject and mood; what the mind knows about somebody stays. Lines a page hands back are not learned from, since the mind cannot know they were its own. [#40](https://github.com/deucebucket/clanker-mind/issues/40)
 
+**A broad test.** Ideas were being judged on one narrow test. Now 5,362 remarks the mind never heard, 3,000 of them from real people, are split 21 ways. The live mind picks the reply somebody really gave out of ten 45.0% of the time, by chance 10%: 31.3% for real people, 62.3% for story talks. It is weakest where a word was never met, 28.9%. [#23](https://github.com/deucebucket/clanker-mind/issues/23)
+
+| Tried on it | Picking the real reply | Its own replies, read blind |
+|---|---|---|
+| 112,000 more talks between real people | +3.3 ± 0.5, and +6.1 ± 0.7 on real people | preferred 51% ± 3 of 329 |
+| Favouring the remark's own words | +5.5 ± 0.5, better on all 21 | preferred 46% ± 3 of 222, and it parrots |
+| Lending words from words like them, when weighing an answer | -0.6 to -1.7 | not read |
+
+None of the three is live. Better picking did not make better talk: of the 24 drafts it writes, the one it says beats only 61% of the others in a blind reading of 90 talks, where 50% is chance. The choice is what holds it back. [#29](https://github.com/deucebucket/clanker-mind/issues/29)
+
 **Also that day**
 
 - Said to Clanker, "you" means Clanker. [#17](https://github.com/deucebucket/clanker-mind/pull/17)
