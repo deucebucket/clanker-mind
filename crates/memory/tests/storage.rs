@@ -85,6 +85,21 @@ fn told(store: &MemoryStore) -> String {
     out
 }
 
+/// The same with every fraction cut to nine places. Saving numbers the
+/// words anew, and sums taken in another order can differ in the last digit.
+fn rounded(told: &str) -> String {
+    let number = |c: char| c.is_ascii_digit() || matches!(c, '.' | '-' | 'e');
+    let mut out = String::new();
+    for part in told.split_inclusive(|c| !number(c)) {
+        let digits = part.trim_end_matches(|c| !number(c));
+        match digits.parse::<f64>() {
+            Ok(x) if digits.contains('.') => out += &format!("{x:.9}{}", &part[digits.len()..]),
+            _ => out += part,
+        }
+    }
+    out
+}
+
 /// Teach `turns` turns of three people, reopening whenever `reopen` says to
 /// and settling whenever `settle` does.
 fn teach(
@@ -123,9 +138,9 @@ fn restarts_and_settling_change_nothing() {
     let expected = told(&whole);
     assert!(expected.len() > 20_000);
     let restarted = teach(&fresh("restarted"), 1500, |n| n % 37 == 0, |_| false);
-    assert_eq!(told(&restarted), expected);
+    assert_eq!(rounded(&told(&restarted)), rounded(&expected));
     let settled = teach(&fresh("settled"), 1500, |n| n % 53 == 0, |n| n % 101 == 0);
-    assert_eq!(told(&settled), expected);
+    assert_eq!(rounded(&told(&settled)), rounded(&expected));
 }
 
 /// The machine dies after the settled file is written but before the fresh

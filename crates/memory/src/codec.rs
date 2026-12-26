@@ -2,6 +2,31 @@
 
 use std::collections::HashMap;
 
+/// Where each word goes once those after the first `fixed` stand in the order
+/// of the alphabet, or `None` if they already do. In the order they were first
+/// heard, words that were new together would spell out what was said.
+pub(crate) fn places(words: &[String], fixed: usize) -> Option<Vec<u32>> {
+    let rest = words.get(fixed..)?;
+    if rest.is_sorted() {
+        return None;
+    }
+    let mut order: Vec<usize> = (fixed..words.len()).collect();
+    order.sort_unstable_by(|&a, &b| words[a].cmp(&words[b]));
+    let mut places: Vec<u32> = (0..words.len() as u32).collect();
+    for (new, &old) in order.iter().enumerate() {
+        places[old] = (fixed + new) as u32;
+    }
+    Some(places)
+}
+
+/// A list with one entry for each word, put in the new order of the words.
+pub(crate) fn placed<T: Default>(mut list: Vec<T>, places: &[u32]) -> Vec<T> {
+    list.resize_with(places.len(), T::default);
+    let mut both: Vec<(u32, T)> = places.iter().copied().zip(list).collect();
+    both.sort_unstable_by_key(|x| x.0);
+    both.into_iter().map(|x| x.1).collect()
+}
+
 #[derive(Default)]
 pub(crate) struct Pack(pub Vec<u8>);
 

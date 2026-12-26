@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::codec::{Pack, Unpack};
+use crate::codec::{placed, places, Pack, Unpack};
 use crate::web::is_small;
 
 type Id = u32;
@@ -215,6 +215,23 @@ impl Company {
         }
         self.comings += other.comings;
         self.meetings += other.meetings;
+    }
+
+    /// Number the words by the alphabet, so that their order tells nothing of
+    /// what was heard.
+    pub fn put_in_order(&mut self) {
+        let Some(to) = places(&self.words, 0) else {
+            return;
+        };
+        self.words = placed(std::mem::take(&mut self.words), &to);
+        self.came = placed(std::mem::take(&mut self.came), &to);
+        self.met = placed(std::mem::take(&mut self.met), &to);
+        self.ids.values_mut().for_each(|id| *id = to[*id as usize]);
+        self.with = placed(std::mem::take(&mut self.with), &to);
+        for with in &mut self.with {
+            let ties = std::mem::take(with).into_iter();
+            *with = ties.map(|(b, n)| (to[b as usize], n)).collect();
+        }
     }
 
     pub fn pack(&self, out: &mut Pack) {

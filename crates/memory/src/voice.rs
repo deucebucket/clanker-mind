@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use clanker_vadugwi::Vadugwi;
 
 use crate::claims::{claims, Names, Owner, NAME};
-use crate::codec::{Pack, Unpack};
+use crate::codec::{placed, places, Pack, Unpack};
 use crate::manner::band;
 use crate::passages::full_stop_ends;
 use crate::shape::{Before, Kind as Sort, Shape, Used, OWN_KIND, SORTABLE};
@@ -1020,6 +1020,77 @@ impl Voice {
                 *held.entry(t).or_default() += n;
             }
         }
+    }
+
+    /// Number words by the alphabet and pairs by their words, so that their
+    /// order tells nothing of what was heard.
+    pub fn put_in_order(&mut self) {
+        use std::mem::take;
+        fn keys<K: Ord, V>(held: BTreeMap<K, V>, to: impl Fn(K) -> K) -> BTreeMap<K, V> {
+            held.into_iter().map(|(k, v)| (to(k), v)).collect()
+        }
+        let places = places(&self.words, FIRST_WORD as usize);
+        let to = |t: Token| match &places {
+            Some(places) => places.get(t as usize).copied().unwrap_or(t),
+            None => t,
+        };
+        let both = |(a, b): (Token, Token)| (to(a), to(b));
+        let cue = |(a, b): (Token, Token)| (if b == FEELING { a } else { to(a) }, to(b));
+
+        // Pairs go by the new numbers of their words, so they come first.
+        let mut order: Vec<Token> = (0..self.paired.len() as Token).collect();
+        order.sort_unstable_by_key(|&n| both(self.paired[n as usize].0));
+        let mut pairs = vec![0; order.len()];
+        for (new, &old) in order.iter().enumerate() {
+            pairs[old as usize] = new as Token;
+        }
+        let moved = !order.is_sorted();
+        if places.is_none() && !moved {
+            return;
+        }
+        let paired = take(&mut self.paired);
+        self.paired = order
+            .iter()
+            .map(|&n| (both(paired[n as usize].0), paired[n as usize].1))
+            .collect();
+        let numbered = (0..).zip(&self.paired);
+        self.pairs = numbered.map(|(n, &(pair, _))| (pair, n | PAIR)).collect();
+        let answer = |t: Token| match t & PAIR {
+            0 => to(t),
+            _ => pairs[(t ^ PAIR) as usize] | PAIR,
+        };
+        let answers = take(&mut self.answers).into_iter();
+        self.answers = answers.map(|(c, a)| (cue(c), keys(a, answer))).collect();
+
+        let Some(places) = &places else {
+            return;
+        };
+        self.words = placed(take(&mut self.words), places);
+        self.cases = placed(take(&mut self.cases), places);
+        self.used = placed(take(&mut self.used), places);
+        self.late = placed(take(&mut self.late), places);
+        self.tones = placed(take(&mut self.tones), places);
+        self.shape.renumber(places);
+        self.ids.values_mut().for_each(|id| *id = to(*id));
+        let steps = |f: Followers| Followers {
+            next: keys(f.next, to),
+            ..f
+        };
+        let one = take(&mut self.one).into_iter();
+        self.one = one.map(|(b, f)| (to(b), steps(f))).collect();
+        let two = take(&mut self.two).into_iter();
+        self.two = two.map(|(k, f)| (both(k), steps(f))).collect();
+        let far = take(&mut self.far).into_iter().map(|(k, later)| {
+            let next = later.next.into_iter().map(|(t, n)| (to(t), n)).collect();
+            (both(k), Later { next, ..later })
+        });
+        self.far = far.collect();
+        let cues = take(&mut self.cues).into_iter();
+        self.cues = cues.map(|(c, n)| (cue(c), n)).collect();
+        let taught = take(&mut self.taught).into_iter();
+        self.taught = taught.map(|(k, w)| (both(k), w)).collect();
+        let listened = take(&mut self.listened).into_iter();
+        self.listened = listened.map(|(a, w)| (to(a), keys(w, to))).collect();
     }
 
     pub fn pack(&self, out: &mut Pack) {

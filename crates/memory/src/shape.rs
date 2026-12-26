@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::codec::{Pack, Unpack};
+use crate::codec::{placed, Pack, Unpack};
 
 /// A kind of word. It has a number and no name.
 pub(crate) type Kind = u16;
@@ -204,6 +204,14 @@ impl Shape {
                 *met += n;
             }
             run.kinds += new;
+        }
+    }
+
+    /// Follow the words to their new numbers.
+    pub fn renumber(&mut self, places: &[u32]) {
+        if self.is_sorted() {
+            self.kind_of.resize(places.len(), UNSORTED);
+            self.kind_of = placed(std::mem::take(&mut self.kind_of), places);
         }
     }
 
