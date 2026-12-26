@@ -21,7 +21,7 @@ home="${CLANKER_HOME:-$HOME/clanker}"
 name="${CLANKER_SERVER:-clanker-mind}"
 memory="${CLANKER_MEMORY:-3g}"
 safe=(--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges
-  --pids-limit 256 --cpus 2 --memory "$memory" --env-file "$home/site.env")
+  --pids-limit 256 --cpus 2 --memory "$memory" --memory-swap "$memory" --env-file "$home/site.env")
 
 tools="$(dirname "$(realpath "$0")")"
 if [ "${1:-}" = install ]; then

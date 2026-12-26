@@ -25,13 +25,17 @@ One file to read, or to send, for what Clanker Mind is, what was measured, and w
 
 Tracked in [issue 1](https://github.com/deucebucket/clanker-mind/issues/1). Measured on remarks it never heard:
 
-| | Goal | Live since 2026-12-26 |
+| | Goal | Live, measured on 2026-12-26 |
 |---|---|---|
-| Preferred to the voice of 2026-12-25, everyday remarks | 60% or more | 54 to 58% |
-| Fits bad news, good news and insults | 70% or more | 67 to 70% |
-| Long sentences copied from what it heard | 30% or less | 32 to 44% |
+| Preferred to the voice of 2026-12-25, 400 everyday remarks | 60% or more | 53.3% ± 2.5 of the 390 that differ |
+| Fits bad news, good news and insults, 150 remarks | 70% or more | 55% (bad 58, good 68, insults 38) |
+| Long sentences copied from what it heard | 30% or less | 36% on everyday remarks, 50% on the 150 |
 
-The ranges are over development sets and settings. The final sets are still sealed.
+These are development sets. The final sets are still sealed.
+
+**What "fits" means.** The blind reader is asked yes or no, and a reply counts when it gives "yes" at least 21%. That sounds low, but the reader is strict with everybody: by that bar 85% of the replies people really gave pass, and 9% of replies taken from other talks. If "yes" had to be the likelier answer, real people would pass 64% of the time and Clanker 37% on the 150 remarks.
+
+**Correction.** This table said 54 to 58%, 67 to 70% and 32 to 44%, and did not say where the bar was. Those were ranges over trial settings, not the version that went live. The best of them for bad news, good news and insults came from replies three or four words long, which this reader favours. Replies are now about seven words long.
 
 ## 2026-12-26
 
@@ -77,6 +81,8 @@ None of the three is live. Better picking did not make better talk: of the 24 dr
 **The engine reads everyday talk better.** Of 649 ordinary remarks it had read as low, a blind reading found 16% really were. "I don't know" counted as "nobody loves me", plain words wore a feeling away, and "glad" held none. On 610 everyday remarks nobody tuned on, it is now right about bad, even or good 54.9% of the time, up from 48.0%. By itself this did not make the replies better: 90 of 400 changed, and the new ones were preferred 50% ± 5 of the time. [clanker#196](https://github.com/deucebucket/clanker/pull/196)
 
 **Not shipped: a choice that liked reciting.** The weights it chooses by were fitted again, on 2,001 blind comparisons between two drafts of the same talk, then fixed and tried once on 600 other talks. The new reply was preferred 58.2% ± 2.9 of 297 times. But long sentences copied from what it heard went from 33% to 45%, and the goal is 30% or less. Fitted again with copying kept at 34%, it agreed with the reader 1.4 ± 1.0 points oftener than today's weights, which is not clear of chance. A recited sentence hangs together and its own sometimes do not, and the reader rewards that. So the thing to mend is how its own sentences hold together. [#29](https://github.com/deucebucket/clanker-mind/issues/29)
+
+**Lessons from comparing its own drafts.** A blind reader compared pairs of drafts, and the words and joins of the better one gained weight against those of the worse. Pairs where only one draft recites were left out, so no lesson can teach reciting. After 706 such lessons from 400 talks, a copy was tried on other talks, at the same reply length: preferred 57.6% ± 3.3 of 231 times, and copied long sentences fell from 35% to 29%. Not live yet; a larger round is being read. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
 
 **A plain goodbye is plain.** The engine read "goodbye" as distress. [clanker#197](https://github.com/deucebucket/clanker/pull/197)
 
