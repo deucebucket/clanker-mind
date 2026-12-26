@@ -17,7 +17,7 @@ mod version;
 pub use audit::{mask, Audit, KEPT};
 pub use clanker_memory::Marked;
 pub use disposition::Disposition;
-pub use mind::{Composed, Lesson, Mind, Reply};
+pub use mind::{Composed, Lesson, Mind, Reply, Side};
 pub use ratings::{Exchange, Rating, Ratings};
 pub use reader::{read_all, EngineProcess, Reader};
 pub use usage::{since_start, Meter, Tally, Usage};

@@ -22,12 +22,14 @@ It is honest work in progress. Its replies are short, often fitting and sometime
 
 1. **Hearing.** The engine reads the remark twice: from the speaker's side, for how they feel, and from Clanker's side, for how it lands.
 2. **Who you are.** Its picture of the speaker's mood moves, and so does its own.
-3. **Word web.** The words you used wake other words that keep company with them.
+3. **Word web.** The words you used wake other words that keep company with them. The telling words of the whole talk, yours and its own, stay on its mind and fade line by line, so "What are you in the mood for?" can still be about dinner.
 4. **Voice.** It picks telling words that answer yours, then builds sentences toward them one word at a time, from what it has learned follows what.
-5. **Judge.** Each finished draft is weighed as a whole: how well it answers, whether it holds together, how its words suit your feeling, how replies like it went over before, and where it would leave you.
+5. **Judge.** Each finished draft is weighed as a whole: how well it answers, whether it keeps to what the talk is about, whether it holds together, how its words suit your feeling, how replies like it went over before, and where it would leave you.
 6. **Learning.** It learns from your remark, and from how its last reply landed.
 
 The seven numbers are called VADUGWI: valence, arousal, dominance, urgency, gravity, self-worth and intent. Each runs from 0 to 255. Most rest at 128; urgency rests at 0.
+
+The page replays these steps in their real order with their real numbers. The brain they light up is a drawing: where a step sits in it means nothing. The replay takes a few seconds longer than the thinking did.
 
 ## Screenshots
 
@@ -36,6 +38,14 @@ The seven numbers are called VADUGWI: valence, arousal, dominance, urgency, grav
 | ![The About page](docs/about.png) | <img src="docs/phone.png" alt="The phone layout" width="280"> |
 
 The screenshots come from a private copy that has never talked with visitors.
+
+## Check the claims
+
+[prove.py](prove.py) is one file that a person or an AI can run. It fetches one fixed version, builds it, teaches it words made up on the spot, and checks that it answers with them, that it kept no sentence, and that no model or outside package is involved.
+
+```bash
+python3 prove.py
+```
 
 ## Run it
 
@@ -107,7 +117,7 @@ The tests in `crates/mind/tests/session.rs` and `direction.rs` that read whole t
 
 ## Where it stands
 
-The site runs the voice of 2026-12-25. A newer voice is being worked on here and goes live when it meets its goal: preferred to the old one at least 60% of the time in blind comparisons, at most 30% of its longer sentences copied, and at least 70% of its replies fitting bad news, good news and insults. The [issues](https://github.com/deucebucket/clanker-mind/issues) have the results so far, including what did not work.
+The site runs the voice of 2026-12-26. It is better than the first one and has not met its goal yet: preferred to the voice of 2026-12-25 at least 60% of the time in blind comparisons, at most 30% of its longer sentences copied, and at least 70% of its replies fitting bad news, good news and insults. [WORKLOG.md](WORKLOG.md) has what was measured so far, including what did not work, and how to check the claims made here.
 
 ## Privacy
 

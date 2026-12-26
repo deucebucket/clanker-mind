@@ -112,6 +112,8 @@ const ATTENDED: usize = 60;
 const PICKED: usize = 8;
 /// Most telling cues whose answers are looked through for words to pick.
 const PICKED_FROM: usize = 8;
+/// Words most strongly on the mind that may be picked beside those.
+const BROUGHT: usize = 40;
 /// Paths kept alive for each picked word beside the likeliest.
 const PLACES: usize = 6;
 /// Drafts kept for each picked word.
@@ -479,6 +481,13 @@ impl<'a> Gains<'a> {
     /// Whether there is anything to put in a slot.
     fn may(&self, token: Token) -> bool {
         (token != VALUE || self.value) && (token != OWN || self.own)
+    }
+
+    /// The words most strongly on the mind, whatever the remark calls for.
+    fn brought(&self) -> Vec<Token> {
+        let mut out: Vec<(Token, f64)> = self.pull.iter().map(|(&t, &p)| (t, p)).collect();
+        out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        out.into_iter().take(BROUGHT).map(|x| x.0).collect()
     }
 
     fn pulls(&self, token: Token) -> bool {
@@ -1351,6 +1360,7 @@ impl Voice {
             .iter()
             .take(PICKED_FROM)
             .flat_map(|(_, answers)| answers.keys().copied())
+            .chain(gains.brought())
             .filter(|&t| t & PAIR == 0 && self.tells(t))
             .collect();
         let mut out: Vec<(Token, f64)> = about

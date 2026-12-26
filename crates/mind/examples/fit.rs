@@ -7,7 +7,7 @@
 
 use std::fs;
 
-use clanker_memory::{Cue, Fluency, MemoryStore, Recalled};
+use clanker_memory::{Cue, Fluency, MemoryStore, Recalled, Subject};
 use clanker_mind::read_all;
 use clanker_testkit::SplitMix64;
 use clanker_vadugwi::{Reading, Vadugwi};
@@ -50,6 +50,7 @@ fn picked(store: &MemoryStore, asked: &[Asked<'_>], bland: f64) -> [f64; 5] {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let subject = Subject::default();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let text = fs::read_to_string(&args[1])?;
     let mut talks: Vec<&str> = text
@@ -94,6 +95,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 text: &pair[0].0,
                 felt: pair[0].1.felt,
                 earlier: None,
+                subject: &subject,
                 state: pair[0].1.felt,
                 target: Vadugwi::NEUTRAL,
             };

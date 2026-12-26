@@ -1,9 +1,9 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use clanker_dynamics::{express, receive, solve, ContagionEstimator, Params, Reach};
-use clanker_memory::{Cue, Fluency, Marked, MemoryStore, OpenError, Recalled};
+use clanker_memory::{Cue, Fluency, Marked, MemoryStore, OpenError, Recalled, Subject};
 use clanker_vadugwi::{Raw, Reading, Vadugwi};
 
 use crate::saved::{self, Person, Saved};
@@ -15,8 +15,8 @@ const PRIOR_WEIGHT: f64 = 20_000.0;
 /// Share of the way back to its baseline the mind's mood drifts before each
 /// thing it hears: without it a temperament would only be a rate, not a place.
 const REST: f64 = 0.2;
-/// How many of its latest replies are not repeated.
-const NO_REPEAT: usize = 4;
+/// Words of the subject that are shown.
+const IN_SUBJECT: usize = 8;
 /// Replies put together and read before one is chosen.
 const DRAFTS: usize = 24;
 // What drafts are chosen by was fitted on 1,171 blind comparisons with an
@@ -32,6 +32,14 @@ const HOLDS: f64 = 0.13;
 /// whatever they answered. More of this and it hides behind what does after
 /// anything: "Really?", "Why do you think that?"
 const TAUGHT: f64 = 0.2;
+/// How much it counts that a draft keeps to what the talk is about.
+const KEEPS: f64 = 3.0;
+/// What it costs a draft to have just been said to the same person.
+const REPEATS: f64 = -2.0;
+/// How much of that is left with each reply since.
+const STALE: f64 = 0.85;
+/// Freshness below which a reply is as good as never said.
+const FORGOTTEN: f64 = 0.1;
 /// How much it counts how its words went over after the words of the remark.
 const CALLED: f64 = 1.0;
 /// How much it counts that a draft is worn.
@@ -101,6 +109,10 @@ pub struct Composed {
     /// How well its words suit the feeling of what was said, by the feelings
     /// they have answered before.
     pub attuned: f64,
+    /// How well it keeps to what the talk is about.
+    pub keeps: f64,
+    /// How freshly it said the very same to them: 1 when just said.
+    pub repeats: f64,
 }
 
 /// A remark and several replies to it, marked by a tutor.
@@ -167,6 +179,8 @@ impl Composed {
             + CALLED * self.called
             + WORN * self.worn
             + ATTUNED * self.attuned
+            + KEEPS * self.keeps
+            + REPEATS * self.repeats
             + SAYS * says(&self.text)
             + MORE * (sentences(&self.text) - 1.0)
     }
@@ -184,6 +198,8 @@ pub struct Reply {
     pub drafts: Vec<Composed>,
     /// The words that came to mind, strongest first.
     pub recalled: Vec<Recalled>,
+    /// What the talk is about: words with their share of it, largest first.
+    pub minded: Vec<(String, f64)>,
     /// The reading the ideal reply would have. `None` when composing is off.
     pub wanted: Option<Vadugwi>,
     /// What was made of the remark: its feeling, and each word's class.
@@ -196,12 +212,25 @@ pub struct Reply {
     pub own: Vadugwi,
 }
 
+/// Whose line it was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    /// The mind's own.
+    Mind,
+    /// The other person's.
+    Them,
+}
+
 /// The last exchange with someone: held while they talk, never written.
 struct Last {
     /// What they said.
     text: String,
     /// What the mind answered, and how that read.
     told: Option<(String, Vadugwi)>,
+    /// What the talk is about.
+    subject: Subject,
+    /// What it said to them of late, and how freshly: 1 when just said.
+    lately: BTreeMap<String, f64>,
 }
 
 /// A mind with a memory, a temperament and a growing sense of how its words
@@ -220,7 +249,6 @@ pub struct Mind<R: Reader> {
     own: Vadugwi,
     people: BTreeMap<String, Person>,
     last: BTreeMap<String, Last>,
-    recent: VecDeque<String>,
     composing: bool,
 }
 
@@ -262,7 +290,6 @@ impl<R: Reader> Mind<R> {
             own: saved.own,
             people: saved.people,
             last: BTreeMap::new(),
-            recent: VecDeque::new(),
             composing: true,
         };
         mind.relearn();
@@ -351,8 +378,11 @@ impl<R: Reader> Mind<R> {
 
         let target = self.aim(speaker);
         let earlier = last.as_ref().and_then(|l| l.told.as_ref());
+        let mut subject = last.as_ref().map(|l| l.subject.clone()).unwrap_or_default();
+        self.store.follow_talk(&mut subject, text);
         let cue = Cue {
             text,
+            subject: &subject,
             felt: heard.felt,
             earlier: earlier.map(|(said, _)| said.as_str()),
             state: speaker,
@@ -382,18 +412,16 @@ impl<R: Reader> Mind<R> {
                 }
             }
         }
-        let said = drafts
-            .iter()
-            .filter(|d| filled.is_some() || !self.recent.contains(&d.text))
-            .max_by(|a, b| a.worth().total_cmp(&b.worth()))
-            .cloned();
-        if let Some(said) = &said {
-            self.recent.push_back(said.text.clone());
-            if self.recent.len() > NO_REPEAT {
-                self.recent.pop_front();
+        let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
+        if filled.is_none() {
+            for draft in &mut drafts {
+                draft.repeats = lately.get(&draft.text).copied().unwrap_or(0.0);
             }
         }
-
+        let said = drafts
+            .iter()
+            .max_by(|a, b| a.worth().total_cmp(&b.worth()))
+            .cloned();
         let answering = last
             .as_ref()
             .and_then(|l| l.told.as_ref())
@@ -401,9 +429,19 @@ impl<R: Reader> Mind<R> {
         let earlier = last.as_ref().map(|l| l.text.as_str());
         self.store
             .hear(who, earlier, answering, text, &heard, speaker)?;
+        let mut minded = self.store.talk_about(&subject);
+        minded.truncate(IN_SUBJECT);
+        lately.values_mut().for_each(|fresh| *fresh *= STALE);
+        lately.retain(|_, fresh| *fresh > FORGOTTEN);
+        if let Some(said) = &said {
+            subject.hear(&said.text);
+            lately.insert(said.text.clone(), 1.0);
+        }
         self.last.insert(
             who.to_owned(),
             Last {
+                subject,
+                lately,
                 text: text.to_owned(),
                 told: said.as_ref().map(|s| (s.text.clone(), s.reading)),
             },
@@ -415,6 +453,7 @@ impl<R: Reader> Mind<R> {
             filled,
             drafts,
             recalled,
+            minded,
             wanted,
             heard,
             landed,
@@ -477,6 +516,8 @@ impl<R: Reader> Mind<R> {
             called: 0.0,
             worn: 0.0,
             attuned: 0.0,
+            keeps: 0.0,
+            repeats: 0.0,
         })
     }
 
@@ -496,8 +537,44 @@ impl<R: Reader> Mind<R> {
             called,
             worn: self.store.worn(cue, &text),
             attuned: self.store.attuned(cue, &text),
+            keeps: self.store.keeps(cue, &text),
             ..self.draft(listener, cue.felt, fit, text)?
         })
+    }
+
+    /// Come into a talk already under way: who said each line, the mind or
+    /// `who`, and what. It takes in the subject and how they feel, and learns
+    /// nothing.
+    pub fn join(&mut self, who: &str, lines: &[(Side, &str)]) -> io::Result<()> {
+        let mut last = Last {
+            text: String::new(),
+            told: None,
+            subject: Subject::default(),
+            lately: BTreeMap::new(),
+        };
+        for &(side, text) in lines {
+            let felt = self.reader.read(text)?.felt;
+            last.subject.hear(text);
+            match side {
+                Side::Mind => {
+                    last.told = Some((text.to_owned(), felt));
+                    last.lately.values_mut().for_each(|fresh| *fresh *= STALE);
+                    last.lately.insert(text.to_owned(), 1.0);
+                }
+                Side::Them => {
+                    let held = self.people.get(who);
+                    let before = held.map_or(Vadugwi::NEUTRAL, |p| p.state);
+                    let person = Person {
+                        state: express(before, felt, &self.listener_params),
+                        last_heard: felt,
+                    };
+                    self.people.insert(who.to_owned(), person);
+                    last.text = text.to_owned();
+                }
+            }
+        }
+        self.last.insert(who.to_owned(), last);
+        Ok(())
     }
 
     /// Learn from a tutor's marks on replies: which words and joins go over,
@@ -505,6 +582,7 @@ impl<R: Reader> Mind<R> {
     /// which takes a good reply and a bad one.
     pub fn tutor(&mut self, lessons: &[Lesson], rounds: usize) -> io::Result<usize> {
         let mut ready = Vec::new();
+        let (mut subjects, mut felts) = (Vec::new(), Vec::new());
         for lesson in lessons {
             let good = lesson.drafts.iter().filter(|d| d.good).count();
             let best = lesson.drafts.iter().filter(|d| d.best).count();
@@ -512,8 +590,15 @@ impl<R: Reader> Mind<R> {
                 continue;
             }
             let felt = self.reader.read(&lesson.remark)?.felt;
+            let mut subject = Subject::default();
+            subject.hear(&lesson.remark);
+            subjects.push(subject);
+            felts.push((lesson, felt));
+        }
+        for ((lesson, felt), subject) in felts.into_iter().zip(&subjects) {
             let cue = Cue {
                 text: &lesson.remark,
+                subject,
                 felt,
                 earlier: None,
                 state: felt,
@@ -567,12 +652,19 @@ impl<R: Reader> Mind<R> {
         if let Some((text, reading)) = turns.first() {
             self.store.read(text, reading);
         }
+        self.overhear_talk(turns.iter().map(|t| t.0));
         for (n, pair) in turns.windows(2).enumerate() {
             let ((before, felt), (text, reading)) = (pair[0], pair[1]);
             let earlier = n.checked_sub(1).map(|n| turns[n].0);
             self.store
                 .overhear(earlier, (before, felt.felt), text, reading);
         }
+    }
+
+    /// Learn from the lines of one conversation which words share a talk.
+    pub fn overhear_talk<'a>(&mut self, lines: impl Iterator<Item = &'a str>) {
+        let mut subject = Subject::default();
+        lines.for_each(|line| self.store.overhear_talk(&mut subject, line));
     }
 
     /// Listen to a file of conversations: one turn per line, a blank line

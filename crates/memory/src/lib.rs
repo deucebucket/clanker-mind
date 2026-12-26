@@ -14,6 +14,7 @@
 mod claims;
 mod classes;
 mod codec;
+mod company;
 mod deeds;
 mod manner;
 mod passages;
@@ -25,6 +26,7 @@ mod voice;
 mod web;
 
 pub use claims::{Ask, Owner};
+pub use company::Subject;
 pub use passages::passages;
 pub use store::{Cue, Entry, Filled, Link, MemoryStore, OpenError, Recalled};
 pub use tagger::{tag, Kinds, Parsed, Part, Phrase, Tagged};

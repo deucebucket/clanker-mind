@@ -449,8 +449,7 @@ function showUsed(u) {
 }
 
 async function play(who, said, r, st, parts, used, id) {
-  const t0 = performance.now();
-  const mine = bubble("you", who, said); meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`]);
+  const mine = bubble("you", who, said); meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`, ...(r.minded.length ? ["talk is about " + r.minded.slice(0, 4).map(m => m.word).join(", ")] : [])]);
   if (parts && parts.length) { const row = el("div", "parts"); for (const [w, cls, seen, phase] of parts) { const p = el("span", "part " + phase); p.title = `${phase.toLowerCase()}, met ${seen.toLocaleString()} times`; p.append(el("b", null, w), el("i", null, job(w, cls))); row.append(p); } mine.append(row); $("log").scrollTop = 1e9; }
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9;
   for (const k in SITES) { SITES[k].g.classList.remove("was", "on"); heat[k] = 0; }
@@ -473,7 +472,7 @@ async function play(who, said, r, st, parts, used, id) {
   if (r.said) rows.find(([, d]) => d.text === r.said.text)?.[0].classList.add("win");
   mark("land", r.said ? r.said.predicted : null);
   await run("voice", "out", 300); busy.remove();
-  $("clock").textContent = `took ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  $("clock").textContent = `thought for ${used.took.toFixed(2)} s, replayed slower`;
 
   if (r.said) {
     const b = bubble("own", "Clanker", ""); await type(b.lastChild, r.said.text);

@@ -341,6 +341,47 @@ fn a_short_question_is_answered_from_the_line_before_it() {
     assert!(right * 10 >= asked * 9, "{right} of {asked}");
 }
 
+/// The question is the same in every talk and so is the line before it. Only
+/// what the talk was about before that says which answer belongs, so the
+/// subject has to be held through a line that says nothing of it, for each
+/// person apart.
+#[test]
+fn a_vague_question_is_answered_from_what_the_talk_is_about() {
+    let subjects = [
+        ("dinner", "pasta"),
+        ("movies", "comedy"),
+        ("music", "guitar"),
+        ("sports", "tennis"),
+    ];
+    let mut talk = String::new();
+    for _ in 0..30 {
+        for (about, answer) in subjects {
+            talk += &format!(
+                "Let us talk about {about}.\nAll right then.\nWhich would you choose?\nI would choose {answer}.\n\n"
+            );
+        }
+    }
+    let mut mind = open(&fresh("subject.words"), Disposition::EVEN, false);
+    mind.overhear_all(&repo(), &talk, 4).unwrap();
+    let (mut right, mut asked) = (0, 0);
+    for round in 0..15 {
+        for (about, _) in subjects {
+            let who = format!("visitor {round} {about}");
+            let line = format!("Let us talk about {about}.");
+            mind.hear(&who, &line).unwrap();
+        }
+        for (about, answer) in subjects {
+            let who = format!("visitor {round} {about}");
+            let reply = mind.hear(&who, "Which would you choose?").unwrap();
+            assert!(reply.minded.iter().any(|(word, _)| word == about));
+            asked += 1;
+            right += usize::from(reply.said.unwrap().text.contains(answer));
+        }
+    }
+    println!("{right} of {asked} kept to the subject");
+    assert!(right * 10 >= asked * 9, "{right} of {asked}");
+}
+
 /// Two answers are heard equally often after every kind of remark. A tutor
 /// marks them on some remarks, and the mind has to choose by that on remarks
 /// the tutor never saw, still know it after a restart, and turn round when
