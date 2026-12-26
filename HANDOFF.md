@@ -1,6 +1,7 @@
 # Clanker mind: handoff
 
-State of the Rust "mind" as of 2026-12-26. Read this before touching `rust/`.
+State of the Rust "mind" as of 2026-12-26. Read this before changing anything. The engine is the
+`clanker` submodule; paths starting `engine/` or `benchmarks/` are in there.
 
 ## The goal
 
@@ -82,7 +83,7 @@ Running it:
 
 ## Where the 2026-12-25 voice stood
 
-The weights-only mind is live on the home server (container `clanker-mind`, port 7860).
+The weights-only mind is live.
 Where the older sections below disagree with this one, this one is right.
 
 - `memory/src/classes.rs` counts the engine's classes per word; `deeds.rs`
@@ -133,8 +134,7 @@ Known gaps:
 - Nothing yet decides what a reply is about before it is put together ("My
   mom is in the hospital" gets "Okay, mom."). This is the next thing to
   build: pick the words first, order them, then weigh the whole (owner,
-  2026-12-25). A first try is in `~/clanker/exp/voice.plan.rs.txt` on the home server
-  (`Voice::plan`; test with `about.py` beside it). Choosing the words works:
+  2026-12-25). In a first try, choosing the words works:
   "My dog died yesterday" gives sorry, dog, oh, happened. Keeping paths that
   say them and paying for each one took likeness to the real reply (400 unseen
   remarks, less the likeness to someone else's reply) from 8.2 to 10.1, but
@@ -203,16 +203,14 @@ contains `engine/`.
 
 ```bash
 # engine
-python3.12 -m pytest engine/tests/ -q          # 342 passed, 2 xfailed
-python3 benchmarks/full_barrage.py             # about 4 minutes
+(cd clanker && python3 -m pytest engine/tests/ -q)
 
-# rust (heavy: run niced; this machine is shared)
-cd rust
+# the mind
 RUST_TEST_THREADS=2 nice -n 19 cargo test -j4 --workspace
 nice -n 19 cargo clippy --workspace --all-targets -- -D warnings
 
 # the mind, locally
-cargo run -p clanker-mind --bin clanker-mind -- /path/to/mind.words --repo .. --outlook full
+cargo run -p clanker-mind --bin clanker-mind -- /path/to/mind.words --repo clanker --outlook full
 ```
 
 Last full results (2026-12-25): all 12 test suites pass, clippy clean.
@@ -221,25 +219,13 @@ Engine benchmark identical before and after the flow change: ground truth
 
 ## Where it is deployed
 
-the home server on the private network (port 7860), Docker container `clanker-mind`,
-capped at 2 cores and 2 GB (uses about 400 MB), restarts on boot, data in
-`~/clanker/data`, sources in `~/clanker/src`. It runs in `--public` mode (each
-browser is its own person, book upload hidden). The version that stored
-sentences is kept in `~/clanker/before` and as image `clanker-mind:before`.
-Rebuild there with
-`src/rust/space/assemble.sh ~/clanker/space ~/clanker/reading/read/m.words`,
-then `docker build -t clanker-mind space` and re-run the container with
-`SPACE_HOST` listing every host name it answers to.
-
-Public since 2026-12-25 at `https://clanker.deucebucket.com`, open to anyone
-(DeuceBucket's choice): a route on the existing `home`
-Cloudflare tunnel to that server, plus a proxied CNAME. To
-take it offline, remove that name from the tunnel and DNS. One address may
-send 10 remarks in a burst and one more every 3 seconds; 64 connections are
-served at once and each has 10 seconds to send its request. The mind as it
-was before strangers could teach it is in `~/clanker/before-public`, the
-server as it was is image `clanker-mind:private`. A Hugging Face Space was not created (the account
-needs PRO for a Docker Space); `rust/space/` holds the bundle for one.
+A Docker container on a home server, capped at 2 cores and 2 GB, public since
+2026-12-25 at `https://clanker.deucebucket.com`, open to anyone. It runs in
+`--public` mode: each browser is its own person and book upload is hidden. One
+address may send 10 remarks in a burst and one more every 3 seconds; 64
+connections are served at once and each has 10 seconds to send its request.
+`space/assemble.sh` gathers what the image needs and `space/snapshots.sh`
+keeps dated copies of the mind to go back to.
 
 ## Not done, in the order to do it
 
@@ -277,5 +263,3 @@ needs PRO for a Docker Space); `rust/space/` holds the bundle for one.
   words and short phrases another person typed. This is the owner's
   decision; the public-demo notice tells people to type nothing private.
 - The solver sometimes aims the ideal reply at a withdrawing Intent.
-- `rust/tools/colab_tests.sh` is untested: the Colab CLI is installed but
-  not signed in.

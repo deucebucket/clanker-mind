@@ -1,0 +1,4 @@
+[submodule "clanker"]
+	path = clanker
+	url = https://github.com/deucebucket/clanker
+	branch = main

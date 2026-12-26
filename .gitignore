@@ -1,1 +1,6 @@
 target/
+/datasets/
+*.words
+*.fresh
+*.mind
+/data/

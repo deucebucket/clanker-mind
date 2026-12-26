@@ -12,8 +12,13 @@ use clanker_vadugwi::{Class, Phase};
 /// Letters in a row, spaces included, that count as a piece of a sentence.
 const PIECE: usize = 9;
 
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The repository of the sentence engine, a submodule of this one.
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+    root().join("clanker")
 }
 
 fn pieces(text: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
@@ -51,9 +56,9 @@ fn no_piece_of_a_sentence_is_ever_written() {
         let engine = EngineProcess::start(&repo()).unwrap();
         Mind::open(dir.join("mind.words"), engine, Disposition::EVEN, false).unwrap()
     };
-    let book = fs::read_to_string(repo().join("datasets/gutenberg/frankenstein.txt")).unwrap();
+    let book = fs::read_to_string(root().join("datasets/gutenberg/frankenstein.txt")).unwrap();
     let book: String = book.chars().skip(20_000).take(60_000).collect();
-    let pool = fs::read_to_string(repo().join("datasets/council_v2_train.json")).unwrap();
+    let pool = fs::read_to_string(root().join("datasets/council_v2_train.json")).unwrap();
     let remarks: Vec<&str> = pool
         .split("\"text\": \"")
         .skip(1)

@@ -14,8 +14,13 @@ use std::path::{Path, PathBuf};
 use clanker_mind::{Disposition, EngineProcess, Lesson, Mind};
 use clanker_testkit::SplitMix64;
 
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The repository of the sentence engine, a submodule of this one.
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+    root().join("clanker")
 }
 
 fn fresh(name: &str) -> PathBuf {
@@ -38,7 +43,7 @@ fn open(path: &Path, disposition: Disposition, durable: bool) -> Mind<EngineProc
 
 /// The `"text"` fields of the open tuning pool (never the holdouts).
 fn pool() -> Vec<String> {
-    let raw = fs::read_to_string(repo().join("datasets/council_v2_train.json")).unwrap();
+    let raw = fs::read_to_string(root().join("datasets/council_v2_train.json")).unwrap();
     let mut out = Vec::new();
     for chunk in raw.split("\"text\": \"").skip(1) {
         let mut text = String::new();
@@ -164,7 +169,7 @@ fn temperament_orders_three_minds_on_every_turn() {
 #[test]
 fn a_novel_leaves_only_what_it_does_to_the_words() {
     let path = fresh("novel.words");
-    let book = fs::read_to_string(repo().join("datasets/gutenberg/frankenstein.txt")).unwrap();
+    let book = fs::read_to_string(root().join("datasets/gutenberg/frankenstein.txt")).unwrap();
     let opening: String = book.chars().take(150_000).collect();
     let mut mind = open(&path, Disposition::EVEN, false);
     let read = mind.read_book(&opening).unwrap();
