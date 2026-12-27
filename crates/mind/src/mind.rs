@@ -43,19 +43,19 @@ const FORGOTTEN: f64 = 0.1;
 /// How much it counts how its words went over after the words of the remark.
 const CALLED: f64 = 1.0;
 /// How much it counts that the other drafts say what a draft says.
-const AGREES: f64 = 4.0;
+const AGREES: f64 = 3.0;
 /// How much it counts that a draft is worn.
 const WORN: f64 = -0.2;
 /// How much it counts that a draft is recited and not put together. What the
 /// drafts agree on is often a line heard before, word for word.
-const RECITES: f64 = -2.0;
+const RECITES: f64 = -4.0;
 /// How much it counts that the words of a draft suit the feeling of the
 /// remark, by the feelings they have answered before.
 const ATTUNED: f64 = 1.5;
 /// How much it counts that a draft says more, by the logarithm of its words.
 /// Most of what is weighed is an average, so without this a mind that has
 /// been corrected learns to say next to nothing.
-const SAYS: f64 = 0.18;
+const SAYS: f64 = 0.03;
 /// How much each sentence after the first counts: one good thought is
 /// oftener spoiled than helped by another.
 const MORE: f64 = -0.1;
