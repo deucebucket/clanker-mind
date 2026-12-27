@@ -758,6 +758,12 @@ impl MemoryStore {
         self.all.voice.worn(&self.moment(cue, &pull), reply)
     }
 
+    /// How far a reply is recited and not put together, from 0 to 1.
+    pub fn recites(&self, cue: &Cue<'_>, reply: &str) -> f64 {
+        let pull = HashMap::new();
+        self.all.voice.recites(&self.moment(cue, &pull), reply)
+    }
+
     /// How well a finished reply keeps to what the talk is about.
     pub fn keeps(&self, cue: &Cue<'_>, reply: &str) -> f64 {
         self.all.company.keeps(cue.subject, reply)

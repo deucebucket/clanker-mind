@@ -1817,6 +1817,14 @@ impl Voice {
         come_up.fold(0.0, f64::max)
     }
 
+    /// How far a reply is recited, from 0 to 1: how sure each next word was
+    /// from the two before it. Words of its own could have gone on in many
+    /// ways; a line known by heart in one.
+    pub fn recites(&self, moment: &Moment<'_>, text: &str) -> f64 {
+        let joins: Vec<f64> = self.joins(moment, text).into_iter().flatten().collect();
+        joins.iter().map(|j| j.exp()).sum::<f64>() / joins.len().max(1) as f64
+    }
+
     /// Up to `limit` replies to a moment with how well each answers it,
     /// best first.
     pub fn speak(&self, moment: &Moment<'_>, limit: usize) -> Vec<(f64, String)> {
@@ -2242,6 +2250,56 @@ mod tests {
         assert_eq!(say(&voice, "how are you?", 128)[0], "I'm well, thanks!");
         assert_eq!(say(&voice, "my cat", 60)[0], "I'm sorry to hear that.");
         assert_eq!(say(&voice, "my cat", 200)[0], "I'm glad to hear that!");
+    }
+
+    /// Forty people are heard to do ten things each, and thousands of lines
+    /// are put together from the same words in ways never heard. For every
+    /// one of them the lines known by heart have to count as more recited than
+    /// the new ones, and a line with only one way to go on as more than any.
+    #[test]
+    fn a_line_known_by_heart_is_more_recited_than_a_new_one() {
+        let mut voice = Voice::default();
+        let names = Names::new();
+        let line = |who: usize, did: usize, at: usize| format!("My w{who} did{did} near p{at}.");
+        let own = "Every cloud has some silver lining.";
+        let heard = |who: usize, n: usize| line(who, (who + 3 * n) % 20, (who * n + n) % 20);
+        for _ in 0..3 {
+            for who in 0..40 {
+                for text in (0..10).map(|n| heard(who, n)).chain([own.to_owned()]) {
+                    let calm = Vadugwi::NEUTRAL;
+                    voice.reply(None, "What happened?", calm, &text, calm, &names);
+                }
+            }
+        }
+        let recites = |text: &str| {
+            let moment = Moment {
+                text: "What happened?",
+                felt: Vadugwi::NEUTRAL,
+                earlier: None,
+                pull: &HashMap::new(),
+                own_name: None,
+                names: &names,
+            };
+            voice.recites(&moment, text)
+        };
+        for who in 0..40 {
+            // The same person, and things they were never heard to do.
+            let known: BTreeSet<usize> = (0..10).map(|n| (who + 3 * n) % 20).collect();
+            let mean = |lines: Vec<String>| {
+                let each: Vec<f64> = lines.iter().map(|l| recites(l)).collect();
+                assert!(each.iter().all(|r| (0.0..=recites(own)).contains(r)));
+                each.iter().sum::<f64>() / each.len() as f64
+            };
+            let new = (0..20).filter(|did| !known.contains(did));
+            let new = new.flat_map(|did| (0..20).map(move |at| line(who, did, at)));
+            let (new, old) = (
+                mean(new.collect()),
+                mean((0..10).map(|n| heard(who, n)).collect()),
+            );
+            assert!(old > new, "w{who}: {old} against {new}");
+        }
+        assert!(recites(own) > 0.7 && recites(own) <= 1.0);
+        assert_eq!(recites(""), 0.0);
     }
 
     /// Two things people say share a middle, so step by step nothing is wrong

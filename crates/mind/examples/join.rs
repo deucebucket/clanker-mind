@@ -3,7 +3,8 @@
 //!
 //! `join <store> <repo> <conversations>`: one line per turn, a blank line
 //! between conversations. The last line is said to the mind, the one before
-//! it counts as the mind's own, and so on back.
+//! it counts as the mind's own, and so on back. The remark is printed with
+//! the reply it chose, then every draft.
 
 use std::fs;
 
@@ -27,10 +28,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         before.reverse();
         let who = format!("stranger {n}");
         mind.join(&who, &before)?;
-        println!("#\t{last}");
-        for d in mind.hear(&who, last)?.drafts {
+        let reply = mind.hear(&who, last)?;
+        println!(
+            "#\t{last}\t{}",
+            reply.said.map_or(String::new(), |d| d.text)
+        );
+        for d in reply.drafts {
             println!(
-                "{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}",
+                "{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}",
                 d.text,
                 d.answers,
                 d.holds,
@@ -40,7 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 d.called,
                 d.worn,
                 d.attuned,
-                d.keeps
+                d.keeps,
+                d.agrees,
+                d.recites
             );
         }
     }

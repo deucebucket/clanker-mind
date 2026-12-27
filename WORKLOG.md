@@ -25,11 +25,11 @@ One file to read, or to send, for what Clanker Mind is, what was measured, and w
 
 Tracked in [issue 1](https://github.com/deucebucket/clanker-mind/issues/1). Measured on remarks it never heard:
 
-| | Goal | Live since the evening of 2026-12-26 | Before that |
+| | Goal | Live since the night of 2026-12-26 | Before that |
 |---|---|---|---|
-| Preferred to the voice of 2026-12-25, 400 everyday remarks | 60% or more | 61.2% ± 2.5 of the 394 that differ | 53.3% ± 2.5 of 390 |
-| Fits bad news, good news and insults, 150 remarks | 70% or more | 58% (bad 62, good 78, insults 34) | 55% (bad 58, good 68, insults 38) |
-| Long sentences copied from what it heard | 30% or less | 28% on everyday remarks, 23% on the 150 | 36% and 50% |
+| Preferred to the voice of 2026-12-25, 400 everyday remarks | 60% or more | 64.6% ± 2.4 of the 396 that differ | 61.2% ± 2.5 of 394 |
+| Fits bad news, good news and insults, 150 remarks | 70% or more | 61% (bad 66, good 68, insults 50) | 58% (bad 60, good 78, insults 36) |
+| Long sentences copied from what it heard | 30% or less | 30.5% on everyday remarks (71 of 233), 29% on the 150 | 28% and 19% |
 
 These are development sets. The final sets are still sealed.
 
@@ -38,6 +38,29 @@ These are development sets. The final sets are still sealed.
 **Correction.** This table said 54 to 58%, 67 to 70% and 32 to 44%, and did not say where the bar was. Those were ranges over trial settings, not the version that went live. The best of them for bad news, good news and insults came from replies three or four words long, which this reader favours. Replies are now about seven words long.
 
 ## 2026-12-26
+
+**Ten thousand lessons, and a count against reciting.** Another 11,436 pairs of its own drafts, most of them answers to bad news and insults, were read side by side. With the earlier ones that makes 10,110 lessons, from 3,730. All replies below are about seven words long. [#26](https://github.com/deucebucket/clanker-mind/issues/26) [#29](https://github.com/deucebucket/clanker-mind/issues/29)
+
+| | Before | Now |
+|---|---|---|
+| Fits, 300 bad news remarks and insults kept out of the lessons | 53.7% | 61.0% (+7.3 ± 3.1) |
+| Fits, 150 bad news, good news and insults | 58.0% | 61.3% (+3.3 ± 4.5, within chance) |
+| Preferred to the voice of 2026-12-25, everyday | 61.2% ± 2.5 | 64.6% ± 2.4 |
+
+More lessons made it recite more: 37% of long sentences copied. Two measures were added to the choice. *Agreement* is how much of a draft the other drafts say too. *Reciting* is how sure each next word was from the two before it, worked out from word counts, with no sentence kept. With both, copying is 30.5%, on the line of the goal and not under it. Two settings that met that limit were read, and the better one is live, so its numbers lean a little high. Good news fell from 78% to 68%, five replies of 50, which may be chance.
+
+| Tried on the choice | What came of it |
+|---|---|
+| Fitting all its weights anew on 6,000 pairs | Agrees with the reader 4.6 ± 0.7 points oftener, by reciting: about 50% copied. With copying held to 30%, none of 90 settings beat today's weights |
+| Learning from what people really answered, against its own drafts | Tells a person from a draft 93% of the time, and which draft fits 49% of the time |
+| Counting a lesson more after a remark that feels or reads like the one it came from | -0.8 to +0.2 points |
+| Marking a sentence down by its worst clash | No clear gain; it marks down good sentences as well |
+| Trusting the general part of the lessons more | Says "Alright, sorry." to everything |
+| Reciting more when something heavy was said, as people might | They do not: 23 to 26% of 24,000 replies, however heavy the remark |
+
+**No better in talks, and sorrier.** In 267 unheard talks of about five lines, read whole, the new replies were preferred 51.1% ± 3.2 of the 237 times they differ, which is even. Long sentences copied: 32%, from 35%. It says sorry 26 times, from 18, and the people who really answered said it 11 times. Most lessons were about bad news and insults, one remark at a time.
+
+**A test that mixed two things.** Whether the subject is kept through a talk was tested by asking the mind the opening line, to which it could already say the answer it would not repeat. The talk's opening is now put in as said. 60 of 60 are right, and 15 of 60 with the subject switched off. [#36](https://github.com/deucebucket/clanker-mind/issues/36)
 
 **Three thousand lessons from comparing its own drafts.** 6,012 pairs of its own drafts were read side by side by the blind reader, and the 3,730 sure ones became lessons. The table above shows what changed, at the same reply length. Against the version live that morning, the first copy taught this way was preferred 58.7% ± 2.7 of 334 times. The second, with 514 more lessons, is live. Agreement with the reader on pairs kept out of the lessons rises by about one point each time the number of lessons doubles, and has not levelled off. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
 

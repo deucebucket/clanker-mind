@@ -128,7 +128,7 @@ It does not test the mind's own drafts. Those are read blind.
 
 ## Where it stands
 
-The site runs the voice of 2026-12-26. It is better than the first one and has not met its goal yet: preferred to the voice of 2026-12-25 at least 60% of the time in blind comparisons, at most 30% of its longer sentences copied, and at least 70% of its replies fitting bad news, good news and insults. [WORKLOG.md](WORKLOG.md) has what was measured so far, including what did not work, and how to check the claims made here.
+The site runs the voice of 2026-12-26. It has not met its goal yet. On the development remarks it is preferred to the voice of 2026-12-25 64.6% of the time in blind comparisons (goal 60%), 30.5% of its longer sentences are copied (goal 30% or less), and 61% of its replies fit bad news, good news and insults (goal 70%). [WORKLOG.md](WORKLOG.md) has what was measured so far, including what did not work, and how to check the claims made here.
 
 ## Privacy
 

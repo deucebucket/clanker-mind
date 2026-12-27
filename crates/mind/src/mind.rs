@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -42,15 +42,20 @@ const STALE: f64 = 0.85;
 const FORGOTTEN: f64 = 0.1;
 /// How much it counts how its words went over after the words of the remark.
 const CALLED: f64 = 1.0;
+/// How much it counts that the other drafts say what a draft says.
+const AGREES: f64 = 3.0;
 /// How much it counts that a draft is worn.
 const WORN: f64 = -0.2;
+/// How much it counts that a draft is recited and not put together. What the
+/// drafts agree on is often a line heard before, word for word.
+const RECITES: f64 = -4.0;
 /// How much it counts that the words of a draft suit the feeling of the
 /// remark, by the feelings they have answered before.
 const ATTUNED: f64 = 1.5;
 /// How much it counts that a draft says more, by the logarithm of its words.
 /// Most of what is weighed is an average, so without this a mind that has
 /// been corrected learns to say next to nothing.
-const SAYS: f64 = 0.18;
+const SAYS: f64 = 0.03;
 /// How much each sentence after the first counts: one good thought is
 /// oftener spoiled than helped by another.
 const MORE: f64 = -0.1;
@@ -106,11 +111,16 @@ pub struct Composed {
     pub called: f64,
     /// How worn it is: how often it would have come up by itself.
     pub worn: f64,
+    /// How far it is recited and not put together, from 0 to 1.
+    pub recites: f64,
     /// How well its words suit the feeling of what was said, by the feelings
     /// they have answered before.
     pub attuned: f64,
     /// How well it keeps to what the talk is about.
     pub keeps: f64,
+    /// How much of what it says the other drafts say too: the share of words
+    /// it has in common with each, on average.
+    pub agrees: f64,
     /// How freshly it said the very same to them: 1 when just said.
     pub repeats: f64,
 }
@@ -127,6 +137,29 @@ pub struct Lesson {
 fn sentences(text: &str) -> f64 {
     let ends = |w: &&str| w.ends_with(['.', '?', '!']);
     text.split_whitespace().filter(ends).count().max(1) as f64
+}
+
+/// How much each of several drafts has in common with the others.
+fn agree(drafts: &[Composed]) -> Vec<f64> {
+    let words = |text: &str| -> BTreeSet<String> {
+        let bare = |w: &str| {
+            w.trim_matches(|c: char| !c.is_alphanumeric())
+                .to_lowercase()
+        };
+        let words = text.split_whitespace().map(bare);
+        words.filter(|w| !w.is_empty()).collect()
+    };
+    let said: Vec<_> = drafts.iter().map(|d| words(&d.text)).collect();
+    let alike = |a: &BTreeSet<String>, b: &BTreeSet<String>| {
+        let size = (a.len() * b.len()) as f64;
+        a.intersection(b).count() as f64 / size.sqrt().max(1.0)
+    };
+    let others = drafts.len().saturating_sub(1).max(1) as f64;
+    let shared = |n: usize| {
+        let rest = said.iter().enumerate().filter(|&(m, _)| m != n);
+        rest.map(|(_, b)| alike(&said[n], b)).sum::<f64>() / others
+    };
+    (0..drafts.len()).map(shared).collect()
 }
 
 fn says(text: &str) -> f64 {
@@ -178,8 +211,10 @@ impl Composed {
             + TAUGHT * self.taught
             + CALLED * self.called
             + WORN * self.worn
+            + RECITES * self.recites
             + ATTUNED * self.attuned
             + KEEPS * self.keeps
+            + AGREES * self.agrees
             + REPEATS * self.repeats
             + SAYS * says(&self.text)
             + MORE * (sentences(&self.text) - 1.0)
@@ -422,6 +457,9 @@ impl<R: Reader> Mind<R> {
                     let draft = self.weighed(speaker, &cue, fit, text)?;
                     drafts.push(draft);
                 }
+                for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
+                    draft.agrees = agrees;
+                }
             }
         }
         let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
@@ -530,8 +568,10 @@ impl<R: Reader> Mind<R> {
             taught: 0.0,
             called: 0.0,
             worn: 0.0,
+            recites: 0.0,
             attuned: 0.0,
             keeps: 0.0,
+            agrees: 0.0,
             repeats: 0.0,
         })
     }
@@ -551,6 +591,7 @@ impl<R: Reader> Mind<R> {
             taught,
             called,
             worn: self.store.worn(cue, &text),
+            recites: self.store.recites(cue, &text),
             attuned: self.store.attuned(cue, &text),
             keeps: self.store.keeps(cue, &text),
             ..self.draft(listener, cue.felt, fit, text)?
