@@ -41,6 +41,10 @@ These are development sets. The final sets are still sealed.
 
 **Three thousand lessons from comparing its own drafts.** 6,012 pairs of its own drafts were read side by side by the blind reader, and the 3,730 sure ones became lessons. The table above shows what changed, at the same reply length. Against the version live that morning, the first copy taught this way was preferred 58.7% ± 2.7 of 334 times. The second, with 514 more lessons, is live. Agreement with the reader on pairs kept out of the lessons rises by about one point each time the number of lessons doubles, and has not levelled off. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
 
+**"Not" stays in its own clause.** The engine read "I'm not sad, I'm angry" as happy and "I'm not okay, I want to die" as fairly good. Both now read as bad. Over 17,241 real lines no sign of danger that was seen before is missed. Insults are read as bad 70.3% of the time, from 65.7%. It changes few replies, 16 of 550. [clanker#199](https://github.com/deucebucket/clanker/pull/199)
+
+**Against real models of its size.** Clanker's file is 518 MB. Two language models of 473 and 621 MB were given the same 550 unheard remarks and read blind against it. On everyday remarks Clanker was preferred to Qwen3 0.6B 59.2% ± 2.5 of the time and to Qwen2.5 0.5B 52.5% ± 2.5. On bad news, good news and insults, 71.3% ± 3.7 and 42.0% ± 4.0. So in small talk it is ahead of one and about level with the other, and with moods the better one is ahead of it. Those models can also follow instructions and answer questions, and Clanker cannot. [#32](https://github.com/deucebucket/clanker-mind/issues/32)
+
 **The choice is what holds it back on bad news and insults.** All drafts for 60 remarks were read. It said a fitting reply to bad news 50% of the time, one of its first five drafts fitted 93% of the time, and some draft always did. For insults: 43%, 67% and 90%. [#29](https://github.com/deucebucket/clanker-mind/issues/29)
 
 | Tried on that | What came of it |
