@@ -61,6 +61,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 taught,
                 called,
                 worn: store.worn(&cue, reply),
+                recites: store.recites(&cue, reply),
                 attuned: store.attuned(&cue, reply),
                 keeps: store.keeps(&cue, reply),
                 agrees: 0.0,

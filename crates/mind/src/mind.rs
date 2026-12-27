@@ -46,6 +46,9 @@ const CALLED: f64 = 1.0;
 const AGREES: f64 = 4.0;
 /// How much it counts that a draft is worn.
 const WORN: f64 = -0.2;
+/// How much it counts that a draft is recited and not put together. What the
+/// drafts agree on is often a line heard before, word for word.
+const RECITES: f64 = -2.0;
 /// How much it counts that the words of a draft suit the feeling of the
 /// remark, by the feelings they have answered before.
 const ATTUNED: f64 = 1.5;
@@ -108,6 +111,8 @@ pub struct Composed {
     pub called: f64,
     /// How worn it is: how often it would have come up by itself.
     pub worn: f64,
+    /// How far it is recited and not put together, from 0 to 1.
+    pub recites: f64,
     /// How well its words suit the feeling of what was said, by the feelings
     /// they have answered before.
     pub attuned: f64,
@@ -206,6 +211,7 @@ impl Composed {
             + TAUGHT * self.taught
             + CALLED * self.called
             + WORN * self.worn
+            + RECITES * self.recites
             + ATTUNED * self.attuned
             + KEEPS * self.keeps
             + AGREES * self.agrees
@@ -562,6 +568,7 @@ impl<R: Reader> Mind<R> {
             taught: 0.0,
             called: 0.0,
             worn: 0.0,
+            recites: 0.0,
             attuned: 0.0,
             keeps: 0.0,
             agrees: 0.0,
@@ -584,6 +591,7 @@ impl<R: Reader> Mind<R> {
             taught,
             called,
             worn: self.store.worn(cue, &text),
+            recites: self.store.recites(cue, &text),
             attuned: self.store.attuned(cue, &text),
             keeps: self.store.keeps(cue, &text),
             ..self.draft(listener, cue.felt, fit, text)?

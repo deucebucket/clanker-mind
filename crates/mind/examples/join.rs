@@ -30,7 +30,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("#\t{last}");
         for d in mind.hear(&who, last)?.drafts {
             println!(
-                "{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}",
+                "{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}",
                 d.text,
                 d.answers,
                 d.holds,
@@ -40,7 +40,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 d.called,
                 d.worn,
                 d.attuned,
-                d.keeps
+                d.keeps,
+                d.agrees,
+                d.recites
             );
         }
     }
