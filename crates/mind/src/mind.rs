@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -42,6 +42,8 @@ const STALE: f64 = 0.85;
 const FORGOTTEN: f64 = 0.1;
 /// How much it counts how its words went over after the words of the remark.
 const CALLED: f64 = 1.0;
+/// How much it counts that the other drafts say what a draft says.
+const AGREES: f64 = 4.0;
 /// How much it counts that a draft is worn.
 const WORN: f64 = -0.2;
 /// How much it counts that the words of a draft suit the feeling of the
@@ -111,6 +113,9 @@ pub struct Composed {
     pub attuned: f64,
     /// How well it keeps to what the talk is about.
     pub keeps: f64,
+    /// How much of what it says the other drafts say too: the share of words
+    /// it has in common with each, on average.
+    pub agrees: f64,
     /// How freshly it said the very same to them: 1 when just said.
     pub repeats: f64,
 }
@@ -127,6 +132,29 @@ pub struct Lesson {
 fn sentences(text: &str) -> f64 {
     let ends = |w: &&str| w.ends_with(['.', '?', '!']);
     text.split_whitespace().filter(ends).count().max(1) as f64
+}
+
+/// How much each of several drafts has in common with the others.
+fn agree(drafts: &[Composed]) -> Vec<f64> {
+    let words = |text: &str| -> BTreeSet<String> {
+        let bare = |w: &str| {
+            w.trim_matches(|c: char| !c.is_alphanumeric())
+                .to_lowercase()
+        };
+        let words = text.split_whitespace().map(bare);
+        words.filter(|w| !w.is_empty()).collect()
+    };
+    let said: Vec<_> = drafts.iter().map(|d| words(&d.text)).collect();
+    let alike = |a: &BTreeSet<String>, b: &BTreeSet<String>| {
+        let size = (a.len() * b.len()) as f64;
+        a.intersection(b).count() as f64 / size.sqrt().max(1.0)
+    };
+    let others = drafts.len().saturating_sub(1).max(1) as f64;
+    let shared = |n: usize| {
+        let rest = said.iter().enumerate().filter(|&(m, _)| m != n);
+        rest.map(|(_, b)| alike(&said[n], b)).sum::<f64>() / others
+    };
+    (0..drafts.len()).map(shared).collect()
 }
 
 fn says(text: &str) -> f64 {
@@ -180,6 +208,7 @@ impl Composed {
             + WORN * self.worn
             + ATTUNED * self.attuned
             + KEEPS * self.keeps
+            + AGREES * self.agrees
             + REPEATS * self.repeats
             + SAYS * says(&self.text)
             + MORE * (sentences(&self.text) - 1.0)
@@ -422,6 +451,9 @@ impl<R: Reader> Mind<R> {
                     let draft = self.weighed(speaker, &cue, fit, text)?;
                     drafts.push(draft);
                 }
+                for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
+                    draft.agrees = agrees;
+                }
             }
         }
         let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
@@ -532,6 +564,7 @@ impl<R: Reader> Mind<R> {
             worn: 0.0,
             attuned: 0.0,
             keeps: 0.0,
+            agrees: 0.0,
             repeats: 0.0,
         })
     }

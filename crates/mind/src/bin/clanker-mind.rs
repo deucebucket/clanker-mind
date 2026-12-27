@@ -756,7 +756,7 @@ fn list(items: impl Iterator<Item = String>) -> String {
 
 fn draft(c: &Composed) -> String {
     format!(
-        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"worth\":{:.4}}}",
+        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"agrees\":{:.4},\"worth\":{:.4}}}",
         quote(&c.text),
         coord(c.reading),
         coord(c.predicted),
@@ -766,6 +766,7 @@ fn draft(c: &Composed) -> String {
         c.steers,
         c.answers,
         c.keeps,
+        c.agrees,
         c.worth()
     )
 }

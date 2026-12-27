@@ -63,6 +63,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 worn: store.worn(&cue, reply),
                 attuned: store.attuned(&cue, reply),
                 keeps: store.keeps(&cue, reply),
+                agrees: 0.0,
                 repeats: 0.0,
             };
             print!("\t{:.6};{answers:.6}", weighed.worth());

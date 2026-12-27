@@ -627,3 +627,39 @@ fn nothing_is_learned_from_lines_handed_back() {
     let kept = fs::read(&path).unwrap();
     assert!(kept.windows(6).any(|w| w == b"garden"));
 }
+
+/// What several drafts say in different words is more likely what the mind
+/// means than what one says alone.
+#[test]
+fn a_draft_counts_for_more_when_the_others_say_the_same() {
+    let answers = [
+        "I am so sorry to hear that.",
+        "I am sorry to hear about that.",
+        "Oh I am sorry to hear it.",
+        "Bananas grow quickly.",
+    ];
+    let mut talk = String::new();
+    for thing in ["harbour", "mill", "bridge", "market", "tower", "forest"] {
+        for answer in answers.iter().cycle().take(24) {
+            talk += &format!("They closed the {thing}.\n{answer}\n\n");
+        }
+    }
+    let path = fresh("agree.words");
+    let mut mind = open(&path, Disposition::EVEN, false);
+    mind.overhear_all(&repo(), &talk, 4).unwrap();
+    let drafts = mind
+        .hear("visitor", "They closed the museum.")
+        .unwrap()
+        .drafts;
+    let of = |word: &str, odd: bool| -> Vec<f64> {
+        let has = drafts
+            .iter()
+            .filter(|d| d.text.to_lowercase().contains(word) != odd);
+        has.map(|d| d.agrees).collect()
+    };
+    let (sorry, other) = (of("sorry", false), of("sorry", true));
+    assert!(sorry.len() > 1 && !other.is_empty(), "{drafts:?}");
+    assert!(drafts.iter().all(|d| (0.0..=1.0).contains(&d.agrees)));
+    let mean = |x: &[f64]| x.iter().sum::<f64>() / x.len() as f64;
+    assert!(mean(&sorry) > 2.0 * mean(&other), "{drafts:?}");
+}
