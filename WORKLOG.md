@@ -58,7 +58,9 @@ More lessons made it recite more: 37% of long sentences copied. Two measures wer
 | Trusting the general part of the lessons more | Says "Alright, sorry." to everything |
 | Reciting more when something heavy was said, as people might | They do not: 23 to 26% of 24,000 replies, however heavy the remark |
 
-**It says sorry too much in talks.** 19 times in 267 talks, against 11 for the people who really answered. On 400 single remarks 14 times, against 18. That was before the lessons above. [#36](https://github.com/deucebucket/clanker-mind/issues/36)
+**No better in talks, and sorrier.** In 267 unheard talks of about five lines, read whole, the new replies were preferred 51.1% ± 3.2 of the 237 times they differ, which is even. Long sentences copied: 32%, from 35%. It says sorry 26 times, from 18, and the people who really answered said it 11 times. Most lessons were about bad news and insults, one remark at a time.
+
+**A test that mixed two things.** Whether the subject is kept through a talk was tested by asking the mind the opening line, to which it could already say the answer it would not repeat. The talk's opening is now put in as said. 60 of 60 are right, and 15 of 60 with the subject switched off. [#36](https://github.com/deucebucket/clanker-mind/issues/36)
 
 **Three thousand lessons from comparing its own drafts.** 6,012 pairs of its own drafts were read side by side by the blind reader, and the 3,730 sure ones became lessons. The table above shows what changed, at the same reply length. Against the version live that morning, the first copy taught this way was preferred 58.7% ± 2.7 of 334 times. The second, with 514 more lessons, is live. Agreement with the reader on pairs kept out of the lessons rises by about one point each time the number of lessons doubles, and has not levelled off. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
 

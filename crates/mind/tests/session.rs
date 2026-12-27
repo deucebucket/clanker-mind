@@ -367,8 +367,11 @@ fn a_vague_question_is_answered_from_what_the_talk_is_about() {
     for round in 0..15 {
         for (about, _) in subjects {
             let who = format!("visitor {round} {about}");
+            // Put into the talk and not asked, or it may say its answer to the
+            // opening line, and it does not say a thing twice to one person.
             let line = format!("Let us talk about {about}.");
-            mind.hear(&who, &line).unwrap();
+            let before = [(Side::Them, line.as_str()), (Side::Mind, "All right then.")];
+            mind.join(&who, &before).unwrap();
         }
         for (about, answer) in subjects {
             let who = format!("visitor {round} {about}");

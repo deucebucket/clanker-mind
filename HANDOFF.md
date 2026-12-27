@@ -22,7 +22,8 @@ The sealed final sets have not been opened. Do that once, when the third line is
 1. **Teach the next round.** This is the one thing that has kept paying. 5,200 new remarks are answered and 11,063 pairs of drafts are laid out; some are already read. Finish the reading, make lessons, teach a copy, compare. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
 2. **Watch copying while you do.** It rises with every round, and `RECITES` holds it down. If it goes over 30%, the round does not ship.
 3. **Broken endings.** "I'm sorry to hear that you're feeling?" is the most visible mistake left. [#50](https://github.com/deucebucket/clanker-mind/issues/50)
-4. **Then the rest of the issues.** #2 to #13 are the larger parts the owner asked for: a running conversation, a self that grows, rooms, facts about the world, a clock.
+4. **Lessons from whole talks.** The last round taught it on single remarks. In longer talks it got no better, and it says sorry more than twice as often as people do. [#36](https://github.com/deucebucket/clanker-mind/issues/36)
+5. **Then the rest of the issues.** #2 to #13 are the larger parts the owner asked for: a running conversation, a self that grows, rooms, facts about the world, a clock.
 
 Before trying an idea, read the "Tried" tables in WORKLOG.md. Several good-looking ones have failed twice.
 
