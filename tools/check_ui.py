@@ -109,6 +109,8 @@ def verify(page, url, folder):
                  for i in range(12)]
         reply = dict(said=drafts[-1], drafts=drafts, recalled=links, minded=[],
                      heard=[126]*7, own=[130]*7, wanted=[166]*7, speaker=[144]*7)
+        if "unicode" in calls[-1]:
+            drafts[-1]["text"] = "É漢字🧠" * 128
         if "silence" in calls[-1]:
             reply.update(said=None, drafts=[], recalled=[], wanted=None)
         route.fulfill(json=dict(reply=reply, used=used, state=state, parts=[], id=None))
@@ -158,7 +160,28 @@ def verify(page, url, folder):
         assert not page.locator("#network path").count()
         assert not page.locator(".draft").count()
         print("PASS 10 sizes, stalled timers, rapid turns, score, links, tabs, error, silence", reduced)
-    assert len(calls)==8
+        # A fresh document restores real timers. A later response and reset
+        # must survive callbacks left over from the first long reply.
+        page.goto(url)
+        page.wait_for_selector("#stats b",state="attached")
+        for turn in ("first", "unicode"):
+            page.locator("#text").fill(turn)
+            page.locator("#text").press("Enter")
+            page.wait_for_selector("#send:enabled")
+        page.wait_for_timeout(1500)
+        assert page.locator(".own .words").last.text_content() == "É漢字🧠" * 128
+        assert page.locator(".draft.win em").inner_text() == "2.30"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#text").fill("interrupt")
+        page.locator("#text").press("Enter")
+        page.wait_for_selector("#send:enabled")
+        page.locator("#clear").click()
+        page.wait_for_selector(".hello")
+        page.wait_for_timeout(1500)
+        assert not page.locator(".draft, .site.on, .site.was, #network path, .own").count()
+        assert page.locator("#clock").inner_text() == "At rest"
+        print("PASS active timers, Unicode, winner score and interrupted reset", reduced)
+    assert len(calls)==14
     assert not errors, errors
 
 

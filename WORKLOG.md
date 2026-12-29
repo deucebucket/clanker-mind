@@ -151,3 +151,34 @@ The browser renders replies and scores immediately. Select a region or switch to
 PASS on SER5 with a disposable empty mind and Chromium, using the commands in HANDOFF.md. Checked ratings and log fields, reset, reading, About, all 76 dashboard comparisons, missing results and responsive layouts. Controlled turns tested ten viewport sizes and both motion preferences with stalled timers, two rapid turns, 24 drafts, silence and failed requests.
 
 The dashboard shows an isolated recall experiment on 5,362 development turns. With the larger vocabulary, a reference word appeared in the first twelve on 723 turns before and 785 after (84 gains, 22 losses). Only 17 of 537 sampled winners changed. Reply quality is INCONCLUSIVE. No experimental recall weights are enabled by this release. Sealed evaluation NOT RUN.
+
+## 2026-12-29 · Learning trials on isolated copies (#55–#58, #61)
+
+**Release boundary.** The public release 8e4c25d contains the interface, dashboard and numerical logging changes. Arithmetic, clause analysis, changes to fact phrasing and the experimental recall method are separate. Do not put an experimental binary on live data. Its CLKMIND2 sidecar reads version one. To go back, restore the matching pre-trial snapshot as well as the executable.
+
+**PASS** on 403c1b2 with engine f021c82. All 103 workspace release tests passed and strict Clippy passed. The dashboard addition in 3cc559f passed the seven server tests, doc tests, Clippy and Chromium. The integrated learning checks use the same fixed seed on three starting states. Each passed 256 exact transfers and five approximate square roots, plus ambiguous lessons, distractors, speaker-specific names, correction, role reversal, restart and a sample of disk leak checks. The cases are repeated across states. They are not 768 distinct prompts. The arithmetic primitives are provided. Weighted vocabulary links learn which one to use. Story problems, units and unrestricted phrasing are NOT RUN. A vocabulary set can conflate different word orders. Shared subjects and multiple questions remain open. These checks cannot prove general conversation quality or the absence of reconstructable phrases.
+
+**Reproduction.** Use isolated weights without sidecars. Only use development inputs. Run the workspace commands from HANDOFF.md and then the commands below. Keep both CSVs with the experiment. Only aggregate results go to the site.
+
+```sh
+cargo build --release --bin clanker-mind --example web_trial
+python3 tools/check_learning.py
+python3 tools/check_learning.py small.words full.words
+python3 tools/check_ui.py
+for size in full small; do
+  target/release/examples/web_trial "$size.words" clanker broad.tsv 10 > "$size.csv"
+done
+python3 tools/web_report.py --dashboard full.csv small.csv 2026-12-29 > report.json
+```
+
+The published recall run used ff6f6b4 with the recall experiment before the later parser and voice work. Rerunning generation with those changes is a new experiment. Regenerating the JSON from the original numeric CSVs matched the deployed file byte for byte. Top-one gains and losses were 4 and 2 on the larger copy, 6 and 4 on the smaller. The smaller copy gained 81 and lost 21 at depth twelve. Its winning draft changed on 22 of 537 turns. Both require blind review before adoption. Sealed sets remain closed.
+
+| Development input or result | SHA-256 |
+|---|---|
+| broad.tsv | f5d12bc9a74b1d4dbc41b5562038d6054eccf0dbbb7e7f51f7da778adb7f11ed |
+| full.words | df8ef0db344013bdd97c0c6bcc2f3d62f0082bf70d418e1e3c0a5fc4bfae1f3b |
+| small.words | a083f2878db9dee00bade62c68e2c7d2c35d48470f89f4cfa7e284587b729700 |
+| full.csv | ccb1a218f8accedd6358a1b0abaad986956455c2059245ebe12150de7c0ca1e1 |
+| small.csv | 3a45066b262631f9d5d947e3f61358bda5ee9fd5dd9660fb90cf4b6138efaf41 |
+
+**PASS** Chromium on both the release and experiment with live timers and reduced motion, including two rapid replies, a 512-character Unicode answer, exact winner score, and reset during animation. All checks involving messages used temporary minds or controlled data. Public pages were checked with GET only at 1280 × 820 and 390 × 844. Physical mobile keyboards remain NOT RUN.
