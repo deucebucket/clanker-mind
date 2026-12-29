@@ -917,12 +917,28 @@ impl MemoryStore {
         limit: usize,
     ) -> Vec<(f64, String)> {
         let moment = self.moment(cue, pull);
+        #[cfg(feature = "experimental-presence")]
+        let options = self.local.as_ref().and_then(|l| l.prior_options(cue.text));
+        #[cfg(feature = "experimental-presence")]
+        let focus = options
+            .as_ref()
+            .filter(|_| std::env::var_os("CLANKER_FOCUS_OPTIONS").is_some())
+            .map(|(a, b)| [a.as_str(), b.as_str()]);
+        #[cfg(feature = "experimental-presence")]
+        let mut out = match focus {
+            Some(pair) => self
+                .all
+                .voice
+                .speak_with_focus(&moment, limit * 2, Some(pair)),
+            None => self.all.voice.speak(&moment, limit * 2),
+        };
+        #[cfg(not(feature = "experimental-presence"))]
         let mut out = self.all.voice.speak(&moment, limit * 2);
         #[cfg(feature = "experimental-presence")]
-        if let Some((a, b)) = self.local.as_ref().and_then(|l| l.prior_options(cue.text)) {
+        if let Some((a, b)) = &options {
             if std::env::var_os("CLANKER_TRACE_OPTIONS").is_some() {
                 let words = [a.as_str(), b.as_str()];
-                let seeds = self.all.voice.option_seeds(&moment, words);
+                let seeds = self.all.voice.option_seeds(&moment, words, focus);
                 let seen = words.map(|w| out.iter().any(|(_, s)| tokenize(s).any(|t| t == w)));
                 // Two anonymous bit sets, in mention order. No utterance or identity.
                 let bits = seeds

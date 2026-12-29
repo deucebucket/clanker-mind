@@ -2149,13 +2149,40 @@ impl Voice {
         self.pick_deliberation(gains)
     }
 
+    // Experimental hypothesis: if both options are known content words, let
+    // each guide the search as much as the strongest existing seed. Preserve
+    // the rest of the seeds and the usual learned word transitions.
+    #[cfg(feature = "experimental-presence")]
+    fn option_focus(&self, gains: &Gains<'_>, focus: Option<[&str; 2]>) -> Vec<(Token, f64)> {
+        let mut picked = self.pick_active(gains);
+        if let Some([a, b]) = focus {
+            if let (Some(&x), Some(&y)) = (self.ids.get(a), self.ids.get(b)) {
+                let mut pair = [x, y];
+                pair.sort_unstable();
+                if x != y && pair.iter().all(|&t| self.tells(t) && gains.pulls(t)) {
+                    let top = picked.iter().map(|row| row.1).fold(0., f64::max);
+                    if top > 0. {
+                        picked.retain(|row| !pair.contains(&row.0));
+                        picked.extend(pair.map(|t| (t, top)));
+                    }
+                }
+            }
+        }
+        picked
+    }
+
     // Inspect the same seed calculation without changing ordering or sampling.
     // Each tuple is (known, pulled, content, positive gain, selected).
     #[cfg(feature = "experimental-presence")]
-    pub(crate) fn option_seeds(&self, moment: &Moment<'_>, words: [&str; 2]) -> [[bool; 5]; 2] {
+    pub(crate) fn option_seeds(
+        &self,
+        moment: &Moment<'_>,
+        words: [&str; 2],
+        focus: Option<[&str; 2]>,
+    ) -> [[bool; 5]; 2] {
         let value = given(moment.text, moment.names);
         let gains = Gains::new(self, moment, value.as_deref());
-        let selected = self.pick_active(&gains);
+        let selected = self.option_focus(&gains, focus);
         words.map(|w| {
             let Some(&token) = self.ids.get(w) else {
                 return [false; 5];
@@ -2550,6 +2577,15 @@ impl Voice {
     /// Up to `limit` replies to a moment with how well each answers it,
     /// best first.
     pub fn speak(&self, moment: &Moment<'_>, limit: usize) -> Vec<(f64, String)> {
+        self.speak_with_focus(moment, limit, None)
+    }
+
+    pub(crate) fn speak_with_focus(
+        &self,
+        moment: &Moment<'_>,
+        limit: usize,
+        _focus: Option<[&str; 2]>,
+    ) -> Vec<(f64, String)> {
         struct Path<'a> {
             tokens: Vec<Token>,
             given: f64,
@@ -2584,6 +2620,9 @@ impl Voice {
             pulled: false,
         }];
         let mut done: Vec<(f64, Vec<Token>)> = Vec::new();
+        #[cfg(feature = "experimental-presence")]
+        let picked = self.option_focus(&gains, _focus);
+        #[cfg(not(feature = "experimental-presence"))]
         let picked = self.pick_active(&gains);
         let all = picked.iter().map(|x| x.1).sum::<f64>().max(1e-9);
         let mut promises: HashMap<(Token, Token), Vec<f64>> = HashMap::new();
@@ -2843,6 +2882,50 @@ mod tests {
             names: &Names::new(),
         };
         voice.speak(&moment, 3).into_iter().map(|d| d.1).collect()
+    }
+
+    #[cfg(feature = "experimental-presence")]
+    #[test]
+    fn option_search_is_symmetric_and_requires_both_known_words() {
+        let mut voice = Voice::default();
+        let names = Names::new();
+        let words: Vec<String> = (b'a'..=b'p')
+            .map(|c| format!("contrast{}", char::from(c)))
+            .collect();
+        voice.reply(
+            None,
+            "comparison",
+            Vadugwi::NEUTRAL,
+            &format!("{}.", words.join(" ")),
+            Vadugwi::NEUTRAL,
+            &names,
+        );
+        let pull = words.iter().map(|w| (w.clone(), 20.)).collect();
+        let moment = Moment {
+            text: "comparison",
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &names,
+        };
+        let gains = Gains::new(&voice, &moment, None);
+        let normal = voice.pick_active(&gains);
+        assert!(!normal.is_empty());
+        assert_eq!(normal, voice.option_focus(&gains, None));
+        for a in &words {
+            assert_eq!(normal, voice.option_focus(&gains, Some([a, "unseen"])));
+            assert_eq!(normal, voice.option_focus(&gains, Some([a, a])));
+            for b in words.iter().filter(|b| *b != a) {
+                let next = voice.option_focus(&gains, Some([a, b]));
+                assert_eq!(next, voice.option_focus(&gains, Some([b, a])));
+                let top = normal.iter().map(|row| row.1).fold(0., f64::max);
+                assert!(next.contains(&(voice.ids[a], top)) && next.contains(&(voice.ids[b], top)));
+                assert!(normal
+                    .iter()
+                    .all(|row| next.iter().any(|other| other.0 == row.0)));
+            }
+        }
     }
 
     #[cfg(feature = "experimental-deliberation")]

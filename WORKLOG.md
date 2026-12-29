@@ -2,6 +2,12 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 · Giving both alternatives a place in search
+
+Offline only. Run tools/check_choice_stages.py BINARY BANK ENGINE PAIRED_LOG --focus on frozen copies. The existing reader must have identified both options and the voice must know both content words. The search gives each the same priority as its strongest selected word and preserves the other seeds. It changes neither training counts nor stored preferences.
+
+For 144 indirect requests on each copy, both words reached the search on 132 histories. The larger bank had a mention in 69 raw pools, 47 scored pools and 22 winners, previously one winner. The smaller bank had 70, 38 and 4 respectively, previously zero winners. No winner was silent or exactly copied an entire input turn. Of 144 winners, 93 changed on the larger bank and 92 on the smaller. Many changes were still filler. An answer claiming a lifelong love of cats had no demonstrated grounding. This is evidence of access to words, not reliable preference or improved conversational quality. Keep it out of production. The release tests included 240 ordered pairs for symmetry, missing words, duplicates and retained seeds. All 90 memory and selected mind tests passed with strict Clippy.
+
 ### 29 Dec · #140 · Which words survive search?
 
 test system, repeated 144 two-turn histories per bank with tools/check_choice_stages.py, the same frozen weights, and the completed paired output for each. All winners matched the uninstrumented run. We traced two anonymous bit sets per indirect turn. No message or name is logged by the Rust diagnostic.
