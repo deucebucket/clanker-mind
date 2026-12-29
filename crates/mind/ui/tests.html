@@ -298,6 +298,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="word-roles">Leaves on a plant, or someone leaving? <small class="below">29 Dec · offline only</small></h3>
+    <p>In a conversation about a houseplant, the visitor asked why leaves turn yellow. Clanker picked “Wow, she leaves.” An experimental check picked another draft it had already made. “The leaves are changing color.” That gets the noun right. It still leaves the cause unexplained.</p>
+    <div class="checks">
+      <div><b>31 → 39</b>Role changes detected out of 48 on the second set with the larger bank</div>
+      <div><b>5 → 0</b>False alarms on 48 pairs that kept the same role</div>
+      <div><b>8 of 12</b>Pairs recognized when one sentence used the word both ways</div>
+      <div><b>1 of 180</b>Replies changed in a separate conversation replay across two banks</div>
+    </div>
+    <details><summary>How did the earlier turn help?</summary>
+      <p>In “yellow leaves” both the sentence structure and neighboring words supported a noun. When the visitor mentioned yellow and leaves again, the trial used that earlier link to resolve an uncertain reading. It checked whether an existing alternative kept the role. The word link supplies no evidence about plant health.</p>
+      <p>The first three measures compare the original parser and the neighboring-word check on prepared sentence pairs. Eight of the 48 same-role pairs remained undecided. The left neighbor alone performed better on these pairs, detecting 47 changes. They often use obvious cues like an article before a noun.</p>
+      <p>In the separate replay, the check used the current sentence and a second cue from the visitor’s earlier message. All 180 draft pools and scores matched the comparison run. One selection changed on the larger copy, none on the smaller. Neither copy fully answered any of the 24 final requests.</p>
+      <p>We then tried 42 more conversations per copy. The check changed no replies in 196 turns. It missed real mistakes, including a question about a drink that drew “Here, drink up.” <a href="https://github.com/deucebucket/clanker-mind/issues/87">Word roles and remaining failures</a></p>
+    </details>
     <h3 id="search-depth">Does a longer search help? <small class="below">29 Dec · offline only</small></h3>
     <p>We gave two frozen copies the same 24 conversations. Each ran twice, first with one search setting and then the other. We let Clanker explore farther without changing how it scored replies.</p>
     <div class="checks">
