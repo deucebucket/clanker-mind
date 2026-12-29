@@ -129,15 +129,70 @@ fn owner(word: &str) -> Option<Owner> {
     }
 }
 
+/// Quoted speech is evidence about wording. Keep it out of direct facts,
+/// including the one-word value used by the voice. Separate adjacent
+/// clauses so removing a quote cannot join an owner to a different value.
+fn unquoted(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains(['"', '“', '‘', '\'', '`']) {
+        return text.into();
+    }
+    let mut result = String::with_capacity(text.len());
+    let mut closing = None;
+    let mut previous = ' ';
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if let Some(end) = closing {
+            if c == end
+                && (!matches!(c, '\'' | '’')
+                    || !chars.peek().is_some_and(|next| next.is_alphanumeric()))
+            {
+                closing = None;
+            }
+        } else {
+            closing = match c {
+                '“' => Some('”'),
+                '‘' => Some('’'),
+                '"' | '`' => Some(c),
+                '\'' if !previous.is_alphanumeric() => Some(c),
+                _ => None,
+            };
+            result.push(if closing.is_some() { '.' } else { c });
+        }
+        previous = c;
+    }
+    result.into()
+}
+
+fn reported(words: &[Word]) -> bool {
+    words.iter().any(|w| {
+        matches!(
+            w.low.as_str(),
+            "said"
+                | "says"
+                | "wrote"
+                | "asked"
+                | "suppose"
+                | "imagine"
+                | "pretend"
+                | "hypothetically"
+        )
+    }) || words.windows(2).any(|pair| {
+        matches!(
+            (pair[0].low.as_str(), pair[1].low.as_str()),
+            ("for", "example" | "instance") | ("as", "if")
+        )
+    })
+}
+
 /// Everything a remark states about the one talking or the one talked to.
 pub(crate) fn claims(text: &str, names: &Names) -> Vec<Claim> {
     let mut out = Vec::new();
-    for (words, question) in split(text) {
+    for (words, question) in split(&unquoted(text)) {
         if question {
             continue;
         }
         for at in 0..words.len() {
-            if !words[at].fresh {
+            if !words[at].fresh || reported(&words[..at]) {
                 continue;
             }
             let rest = &words[at + 1..];
@@ -226,7 +281,13 @@ fn value_after(words: &[Word], name: bool) -> Option<String> {
         .collect();
     // Keep one value word. Names use the first word, other attributes the head at the end.
     let head = if name { value.first() } else { value.last() }?;
-    if INCOMPLETE.contains(&head.low.as_str()) {
+    if INCOMPLETE.contains(&head.low.as_str())
+        || (name
+            && matches!(
+                head.low.as_str(),
+                "private" | "confidential" | "secret" | "unknown" | "withheld"
+            ))
+    {
         None
     } else {
         Some(head.raw.clone())

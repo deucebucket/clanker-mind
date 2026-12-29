@@ -574,3 +574,45 @@ fn question_scope_changes_the_request_only() {
         }
     }
 }
+
+/// What the next legitimate lookup would return after a non-assertion.
+#[test]
+fn non_assertions_leave_the_corrected_value_intact() {
+    let mut store = open("reported-scope");
+    store.exclude_chat_examples();
+    let v = Vadugwi::NEUTRAL;
+    let mut changed = [0; 6];
+    for role in ["cat", "dog", "neighbor", "teacher", "mother", "manager"] {
+        for (index, example) in [
+            format!("My {role}'s name is private."),
+            format!("She wrote: “My {role}'s name is Laurel.”"),
+            format!("For example, my {role}'s name is Laurel."),
+            format!("Suppose my {role}'s name is Laurel."),
+            format!("My {role}'s name is not Laurel."),
+            format!("Is my {role}'s name Laurel?"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let who = format!("{role}{index}");
+            let query = format!("What is my {role}'s name?");
+            for name in ["Wren", "Piper"] {
+                let input = format!("My {role}'s name is {name}.");
+                store.hear(&who, None, None, &input, &v.into(), v).unwrap();
+            }
+            let correct = store.fill(&who, &query).unwrap();
+            assert!(correct.text.ends_with(" Piper."));
+            store.hear(&who, None, None, example, &v.into(), v).unwrap();
+            if store.fill(&who, &query).as_ref() != Some(&correct) {
+                changed[index] += 1;
+            }
+            let update = format!(
+                "She wrote: “My {role}’s name is Laurel.” Actually, my {role}'s name is Jade."
+            );
+            store.hear(&who, None, None, &update, &v.into(), v).unwrap();
+            assert!(store.fill(&who, &query).unwrap().text.ends_with(" Jade."));
+        }
+    }
+    eprintln!("changed after privacy, report, example, hypothesis, denial, question = {changed:?}");
+    assert_eq!(changed, [0; 6]);
+}
