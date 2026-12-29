@@ -2,6 +2,11 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## Learned paths can change the meaning of a report · 29 Dec
+
+On SER5 tools/check_report_paths.py ran frozen_chat in read-only mode. The shadow search follows attested statement transitions and checks for a listener mention, a speech verb, explicit negation when requested and a final predicate with a learned stop. No eligible path is treated as a verified reply. The grammar checks are insufficient to resolve who felt what or when. Of 24 signed inputs (12 predicates), 22 had a report and 20 had a path. The two query forms gave the same outputs in all 24 pairs. All 48 other-person and inference controls returned none.
+
+The strongest path for the happy report preserved its owner and polarity. Its four neighboring word pairs had counts 568, 142, 3025 and 46. This cannot establish novelty. The negated version changed the time to a conditional future. The glad report reversed who experienced it. Other paths added intensity, included fragments or treated an instruction as a report. These findings rule out trusting this search or merely giving its results more weight. Recheck the completed structure against the source roles, time and modifiers before candidate admission. The 44 memory tests and all-feature Clippy passed after moving the search before the test module.
 ## A state can be recalled without reaching the answer · 29 Dec
 
 See docs/lambek-vadugwi.md for the paired V8 scope experiment and tools/check_scope_bridge.py for the 400 paired inputs and 24 three-turn conversations. The changed listener reading had no effect on draft scores. The ordinary direction and session suites passed 16 tests including the sentence storage check on SER5.

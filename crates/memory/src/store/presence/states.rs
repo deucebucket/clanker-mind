@@ -129,3 +129,19 @@ impl MemoryStore {
         self.local.as_ref()?.reports.lookup(text)
     }
 }
+
+impl MemoryStore {
+    /// Offline reachability check. Never send these unverified strings.
+    pub fn report_paths(&self, report: &StateReport) -> Vec<(f64, String)> {
+        let pull = HashMap::new();
+        let moment = Moment {
+            text: "",
+            felt: report.felt,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &self.all.names,
+        };
+        self.all.voice.report_paths(&moment, report)
+    }
+}

@@ -113,6 +113,97 @@ impl Voice {
     }
 }
 
+impl Voice {
+    /// Inspect whether statement transitions can express a report. The
+    /// coverage flags are necessary conditions, not a parse or an answer.
+    pub(crate) fn report_paths(
+        &self,
+        moment: &Moment<'_>,
+        report: &crate::StateReport,
+    ) -> Vec<(f64, String)> {
+        let Some(&head) = self.ids.get(&report.predicate) else {
+            return Vec::new();
+        };
+        let mut best = BTreeMap::new();
+        let mut paths = vec![
+            (0f64, vec![START, START], false, false, false),
+            (0f64, vec![TURN, TURN], false, false, false),
+        ];
+        let mut done = Vec::new();
+        while !paths.is_empty() {
+            let mut grown = Vec::new();
+            for (weight, path, listener, speech, denied) in paths {
+                let a = path[path.len() - 2];
+                let b = path[path.len() - 1];
+                let Some(pair) = self.two.get(&(a, b)) else {
+                    continue;
+                };
+                let total = pair.total - pair.asked;
+                for (&t, count) in &pair.next {
+                    let seen = count.count - count.asked;
+                    if seen == 0 {
+                        continue;
+                    }
+                    let next = weight + (f64::from(seen) / f64::from(total)).ln();
+                    if t == 1 && b == head && listener && speech && denied == report.negated {
+                        let mut words = path[2..].to_vec();
+                        words.push(t);
+                        done.push((next, self.write(&words, None, moment)));
+                    }
+                    if t < FIRST_WORD || b == head {
+                        continue;
+                    }
+                    let word = &self.words[t as usize];
+                    let reporting = matches!(
+                        word.as_str(),
+                        "said"
+                            | "mentioned"
+                            | "reported"
+                            | "told"
+                            | "wrote"
+                            | "explained"
+                            | "described"
+                    );
+                    let neg = matches!(
+                        word.as_str(),
+                        "not" | "wasn't" | "weren't" | "didn't" | "isn't" | "aren't"
+                    );
+                    if neg && (denied || !report.negated || !speech) {
+                        continue;
+                    }
+                    if reporting && (speech || !listener) {
+                        continue;
+                    }
+                    if t != head
+                        && !reporting
+                        && !neg
+                        && !is_small(word)
+                        && !matches!(word.as_str(), "felt" | "feel" | "feeling")
+                    {
+                        continue;
+                    }
+                    let listener = listener || closed(word) == Some(Part::Listener);
+                    let speech = speech || reporting;
+                    let denied = denied || neg;
+                    let key = (b, t, listener, speech, denied);
+                    if best.get(&key).is_some_and(|&prior| prior >= next) {
+                        continue;
+                    }
+                    best.insert(key, next);
+                    let mut words = path.clone();
+                    words.push(t);
+                    grown.push((next, words, listener, speech, denied));
+                }
+            }
+            paths = grown;
+        }
+        done.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let mut seen = BTreeSet::new();
+        done.retain(|(_, text)| seen.insert(text.clone()));
+        done
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -161,5 +252,42 @@ mod tests {
             .iter()
             .any(|(_, s)| s == "What about the door?"));
         assert!(paths(&v, q, "door", true).is_empty());
+    }
+
+    #[test]
+    fn evidence_search_requires_question_free_edges_and_explicit_negation() {
+        for word in ["sleepy", "hopeful", "happy", "sad", "tired", "excited"] {
+            let mut v = Voice::default();
+            let mut report = crate::StateReport {
+                turn: 1,
+                predicate: word.into(),
+                negated: false,
+                felt: Vadugwi::NEUTRAL,
+            };
+            let names = Names::new();
+            let moment = Moment {
+                text: "",
+                felt: Vadugwi::NEUTRAL,
+                earlier: None,
+                pull: &HashMap::new(),
+                own_name: None,
+                names: &names,
+            };
+            v.read(&format!("You said you were {word}?"));
+            assert!(v.report_paths(&moment, &report).is_empty());
+            v.read("You said you were outside.");
+            v.read(&format!("They thought you were {word}."));
+            let rows = v.report_paths(&moment, &report);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].1, format!("You said you were {word}."));
+            report.negated = true;
+            assert!(v.report_paths(&moment, &report).is_empty());
+            v.read(&format!("They thought you were not {word}."));
+            let denied = v.report_paths(&moment, &report);
+            assert_eq!(denied.len(), 1);
+            assert_eq!(denied[0].1, format!("You said you were not {word}."));
+            report.negated = false;
+            assert_eq!(v.report_paths(&moment, &report)[0].1, rows[0].1);
+        }
     }
 }

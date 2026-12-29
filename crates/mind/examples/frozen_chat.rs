@@ -62,6 +62,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         if args.get(4).is_some_and(|s| s == "reports") {
+            if args.iter().skip(5).any(|s| s == "--reach") {
+                let paths = chat
+                    .state_report()
+                    .map(|r| m.memory().report_paths(r))
+                    .unwrap_or_default();
+                let support = paths
+                    .first()
+                    .map(|(_, t)| {
+                        m.memory().sequence_counts(
+                            &t.trim_end_matches('.')
+                                .replace(',', "")
+                                .split_whitespace()
+                                .map(String::from)
+                                .collect::<Vec<_>>(),
+                        )
+                    })
+                    .unwrap_or_default();
+                println!(
+                    "{}\t{support:?}\t{paths:?}",
+                    u8::from(chat.state_report().is_some())
+                );
+                continue;
+            }
             let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
             let report = chat
                 .state_report()
