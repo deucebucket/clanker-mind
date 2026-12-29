@@ -684,6 +684,23 @@ impl MemoryStore {
     /// tied to the cue, for being tied by the listener themselves, and for
     /// a feeling that is predicted to move them toward `cue.target`.
     pub fn recall(&self, who: &str, cue: &Cue<'_>, limit: usize, params: &Params) -> Vec<Recalled> {
+        self.recall_threshold(who, cue, limit, params, crate::web::TIP_WEIGHT)
+    }
+
+    /// Frozen trial only. Compare the same readings at several thresholds.
+    #[cfg(feature = "experimental-presence")]
+    pub fn trial_recall(&self, cue: &Cue<'_>, least: u32) -> Vec<Recalled> {
+        self.recall_threshold("", cue, 8, &Params::default(), least)
+    }
+
+    fn recall_threshold(
+        &self,
+        who: &str,
+        cue: &Cue<'_>,
+        limit: usize,
+        params: &Params,
+        least: u32,
+    ) -> Vec<Recalled> {
         let parts = self.parse(cue.text);
         let said: Vec<String> = tokenize(cue.text).collect();
         let present: std::collections::BTreeSet<_> = said.iter().collect();
@@ -736,7 +753,7 @@ impl MemoryStore {
             }
             for (web, own) in [(theirs, true), (Some(&self.all.web), false)] {
                 let Some(web) = web else { continue };
-                if !own && !web.id(via).is_some_and(|id| web.understood(id)) {
+                if !own && !web.id(via).is_some_and(|id| web.weight(id).count >= least) {
                     continue;
                 }
                 for link in links(web, via, None, pool) {
