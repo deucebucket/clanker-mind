@@ -9,7 +9,7 @@ cargo run --release --example source_audit -- reference.txt comparison.txt --boo
 cargo test --release --example source_audit
 ```
 
-On SER5 the comparison order was nine/heard, big75, people, both, big45 and hard45. The first five novels were Pride and Prejudice, Great Expectations, A Tale of Two Cities, Heart of Darkness and Frankenstein. The extra books were Anna Karenina, Crime and Punishment, Dracula, Jane Eyre, Les Misérables, Moby-Dick, The Brothers Karamazov, The Picture of Dorian Gray, War and Peace and Wuthering Heights. No sealed evaluation files or visitor data were used.
+On the test system the comparison order was nine/heard, big75, people, both, big45 and hard45. The first five novels were Pride and Prejudice, Great Expectations, A Tale of Two Cities, Heart of Darkness and Frankenstein. The extra books were Anna Karenina, Crime and Punishment, Dracula, Jane Eyre, Les Misérables, Moby-Dick, The Brothers Karamazov, The Picture of Dorian Gray, War and Peace and Wuthering Heights. No sealed evaluation files or visitor data were used.
 
 | Dialogue file | Groups | Passed | Repeats in file | Distinct in prior files | New groups | New turns |
 |---|---:|---:|---:|---:|---:|---:|
