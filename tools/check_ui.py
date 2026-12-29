@@ -142,6 +142,19 @@ def verify(page, url, folder):
     for width,height in SIZES:
         page.set_viewport_size(dict(width=width,height=height))
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
+    page.locator('a[href="/changes"]').first.click()
+    expect(page.locator("body")).to_contain_text(original)
+    expect(page.locator("body")).not_to_contain_text("__MIND_BUILD__")
+    assert page.locator("#lab").count() == 1
+    for width,height in SIZES:
+        page.set_viewport_size(dict(width=width,height=height))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
+    page.locator('a[href="/"]').first.click()
+    expect(page.locator("#mind-version")).to_have_text(original)
+    page.locator(".changelog").press("Enter")
+    expect(page).to_have_url(url + "/changes")
+    page.locator('a[href="/tests"]').first.click()
+    page.wait_for_selector("#comparison strong")
     page.route("**/test-results.json",lambda r:r.fulfill(status=503))
     page.reload()
     expect(page.locator("#comparison")).to_contain_text("could not be loaded")

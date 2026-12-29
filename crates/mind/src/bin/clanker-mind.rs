@@ -63,6 +63,7 @@ use clanker_mind::{
 };
 use clanker_vadugwi::Vadugwi;
 
+const CHANGES: &str = include_str!("../../ui/changes.html");
 const TESTS: &str = include_str!("../../ui/tests.html");
 const PAGE: &str = include_str!("../../ui/index.html");
 const ABOUT: &str = include_str!("../../ui/about.html");
@@ -606,6 +607,10 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             _ => respond(stream, "404 Not Found", "text/plain", "not found"),
         },
         ("GET", "/review") => show(stream, include_str!("../../ui/archive.html")),
+        ("GET", "/changes") => show(
+            stream,
+            &CHANGES.replace("__MIND_BUILD__", &shared.version.program),
+        ),
         ("GET", "/tests") => show(stream, TESTS),
         ("GET", "/about") => show(stream, ABOUT),
         ("GET", "/mechanism-v1.webp") => send(

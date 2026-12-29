@@ -36,10 +36,12 @@ th small { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.
 th i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; }
 dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 14px; margin: 0 0 14px; }
 dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
+.bar{flex-wrap:wrap;row-gap:2px}
+@media(max-width:400px){.bar{font-size:12px;column-gap:9px;padding-inline:10px}}
 </style>
 </head>
 <body>
-<div class="bar"><b>About Clanker</b><a href="/tests">Test results</a><a href="/">Chat</a></div>
+<div class="bar"><b>About Clanker</b><a href="/changes">Changes</a><a href="/tests">Test results</a><a href="/">Chat</a></div>
 <main>
   <h1>Clanker talks back without an AI model</h1>
   <p class="lead">When you say something, no language model or neural network runs, here or anywhere else. Clanker counts which words go together and does arithmetic on how they feel. Every step can be written out and checked.</p>
