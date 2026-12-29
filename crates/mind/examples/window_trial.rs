@@ -7,7 +7,15 @@ use std::{
 };
 fn main() {
     let store = MemoryStore::open(std::env::args().nth(1).unwrap()).unwrap();
+    if std::env::var_os("OPENING_AUDIT").is_some() {
+        eprintln!("opening audit {:?}", store.opening_audit());
+        return;
+    }
     let audit = std::env::var_os("CHECK_WALKS").is_some();
+    let budget = std::env::var("WORK_BUDGET")
+        .ok()
+        .map(|s| s.parse::<usize>().unwrap());
+    assert!(!audit || budget.is_none());
     let mut timing = [vec![], vec![]];
     for (idx, line) in io::stdin().lock().lines().enumerate() {
         let row = line.unwrap();
@@ -27,7 +35,13 @@ fn main() {
             };
             for arm in [rep % 2, 1 - rep % 2] {
                 let start = Instant::now();
-                let w = if arm == 0 {
+                let w = if let Some(limit) = budget {
+                    if arm == 0 {
+                        store.local_winner(&path, tick)
+                    } else {
+                        store.budget_winner(&path, tick, limit)
+                    }
+                } else if arm == 0 {
                     store.idle_winner(&path, tick)
                 } else {
                     store.local_winner(&path, tick)

@@ -31,7 +31,7 @@ def overlaps(targets, sources):
                 node = trie.get(word)
                 if not node:
                     continue
-                for j in range(i + 1, min(i + 7, len(words))):
+                for j in range(i + 1, len(words)):
                     node = node.get(words[j])
                     if not node:
                         break

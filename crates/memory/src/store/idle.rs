@@ -222,6 +222,29 @@ impl MemoryStore {
             .reflect_span(path, tick, &self.fresh.voice, None)
     }
 
+    /// Counts only. Total, eligible, blocked despite 20 openings, blocked
+    /// despite 20 openings plus inside uses, opening-only with zero uses.
+    pub fn opening_audit(&self) -> [usize; 5] {
+        self.all.voice.opening_audit(&self.fresh.voice)
+    }
+
+    /// Offline control using the same three seeds and learned stopping score.
+    pub fn budget_winner(&self, path: &[String], tick: u64, budget: usize) -> Vec<String> {
+        let voice = &self.all.voice;
+        let fresh = &self.fresh.voice;
+        let mut best = Vec::new();
+        let mut high = f64::NEG_INFINITY;
+        for salt in [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53] {
+            let mut words = voice.walk_budget(path, tick ^ salt, fresh, None, Some(budget));
+            let score = voice.finish_idle(&mut words, fresh);
+            if score.is_finite() && score > high {
+                best = words;
+                high = score;
+            }
+        }
+        best
+    }
+
     /// Inspect the three untrimmed walks for evaluation only.
     pub fn raw_idle_walks(&self, path: &[String], tick: u64, local: bool) -> [Vec<String>; 3] {
         let voice = &self.all.voice;

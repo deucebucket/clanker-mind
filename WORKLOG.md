@@ -1,5 +1,25 @@
 # Work log
 
+## 29 Dec · #101 and #111 · What happens past seven words?
+
+SER5, isolated #103 trial. Keep the same local rotation, three seeds and learned end scoring. Replace six extensions with a soft budget of 4,096 candidate/context evaluations per walk and stop before repeating a pair. The trial compares whole prefixes with at least two settled endings. It never publishes or trains on generated text. The control is the local rotation trial, not the live generator.
+
+Use WORK_BUDGET=4096 with the window_trial release example. Supply the same 2,000 output journal metadata rows (first four columns only), four ticks per route per bank. Save temporary results as full and small next to cues, run tools/report_budget.py with that directory, both.txt and the 15 comparison books. The overlap check now follows the entire target beyond seven words. Rotated controls replace the first cue within inference strata and keep wording fixed.
+
+| Measure / 8,000 | Full short | Full budget | Small short | Small budget |
+| --- | ---: | ---: | ---: | ---: |
+| Voiced | 7,999 | 8,000 | 8,000 | 8,000 |
+| Mean words voiced | 4.20 | 4.57 | 4.45 | 5.11 |
+| Distinct | 6,896 | 6,913 | 6,898 | 6,929 |
+| Any unseen triple | 2,135 | 2,197 | 2,323 | 2,389 |
+| Both endpoints | 2 | 2 | 3 | 7 |
+| Rotated source with endpoint | 5 | 5 | 6 | 6 |
+| Exact normalized contiguous matches | 2,774 | 2,723 | 2,709 | 2,617 |
+| Median / p99 microseconds | 430 / 675 | 1391 / 1988 | 378 / 613 | 1257 / 1925 |
+
+Full bank produced 658 longer than seven (maximum 15), 447 with an unseen triple, none containing both endpoints. Smaller bank produced 1,176 (maximum 16), 733 with unseen triples and five containing both endpoints. No long output matched the comparison texts in full. This does not establish originality. Inspection found unfinished clauses even at learned endings. No reliable separation from rotated cues. Keep offline. Next, test whether a candidate can carry the relation through a full clause before ranking it.
+
+The first unit run also revealed that a word seen only at the beginning of reading material can have 32 opening transitions but zero eligible uses. The regression test keeps that failure visible before supplying interior evidence. OPENING_AUDIT=1 identified 45 and 27 tokens below threshold despite at least 20 combined observations. See #111 for limitations. Release memory suite and strict Clippy passed after separating the two checks.
 ### 29 Dec · #101 · More variety, still little relationship coverage
 
 SER5 read-only snapshot. Run python3 tools/idle_windows.py PATH_TO_OUTPUT_JOURNAL 1798561658211. The first and last 1,000 complete triple records had 911 and 982 distinct wordings. Distinct routes also rose from 922 to 987. Across the 6,585 eligible records there were 2,818 wordings, 453 seven-word results and just one containing both endpoints. That one was “colors and see”, which still leaves the relationship unclear. Exact word overlap is only a diagnostic.

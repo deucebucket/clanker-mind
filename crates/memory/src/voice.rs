@@ -649,6 +649,29 @@ impl Voice {
             .collect()
     }
 
+    /// Aggregate diagnostics only. Opening and inside counts are disjoint.
+    pub(crate) fn opening_audit(&self, fresh: &Self) -> [usize; 5] {
+        let mut counts = [0; 5];
+        for t in FIRST_WORD..self.words.len() as Token {
+            let inside = self.cases[t as usize].seen.saturating_sub(
+                fresh
+                    .cases
+                    .get(fresh_token(fresh, self, t) as usize)
+                    .map_or(0, |c| c.seen),
+            );
+            let initial = self
+                .settled_transition(START, t, fresh)
+                .saturating_add(self.settled_transition(TURN, t, fresh));
+            let used = self.settled_uses(t, fresh);
+            counts[0] += 1;
+            counts[1] += usize::from(used >= 20);
+            counts[2] += usize::from(used < 20 && initial >= 20);
+            counts[3] += usize::from(used < 20 && initial.saturating_add(inside) >= 20);
+            counts[4] += usize::from(used == 0 && initial > 0);
+        }
+        counts
+    }
+
     fn settled_uses(&self, token: Token, fresh: &Self) -> u32 {
         let uses = self.used.get(token as usize).copied().unwrap_or(0);
         let inside = self.cases.get(token as usize).map_or(0, |case| case.seen);
@@ -740,6 +763,19 @@ impl Voice {
         fresh: &Self,
         slots: Option<usize>,
     ) -> Vec<String> {
+        self.walk_budget(path, tick, fresh, slots, None)
+    }
+
+    /// Offline only. Charge one unit per candidate and context pair evaluated.
+    /// Finish a whole sampling decision before testing the soft work budget.
+    pub(crate) fn walk_budget(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: Option<usize>,
+        budget: Option<usize>,
+    ) -> Vec<String> {
         let mut path_tokens: Vec<Token> = path
             .iter()
             .rev()
@@ -769,7 +805,8 @@ impl Voice {
             }
             let mut context: Vec<Token> = path_tokens[..=anchor_index].to_vec();
             let mut out = vec![anchor_word.clone()];
-            for _ in 0..6 {
+            let mut work = 0usize;
+            while budget.map_or(out.len() < 7, |limit| work < limit) {
                 let Some(&last) = context.last() else { break };
                 let Some(followers) = self.one.get(&last) else {
                     break;
@@ -861,6 +898,7 @@ impl Voice {
                         continue;
                     }
                     let pair_support = self.settled_after(pair, next, fresh);
+                    work += context.len();
                     let far_support: u32 = context
                         .windows(2)
                         .map(|pair| {
@@ -904,6 +942,13 @@ impl Voice {
                         }
                     })
                     .unwrap();
+                if budget.is_some()
+                    && out.windows(2).any(|w| {
+                        w[0] == self.words[last as usize] && w[1] == self.words[chosen as usize]
+                    })
+                {
+                    break;
+                }
                 out.push(self.words[chosen as usize].clone());
                 context.push(chosen);
             }
@@ -2672,6 +2717,55 @@ mod tests {
                 voice.reflect_span(&path, tick, &fresh, None),
                 ["bright", "stars", "shine"]
             );
+        }
+    }
+
+    #[test]
+    fn work_budget_preserves_short_ends_and_can_reach_long_ones() {
+        let fresh = Voice::default();
+        for line in [
+            "Bright stars shine.",
+            "Clouds move slowly across the sky before dawn arrives.",
+            "Sparrows carry small branches across open fields until every nest has enough shelter against winter storms.",
+        ] {
+            let mut voice = Voice::default();
+            for _ in 0..32 {
+                voice.read(line);
+            }
+            let words: Vec<_> = line.trim_end_matches('.').to_lowercase()
+                .split_whitespace().map(str::to_owned).collect();
+            // Reading evidence at the opening currently only affects the
+            // transition table. Characterize that separate gate explicitly.
+            let id = voice.ids[&words[0]];
+            assert_eq!(voice.settled_uses(id, &fresh), 0);
+            assert_eq!(voice.settled_transition(START, id, &fresh), 32);
+            assert!(voice.walk_budget(&words[..1], 0, &fresh, None, Some(4096)).is_empty());
+            for _ in 0..32 {
+                voice.read(&format!("Today {line}"));
+            }
+            for tick in 0..64 {
+                let walk = |bank, limit| voice.walk_budget(&words[..1], tick, bank, None, Some(limit));
+                assert!(walk(&fresh, 0).is_empty());
+                assert!(walk(&voice, 4096).is_empty());
+                let mut out = walk(&fresh, 4096);
+                assert!(voice.finish_idle(&mut out, &fresh).is_finite(), "{tick} {line} {out:?}");
+                assert_eq!(out, words);
+                let mut short = walk(&fresh, 1);
+                assert!(!voice.finish_idle(&mut short, &fresh).is_finite());
+            }
+        }
+    }
+
+    #[test]
+    fn work_budget_breaks_cycles_even_when_work_remains() {
+        let mut voice = Voice::default();
+        for _ in 0..32 {
+            voice.read("Round and round and round and round.");
+        }
+        for tick in 0..64 {
+            let out =
+                voice.walk_budget(&["round".into()], tick, &Voice::default(), None, Some(4096));
+            assert_eq!(out, ["round", "and", "round"]);
         }
     }
 
