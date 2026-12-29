@@ -4,6 +4,8 @@
 use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
+mod forms;
+pub use forms::PastForms;
 mod roles;
 pub use roles::{Disagreement, RoleReceipt};
 

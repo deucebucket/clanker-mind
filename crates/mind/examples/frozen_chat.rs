@@ -16,8 +16,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .map_err(|e| format!("{e:?}"))?;
     let bank = DreamBank::default();
+    let mut forms = clanker_memory::PastForms::default();
+    if let Some(path) = std::env::var_os("CLANKER_REVIEWED_FORMS") {
+        for (i, line) in std::fs::read_to_string(path)?.lines().enumerate() {
+            let (emphatic, simple) = line.split_once('\t').ok_or("invalid school contrast")?;
+            if !forms.contrast(i as u64, emphatic, simple) {
+                return Err(format!("invalid contrast {}", i + 1).into());
+            }
+        }
+    }
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
+        chat.use_forms(&forms);
         chat.freeze_weights();
         if args.get(3).is_some_and(|s| s == "roles") {
             chat.enable_roles();

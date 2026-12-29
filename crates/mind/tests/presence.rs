@@ -705,3 +705,70 @@ fn time_modifiers_bind_to_a_clause_from_either_side() {
         }
     }
 }
+
+#[test]
+fn reviewed_past_forms_transfer_to_new_actors_without_crossing_events() {
+    use clanker_memory::PastForms;
+    let mut mind = open(&path("past-school"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut school = PastForms::default();
+    for (root, past) in [
+        ("take", "took"),
+        ("win", "won"),
+        ("draw", "drew"),
+        ("find", "found"),
+        ("bring", "brought"),
+        ("steal", "stole"),
+        ("choose", "chose"),
+        ("write", "wrote"),
+        ("break", "broke"),
+        ("sell", "sold"),
+        ("buy", "bought"),
+        ("hide", "hid"),
+    ] {
+        let (one, two, query, control) = match root {
+            "write" => ("poem", "song", "letter", "novel"),
+            "draw" => ("portrait", "map", "flower", "castle"),
+            "break" => ("glass", "window", "plate", "vase"),
+            "win" => ("race", "prize", "game", "match"),
+            _ => ("parcel", "trophy", "bell", "painting"),
+        };
+        let a = format!("Iris did {root} the {one}.");
+        let b = format!("Iris {past} the {one}.");
+        assert!(!school.contrast(1, &a, &b.replace("Iris", "Jane")));
+        assert!(!school.contrast(1, &a, &b.replace(one, "cup")));
+        assert!(!school.contrast(1, &a, b.trim_end_matches('.')));
+        assert!(!school.contrast(1, &a, &b.replace('.', "?")));
+        assert!(school.contrast(1, &a, &b), "{a} {b}");
+        assert!(!school.contrast(1, &a, &b));
+        assert_eq!(school.resolve(root), None);
+        let c = format!("Tess did {root} the {two}.");
+        assert!(school.contrast(2, &c, &format!("Tess watched the {two}.")));
+        assert_eq!(school.resolve(root), None);
+        assert!(school.contrast(2, &c, &format!("Tess {past} the {two}.")));
+        assert_eq!(school.resolve(root), Some(past));
+        for taught in [false, true] {
+            for neg in ["didn't", "did not"] {
+                let mut chat = mind.presence("test");
+                chat.enable_roles();
+                if taught {
+                    chat.use_forms(&school);
+                }
+                chat.freeze_weights();
+                for x in [query, control] {
+                    mind.hear_present(&mut chat, &bank, &format!("Ada {past} the {x}."))
+                        .unwrap();
+                }
+                mind.hear_present(&mut chat, &bank, &format!("Ada {neg} {root} the {query}."))
+                    .unwrap();
+                for x in [query, control] {
+                    mind.hear_present(&mut chat, &bank, &format!("Who {past} the {x}?"))
+                        .unwrap();
+                    let r = chat.role_receipt().unwrap_or_else(|| panic!("{past} {x}"));
+                    assert_eq!(r.witnesses.is_empty(), taught && x == query);
+                }
+            }
+        }
+    }
+}

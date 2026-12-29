@@ -8,6 +8,7 @@ type Witnesses = BTreeMap<(String, Option<String>), u64>;
 #[derive(Default)]
 pub(super) struct Roles {
     pub enabled: bool,
+    pub(super) forms: PastForms,
     turn: u64,
     touched: BTreeMap<Key, u64>,
     recent: BTreeMap<Key, Witnesses>,
@@ -153,9 +154,20 @@ impl Roles {
         if marker.part != Part::Marker || object.part != Part::Thing {
             return;
         }
-        // Exact regular morphology only. Never erase a nearby prefix match.
+        // Use reviewed forms before the regular spelling fallback. No prefix matches.
         let stem = &verb.word;
-        for past in [format!("{stem}ed"), format!("{stem}d")] {
+        let past = self
+            .forms
+            .resolve(stem)
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                if stem.ends_with('e') {
+                    format!("{stem}d")
+                } else {
+                    format!("{stem}ed")
+                }
+            });
+        {
             let key = (past, object.word.clone());
             if let Some(w) = self
                 .recent

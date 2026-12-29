@@ -2,6 +2,18 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## Source-bound irregular denials · first controlled change
+
+Jerry's supplied *Deterministic Non-Neural Architectures for Multi-Turn Conversational Question Answering* motivates separating role support from surface preference. This trial addresses only part of T4 and T6. The mappings are taught explicitly. No claim that its full proposed architecture or reported benchmarks have been reproduced.
+
+On SER5, tools/check_support_transfer.py --school installs 16 reviewed synthetic contrasts for eight irregular verbs before opening fresh chats. The experimental memory holds single-word links with source IDs, allows replacement by the same source and requires two supports and a strict majority. The control and treatment then freeze learning through all scored histories. A separate offline scorer uses 16 positive preferences and the real draft terms. No production effect.
+
+Across the same 240 questions, unchanged at 72 correct selections of 112 answerable questions. Unsupported selections fell from 16 to 8. All eight irregular withdrawals cleared and all eight unrelated-object controls retained the right name. All eight subsequent-doubt cases still projected unsupported actors. The original ranking selected no projected actors. This is transfer to new actors and objects for taught verb pairs. No verb holdout, acquired tense model, unsupervised learning, or spontaneous sentence benefit demonstrated. No live tuning. Both feature configurations passed 12 presence tests and all-feature Clippy passed.
+
+## Ranking risk after 16 positive lessons · SER5
+
+tools/check_support_transfer.py evaluates one scalar preference on real frozen draft scores after hearing context with replies off, then composing for each last question. Sixteen positive synthetic preferences fitted a boost for a single projected name. This is a one-sided preference experiment with no negative instruction. The learner does not discover grammar or learn the reports. In 240 evaluation prompts, 112 requested a known actor. The original, inverted and single random-label controls selected no projected name. The taught preference selected 72 correct names and 16 unsupported names. Eight were irregular withdrawals and eight were later doubt. The boost effectively selected every proposed name. Many probes reuse development constructions. This cannot demonstrate robust transfer. Ranking remains offline. Next compare verb form lessons under conflicting evidence, and teach uncertainty from context before promoting a result.
+
 ## Which part of time did Lambek cover?
 
 Rechecked Jerry's copy of Joachim Lambek, [The Mathematics of Sentence Structure](https://doi.org/10.1080/00029890.1958.11989160), American Mathematical Monthly 65(3), 154–170 (1958). Section 3 on pp. 157–158 uses verb forms to discuss agreement. On p. 158 he identifies infinitives and two participle forms as requiring further types and leaves that analysis outside the paper. Section 5 on p. 160 gives a time modifier both s/s and s\s depending on placement. The same section considers multiple assignments before choosing a complete analysis. This is a syntactic constraint. It does not calculate time, aspect, evidential status or likelihood.

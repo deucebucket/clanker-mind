@@ -19,6 +19,10 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Start with a reviewed verb-form school snapshot.
+    pub fn use_forms(&mut self, forms: &clanker_memory::PastForms) {
+        self.local.as_mut().unwrap().use_forms(forms);
+    }
     /// Current direct conflicts with explicitly initialized self attributes.
     pub fn disagreements(&self) -> &[clanker_memory::Disagreement] {
         self.local.as_ref().unwrap().disagreements()

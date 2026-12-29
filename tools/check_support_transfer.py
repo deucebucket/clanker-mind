@@ -8,6 +8,8 @@ even if the other reply is also poor. No claim of spontaneous fluency.
 from collections import Counter,defaultdict
 import ast
 import math
+import os
+import tempfile
 import random
 import subprocess
 import sys
@@ -57,8 +59,23 @@ def fit(pairs):
 def main():
     groups=list(lessons())+list(cases())+list(difficult())
     turns="\n\n".join("\n".join(["~ "+s for s in prior]+[q]) for _,prior,q,_ in groups)
-    run=subprocess.run(sys.argv[1:]+["roles","trace"],input=turns+"\n",text=True,
-                       capture_output=True,check=True,timeout=1200)
+    with tempfile.NamedTemporaryFile(mode="w") as f:
+        env=os.environ.copy()
+        env.pop("CLANKER_REVIEWED_FORMS", None)
+        if "--school" in sys.argv:
+            sys.argv.remove("--school")
+            for base,past,x,y in [
+                ("bring","brought","basket","lamp"),("steal","stole","painting","ring"),
+                ("choose","chose","tile","rug"),("write","wrote","speech","poem"),
+                ("break","broke","glass","mirror"),("sell","sold","car","boat"),
+                ("buy","bought","ticket","jacket"),("hide","hid","box","parcel"),
+            ]:
+                for person,thing in [("Tara",x),("Aiden",y)]:
+                    print(f"{person} did {base} the {thing}.\t{person} {past} the {thing}.",file=f)
+            f.flush()
+            env["CLANKER_REVIEWED_FORMS"]=f.name
+        run=subprocess.run(sys.argv[1:]+["roles","trace"],input=turns+"\n",text=True,
+                           capture_output=True,check=True,timeout=1200,env=env)
     training=[]
     test=[]
     for (kind,_,_,answer),line in zip(groups,run.stdout.splitlines(),strict=True):
