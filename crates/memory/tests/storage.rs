@@ -185,3 +185,108 @@ fn damage_is_refused() {
     }
     MemoryStore::open(&path).unwrap();
 }
+
+#[test]
+fn local_idle_windows_ignore_unsettled_edges_and_follow_confirmed_changes() {
+    let file = fresh("local-idle-window");
+    let mut store = open(&file);
+    let read = Reading {
+        felt: Vadugwi::from_bytes([128; 7]),
+        words: vec![],
+    };
+    let word = |i: usize| {
+        format!(
+            "leaf{}{}",
+            (b'a' + (i / 26) as u8) as char,
+            (b'a' + (i % 26) as u8) as char
+        )
+    };
+    // Existing, low-ID alternatives exercise crowding at constant vocabulary.
+    for i in 0..96 {
+        for _ in 0..24 {
+            store.read(&format!("We found {} nearby.", word(i)), &read);
+        }
+    }
+    for i in 48..96 {
+        for _ in 0..24 {
+            store.read(&format!("Water carries {} downstream.", word(i)), &read);
+        }
+    }
+    store.settle().unwrap();
+    let paths = [
+        ["water", "carries"],
+        ["unknown", "carries"],
+        ["water", "unknown"],
+    ]
+    .map(|p| p.map(String::from));
+    let sample = |s: &MemoryStore| {
+        paths
+            .iter()
+            .flat_map(|p| (0..256).map(move |tick| s.local_winner(p, tick)))
+            .collect::<Vec<_>>()
+    };
+    let before = sample(&store);
+    assert!(
+        before
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            > 12
+    );
+    let size = store.idle_slots();
+    for i in 0..48 {
+        store
+            .hear(
+                "speaker",
+                None,
+                None,
+                &format!("Water carries {} downstream.", word(i)),
+                &read,
+                read.felt,
+            )
+            .unwrap();
+    }
+    assert_eq!(size, store.idle_slots());
+    assert_eq!(before, sample(&store));
+    for i in 96..160 {
+        store
+            .hear(
+                "speaker",
+                None,
+                None,
+                &format!("Water carries {} downstream.", word(i)),
+                &read,
+                read.felt,
+            )
+            .unwrap();
+    }
+    for _ in 0..96 {
+        store
+            .hear(
+                "speaker",
+                None,
+                None,
+                "Water carries unknown debris downstream.",
+                &read,
+                read.felt,
+            )
+            .unwrap();
+    }
+    assert!(store.idle_slots() > size + 60);
+    assert_eq!(before, sample(&store));
+    drop(store);
+    let mut store = open(&file);
+    assert_eq!(before, sample(&store));
+    store.settle().unwrap();
+    let promoted = sample(&store);
+    assert!(promoted[..256]
+        .iter()
+        .any(|w| w.iter().any(|t| t == "unknown")));
+    assert_ne!(before, promoted);
+    drop(store);
+    let mut store = open(&file);
+    assert_eq!(promoted, sample(&store));
+    store.read("Unrelated stars sparkle brightly.", &read);
+    store.settle().unwrap();
+    assert_eq!(promoted, sample(&store));
+}

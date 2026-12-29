@@ -212,7 +212,22 @@ impl MemoryStore {
     pub fn span_control(&self, path: &[String], tick: u64, slots: usize) -> Vec<String> {
         self.all
             .voice
-            .reflect_span(path, tick, &self.fresh.voice, slots)
+            .reflect_span(path, tick, &self.fresh.voice, Some(slots))
+    }
+
+    /// Offline trial. Rotate over the current word's settled followers.
+    pub fn local_winner(&self, path: &[String], tick: u64) -> Vec<String> {
+        self.all
+            .voice
+            .reflect_span(path, tick, &self.fresh.voice, None)
+    }
+
+    /// Inspect the three untrimmed walks for evaluation only.
+    pub fn raw_idle_walks(&self, path: &[String], tick: u64, local: bool) -> [Vec<String>; 3] {
+        let voice = &self.all.voice;
+        let slots = (!local).then(|| voice.idle_slots());
+        [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53]
+            .map(|salt| voice.idle_walk_span(path, tick ^ salt, &self.fresh.voice, slots))
     }
 
     /// Unranked development probes for the idle voice. Each pair contains

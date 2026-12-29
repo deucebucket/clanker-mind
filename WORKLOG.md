@@ -1,5 +1,25 @@
 # Work log
 
+## 29 Dec · #105 · Does the thought change for a reason?
+
+SER5, offline on #103. The same 490 public paths and estimated ticks reproduced all 490 winners with recent weights, only 50 without them. Changing only the token table range used for sampling from 45,517 to 45,514 kept 50 matches. The reverse control recovered 484. The first local implementation kept fresh counts out but failed after an unrelated lesson renumbered the vocabulary. The revised experiment rotates by rank among settled followers, excluding fresh edges before applying each search window. The production code path still uses the original range.
+
+Run the release window_trial example with four columns of public journal metadata on stdin, including the path in column four. Supply 2,000 valid paths separately to the same settled bank with and without recent counts and a smaller independent bank. Keep the outputs in temporary storage as recent, baseline and small. Run tools/report_windows.py with that folder, the comparison dialogue and fifteen comparison books. CHECK_WALKS=1 enables the second schedule and raw walk comparison. These are simulations conditional on a fixed route. Neither candidate selection nor the source comparisons establish intent or comprehension.
+
+| SER5 measure | Live rule | Trial |
+|---|---:|---:|
+| Winners changed by recent weights, 8,000 trials | 7,127 | 0 |
+| Distinct winners with recent weights | 6,537 | 6,635 |
+| Both endpoints present | 1 | 5 |
+| Unseen triple present | 2,156 | 2,258 |
+| Contiguous match of at least five words | 58 / 2,618 | 66 / 2,656 |
+| Earlier window, changed walks out of 24,000 | 23,992 | 0 |
+| Earlier window, changed winners out of 8,000 | 7,153 | 0 |
+| Earlier window, both endpoints present | 5 | 3 |
+| Earlier window, contiguous match of at least five words | 53 / 2,639 | 60 / 2,624 |
+| Earlier window, recent bank median / p99 microseconds | 682 / 1,256 | 897 / 1,631 |
+
+The smaller bank had more unseen triples with the trial on both windows (1,945 to 2,293 and 2,009 to 2,488). One trial winner on the earlier full bank lacked two recorded endings. The trial walks longer follower lists and has no latency guarantee. Keep it offline. Release tests passed 43 unit, 6 recall and 4 storage tests, including same-size crowding, added vocabulary, restart, confirmed relevant learning and unrelated confirmed growth. No stored phrases or live bank writes.
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
 ## Check it yourself

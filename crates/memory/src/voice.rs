@@ -697,7 +697,7 @@ impl Voice {
     pub(crate) fn reflect_grounded(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
         // The same path can support different continuations. Compare three
         // bounded walks by the evidence for each full prefix and its end.
-        self.reflect_span(path, tick, fresh, self.words.len())
+        self.reflect_span(path, tick, fresh, Some(self.words.len()))
     }
 
     pub(crate) fn reflect_span(
@@ -705,7 +705,7 @@ impl Voice {
         path: &[String],
         tick: u64,
         fresh: &Self,
-        slots: usize,
+        slots: Option<usize>,
     ) -> Vec<String> {
         let mut best = Vec::new();
         let mut best_score = f64::NEG_INFINITY;
@@ -721,7 +721,7 @@ impl Voice {
     }
 
     pub(crate) fn idle_walk(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
-        self.idle_walk_span(path, tick, fresh, self.words.len())
+        self.idle_walk_span(path, tick, fresh, Some(self.words.len()))
     }
 
     pub(crate) fn idle_slots(&self) -> usize {
@@ -733,7 +733,7 @@ impl Voice {
         path: &[String],
         tick: u64,
         fresh: &Self,
-        slots: usize,
+        slots: Option<usize>,
     ) -> Vec<String> {
         let mut path_tokens: Vec<Token> = path
             .iter()
@@ -741,6 +741,11 @@ impl Voice {
             .take(12)
             .filter_map(|word| self.ids.get(&word.to_lowercase()).copied())
             .collect();
+        // A previously unknown cue can become interned by a private turn.
+        // It must still be absent from the public scoring context.
+        if slots.is_none() {
+            path_tokens.retain(|&t| self.settled_uses(t, fresh) > 0);
+        }
         path_tokens.reverse();
         if path_tokens.is_empty() {
             return Vec::new();
@@ -764,8 +769,44 @@ impl Voice {
                 let Some(followers) = self.one.get(&last) else {
                     break;
                 };
-                let span = slots.saturating_sub(FIRST_WORD as usize).max(1) as u64;
-                let start = FIRST_WORD + ((state ^ u64::from(last)) % span) as Token;
+                // In the trial only, take the rotation range from this
+                // word's settled followers. Neither the vocabulary size
+                // nor a fresh edge should shift a settled sampling window.
+                let local = slots.is_none();
+                let eligible = |&t: &Token| !local || self.settled_transition(last, t, fresh) > 0;
+                let start = if let Some(width) = slots {
+                    let span = width.saturating_sub(FIRST_WORD as usize).max(1) as u64;
+                    FIRST_WORD + ((state ^ u64::from(last)) % span) as Token
+                } else {
+                    // Settling sorts the token table. Absolute IDs drift, but
+                    // the order among this word's old followers stays fixed.
+                    // Remove newly introduced edges before counting ranks.
+                    let mut excluded = Vec::new();
+                    if let Some(inside) = fresh.one.get(&fresh_token(fresh, self, last)) {
+                        for &id in inside.next.range(FIRST_WORD..).map(|(t, _)| t) {
+                            if let Some(&t) = self.ids.get(&fresh.words[id as usize]) {
+                                if followers.next.contains_key(&t) && !eligible(&t) {
+                                    excluded.push(t);
+                                }
+                            }
+                        }
+                    }
+                    let reserved = followers.next.range(..FIRST_WORD).count();
+                    let span = followers.next.len() - reserved - excluded.len();
+                    if span == 0 {
+                        break;
+                    }
+                    let rank = (state % span as u64) as usize;
+                    let mut iter = followers.next.range(FIRST_WORD..).map(|(&t, _)| t);
+                    if excluded.is_empty() {
+                        iter.nth(rank).unwrap()
+                    } else {
+                        excluded.sort_unstable();
+                        iter.filter(|t| excluded.binary_search(t).is_err())
+                            .nth(rank)
+                            .unwrap()
+                    }
+                };
                 let mut weights: BTreeMap<Token, u64> = BTreeMap::new();
                 let pair = if context.len() > 1 {
                     (context[context.len() - 2], last)
@@ -777,13 +818,23 @@ impl Voice {
                     .get(&pair)
                     .into_iter()
                     .flat_map(|f| f.next.keys().copied())
+                    .filter(|&t| !local || self.settled_after(pair, t, fresh) > 0)
                     .take(24);
                 let adjacent = followers
                     .next
                     .range(start..)
+                    .map(|(&t, _)| t)
+                    .filter(eligible)
                     .take(16)
-                    .chain(followers.next.range(FIRST_WORD..start).rev().take(16))
-                    .map(|(&t, _)| t);
+                    .chain(
+                        followers
+                            .next
+                            .range(FIRST_WORD..start)
+                            .rev()
+                            .map(|(&t, _)| t)
+                            .filter(eligible)
+                            .take(16),
+                    );
                 for next in ordered.chain(adjacent) {
                     if weights.contains_key(&next) {
                         continue;

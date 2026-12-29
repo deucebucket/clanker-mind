@@ -1,0 +1,62 @@
+//! Read public cue paths only, emit comparison data for a disposable pipe.
+//! No rating, training or production calls.
+use clanker_memory::MemoryStore;
+use std::{
+    io::{self, BufRead},
+    time::Instant,
+};
+fn main() {
+    let store = MemoryStore::open(std::env::args().nth(1).unwrap()).unwrap();
+    let audit = std::env::var_os("CHECK_WALKS").is_some();
+    let mut timing = [vec![], vec![]];
+    for (idx, line) in io::stdin().lock().lines().enumerate() {
+        let row = line.unwrap();
+        let Some(cues) = row.split('\t').nth(3) else {
+            continue;
+        };
+        let path: Vec<_> = cues.split_whitespace().map(str::to_owned).collect();
+        if path.len() != 3 {
+            continue;
+        }
+        for rep in 0..4 {
+            let index = (idx * 4 + rep) as u64;
+            let tick = if audit {
+                index.wrapping_mul(0x9e37_79b9_7f4a_7c15)
+            } else {
+                index
+            };
+            for arm in [rep % 2, 1 - rep % 2] {
+                let start = Instant::now();
+                let w = if arm == 0 {
+                    store.idle_winner(&path, tick)
+                } else {
+                    store.local_winner(&path, tick)
+                };
+                timing[arm].push(start.elapsed().as_micros());
+                let gap = store.triplet_counts(&w).contains(&0);
+                let ends = store.ending_count(&w) >= 2;
+                let both = w.contains(&path[0]) && w.contains(&path[2]);
+                if audit {
+                    let walks = store.raw_idle_walks(&path, tick, arm == 1);
+                    let raw = walks.map(|v| v.join(" ")).join("|");
+                    println!(
+                        "{index}\t{arm}\t{gap}\t{ends}\t{both}\t{}\t{raw}",
+                        w.join(" ")
+                    );
+                } else {
+                    println!("{index}\t{arm}\t{gap}\t{ends}\t{both}\t{}", w.join(" "));
+                }
+            }
+        }
+    }
+    for mut t in timing {
+        t.sort_unstable();
+        eprintln!(
+            "n {} median {} p99 {} max {} us",
+            t.len(),
+            t[t.len() / 2],
+            t[t.len() * 99 / 100],
+            t.last().unwrap()
+        );
+    }
+}
