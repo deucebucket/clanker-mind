@@ -195,7 +195,7 @@ mod tests {
         let reply = current.numbers.resolve("7 tek 63").unwrap();
         assert_eq!(reply.trace, "63 ÷ 7");
         assert_eq!(reply.value.as_deref(), Some("9"));
-        for magic in [b'2', b'3', b'4'] {
+        for magic in *b"234" {
             bytes[7] = magic;
             write(&bytes[..bytes.len() - 1]);
             assert!(load(&path).is_err());
