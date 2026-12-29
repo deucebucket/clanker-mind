@@ -2,6 +2,26 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #173 · Confirming a word before using it
+
+The operator confirmed one label on a just-completed teaching turn. The experimental presence kept a set of content words from that turn with a source and review revision. Answer markers never entered the mind. When the term appeared in a later question the voice added its existing subject information for each supported word to the usual pull. This is an assisted test of using evidence. It does not recognize endorsement automatically or establish the relation between the words.
+
+The 24 new concepts each had a detour followed by one of three questions. We ran fresh histories with and without review on both copies, 288 histories and 864 visitor turns. One annotation named shade where the teaching example said panel. We corrected it before running the minds. No prompts changed. Each condition received the same ordinary local updates. Each earlier turn and every unrelated control matched across review arms in the trace. Weight snapshots stayed unchanged.
+
+| After review | Smaller | Larger |
+| --- | ---: | ---: |
+| Definition winners changed out of 24 | 6 | 12 |
+| Application winners changed out of 24 | 16 | 11 |
+| Definition pools with a marked word absent from the question | 1 | 1 |
+| Application pools with a marked word absent from the question | 1 | 2 |
+| Winners with a marked word absent from the question | 0 | 0 |
+
+All four baseline pool counts were zero. One reviewed answer repeated a marker already in the question. No pool included a single draft containing both marked words. No winner copied a whole visitor turn exactly. This does not exclude partial copying.
+
+Two blind agent reviews covered 185 distinct definition, question and reply combinations including all relevant winners and every draft with a marker. We corrected an indexing error in the first rating file by checking IDs against the original rows. Both reviewers rejected 179 and disagreed on two. They accepted four alternative drafts, none winners. On inspection those four referred to a window or library without explaining how the proposed object or experience would apply. Treat those as weak topical responses. No credible evidence of improved explanations. Keep the experiment offline.
+
+Build the release frozen_chat example with experimental-presence. Run tools/check_reviewed_meanings.py BINARY BANK ENGINE per disposable copy and redirect to separate logs. Run tools/grade_reviewed_meanings.py SMALL_LOG LARGE_LOG tools/meaning_reviewer_a.txt tools/meaning_reviewer_b.txt to reproduce the counts. Omitting the rating files prints the blind panel. The ratings are tied to its digest and do not enter learning or ranking.
+
 ### 29 Dec · #173 · Where a new meaning disappears
 
 Offline on two copies. The same 48 synthetic three-turn conversations ran with local word links frozen and with local updates allowed. Each run started a fresh presence per history. Both modes retained the ordinary role and fact paths. The trace reproduced all 192 final replies from the uninstrumented runs and the on-disk weight snapshots were unchanged. The 24 actual definitions each have two marked content words. The other 24 histories mention meanings the speaker does not endorse.
