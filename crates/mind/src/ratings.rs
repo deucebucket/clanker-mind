@@ -23,6 +23,8 @@ pub struct Exchange {
     pub id: u64,
     /// Number of selectable positions in the reply.
     pub words: usize,
+    /// Stable private archive reference, if this server keeps a review log.
+    pub archive: Option<String>,
 }
 
 /// A verdict on one reply.
@@ -119,8 +121,16 @@ impl Ratings {
         self.recent.push_back(Exchange {
             id,
             words: said.split_whitespace().count(),
+            archive: None,
         });
         id
+    }
+
+    /// Attach an archive location before returning the reply to the browser.
+    pub fn archived(&mut self, id: u64, key: String) {
+        if let Some(r) = self.recent.iter_mut().rev().find(|r| r.id == id) {
+            r.archive = Some(key)
+        }
     }
 
     /// Write a rating down with the `version` that gave the reply, and give back what it was about. The last rating

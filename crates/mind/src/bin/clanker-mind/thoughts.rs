@@ -120,6 +120,8 @@ fn decode(line: &str) -> Option<String> {
     if let [at, "review", count, miss, shift, margin, version] = fields.as_slice() {
         let at = at.parse::<u64>().ok()?;
         let r = Review {
+            key: None,
+            alternative: 0,
             alternatives: count.parse().ok()?,
             miss: miss.parse().ok()?,
             shift: shift.parse().ok()?,

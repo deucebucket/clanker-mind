@@ -1,8 +1,9 @@
-//! Daily numerical diagnostics. The server omits names, keys, chat text and
-//! drafts. Keep the original filenames so older logs still expire on schedule.
-
+//! Private transcript archive, separate from learned memory and shared thoughts.
+mod archive;
+pub use archive::{ArchivePage, ArchiveRow};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
+use std::io::{Read, Seek, SeekFrom};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -29,10 +30,15 @@ impl Audit {
 
     /// Add one line, `fields` being the inside of a JSON object.
     pub fn write(&self, fields: &str) -> io::Result<()> {
+        self.record(fields).map(drop)
+    }
+
+    /// Append a review record and return its day and byte offset.
+    pub fn record(&self, fields: &str) -> io::Result<String> {
         self.write_at(now(), fields)
     }
 
-    fn write_at(&self, seconds: u64, fields: &str) -> io::Result<()> {
+    fn write_at(&self, seconds: u64, fields: &str) -> io::Result<String> {
         let day = seconds / 86_400;
         let path = self.0.join(name(day));
         match path.metadata() {
@@ -47,12 +53,23 @@ impl Audit {
             "{{\"at\":\"{}T{h:02}:{m:02}:{s:02}Z\",{fields}}}\n",
             date(day)
         );
-        OpenOptions::new()
+        let mut f = OpenOptions::new()
+            .read(true)
             .create(true)
             .append(true)
             .mode(0o600)
-            .open(path)?
-            .write_all(line.as_bytes())
+            .open(path)?;
+        if f.metadata()?.len() > 0 {
+            f.seek(SeekFrom::End(-1))?;
+            let mut last = [0];
+            f.read_exact(&mut last)?;
+            if last[0] != b'\n' {
+                f.write_all(b"\n")?;
+            }
+        }
+        let offset = f.metadata()?.len();
+        f.write_all(line.as_bytes())?;
+        Ok(format!("{day}-{offset}"))
     }
 
     /// Remove days too old to keep, and nothing that is not a day of chats.
@@ -63,8 +80,10 @@ impl Audit {
             let Some(file) = file.to_str() else { continue };
             let ours = file.len() == oldest.len()
                 && file.starts_with("chats-")
-                && file.ends_with(".jsonl");
-            if ours && *file < *oldest {
+                && (file.ends_with(".jsonl")
+                    || file.ends_with(".votes")
+                    || file.ends_with(".extra"));
+            if ours && file.is_ascii() && file[..file.len() - 6] < oldest[..oldest.len() - 6] {
                 fs::remove_file(entry.path())?;
             }
         }

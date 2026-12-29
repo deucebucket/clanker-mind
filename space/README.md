@@ -17,9 +17,9 @@ drafts one word at a time from what tends to answer what, reads its own
 drafts and says the one that fits best.
 
 There is no language model here. It is a deterministic engine plus a store
-of words, their weights, their classes and how they felt. It keeps no
-sentences: not yours, and not the ones it learned from. It knows only the
-word orders its weights hold, so what it says is sometimes rough.
+of words, their weights, their classes and how they felt. It builds replies from learned word order. Replies can sound rough.
+When private review is enabled, the server keeps messages and candidate
+replies for the owner for up to 90 days. They stay separate from learning.
 
 This is a shared public demo and everyone teaches the same mind. Your words
 can turn up in what it says to other people, so do not type anything private.

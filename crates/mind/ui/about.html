@@ -24,6 +24,7 @@ h2 { font-size: 25px; line-height: 1.3; font-weight: 600; margin: 48px 0 10px; }
 p { margin: 0 0 14px; } .lead { font-size: 18.5px; }
 ol, ul { margin: 0 0 14px; padding-left: 22px; } li { margin-bottom: 8px; }
 .note { color: var(--dim); font-size: 14.5px; }
+.privacy {margin:22px 0;padding:14px 16px;border:1px solid #876a45;border-left:4px solid var(--signal);background:#172a2b;border-radius:5px;font-size:15px;line-height:1.5}
 .num { font-variant-numeric: tabular-nums; }
 .scale { display: flex; gap: 2px; height: 34px; margin: 18px 0 10px; }
 .scale i { display: block; min-width: 3px; }
@@ -43,6 +44,7 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
   <h1>Clanker talks back without an AI model</h1>
   <p class="lead">When you say something, no language model or neural network runs, here or anywhere else. Clanker counts which words go together and does arithmetic on how they feel. Every step can be written out and checked.</p>
   <p>That also makes it small, cheap to run, and often wrong. This page says what it is, what it costs, and what it keeps.</p>
+  <p class="privacy"><b>Private review</b> · Chats, names, replies, and drafts are saved for up to 90 days for owner review, outside shared learning. Shared word links can appear publicly. Avoid private details.</p>
 
   <h2 id="runtime">How big it is</h2>
   <p id="bigness">Reading the sizes from the server.</p>
@@ -95,7 +97,7 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
     <li><b>The name you type</b>, with a random key your browser makes. That is how it knows you next time. Another browser is another person to it.</li>
     <li><b>Which words you used, and facts you state plainly</b>, such as a sister's name.</li>
   </ul>
-  <p id="logging" hidden>Numerical diagnostics such as draft counts, feeling scores and timing are kept for <span id="kept"></span> days. Owner ratings record a verdict and word positions. Neither record includes chat text.</p>
+  <p id="logging" hidden>The owner can inspect conversations, candidate scores and timing for up to <span id="kept"></span> days. Votes are kept for review. The reply generator cannot retrieve archived conversations.</p>
   <p>This page no longer saves chat history in your browser. Reloading clears the display. <b>New conversation</b> also resets the current topic and mood. Your name and browser key stay on this device. Earlier versions could save chats in browser storage and server logs. Clear site data to remove earlier browser history and your key.</p>
   <p>Everyone teaches one mind. It can use words it learns here with other people. <b>Type nothing private.</b></p>
 

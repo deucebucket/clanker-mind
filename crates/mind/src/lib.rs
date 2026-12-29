@@ -19,7 +19,7 @@ pub mod training;
 mod usage;
 mod version;
 
-pub use audit::{mask, Audit, KEPT};
+pub use audit::{mask, ArchivePage, ArchiveRow, Audit, KEPT};
 pub use clanker_memory::Marked;
 pub use disposition::Disposition;
 pub use mind::{Composed, Lesson, Mind, Reply, Side};

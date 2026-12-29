@@ -73,7 +73,7 @@ Then open the address it prints. `talk.txt` has one turn per line and a blank li
 | `--outlook full\|even\|empty` | Glass half full, level, or half empty |
 | `--port <number>` | Port to serve on, 7717 if not given |
 | `--public <names>` | Serve strangers under these host names |
-| `--log <folder>` | Record numerical diagnostics without chat text |
+| `--log <folder>` | Keep private turns and scored drafts for owner review for up to 90 days |
 | `--rate <folder>` | Let the owner rate replies |
 | `--owner-at <names>` | Private host names where `/owner` hands out the rating key. Without it, nobody gets the key |
 | `--visitor-address <header>` | The header in which your proxy puts visitors' addresses. Give it only if the proxy always sets it |
@@ -141,8 +141,10 @@ The site runs the voice of 2026-12-26. It has not met its goal yet. On the devel
 
 ## Privacy
 
-The public site is one shared mind. What you type can shape what it says to others. This version records numerical diagnostics and rating positions without saving transcript text. The public Thoughts tab preserves generated idle fragments in a separate output journal. The learner and reply scorer have no access to it. Earlier versions kept chat logs for 90 days. Do not type anything private.
+The public site is one shared mind. What you type can shape what it says to others. The site keeps names, messages, replies, drafts and decision evidence for owner review for up to 90 days. The public Thoughts tab preserves idle fragments and numerical reviews in a separate journal. Neither archive supplies sentences to the learner or reply scorer. Do not type anything private.
 
 ## License
 
 [MIT](LICENSE)
+
+The version under Clanker’s name identifies the running program and engine. Hover over it to see the starting weight identifier. The page checks for updates against its own build. An owner-enabled browser can open `/review`, filter by visitor and load older pages. Select **Why this reply?** for saved topic, recall and score evidence. Open a later decision review in Thoughts to follow the private link. Ratings and preferred drafts are annotations only. Older records may lack scores or wording.

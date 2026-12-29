@@ -63,6 +63,11 @@ def verify(page, url, folder):
 
     page.goto(url + "/#owner=" + (folder / "owner.key").read_text())
     page.wait_for_selector("#stats b",state="attached")
+    original=page.locator("#mind-version").get_attribute("data-loaded")
+    assert original==page.request.get(url+"/state").json()["version"]
+    expect(page.locator("#mind-version")).to_have_text(original)
+    expect(page.locator("#updated")).to_be_hidden()
+    expect(page.locator("#owner-review")).to_be_visible()
     check_brain_idle()
     page.locator("#who").fill("Example")
     page.locator("#text").fill("My name is Orion.")
@@ -91,10 +96,13 @@ def verify(page, url, folder):
     records = [json.loads(line) for f in folder.rglob("*.jsonl")
                for line in f.read_text().splitlines()]
     assert len(records) == 4, len(records)
-    assert all(not set(r).intersection(["name", "heard", "said", "drafts", "visitor", "handed_back"])
-               for r in records)
-    assert "Orion" not in json.dumps(records)
-    assert any(r.get("good") is False for r in records)
+    turns = [r for r in records if "heard" in r]
+    assert len(turns) == 2 and turns[0]["heard"] == "My name is Orion."
+    assert turns[1]["said"]["text"] == real_replies[-1]["said"]["text"]
+    assert turns[1]["drafts"] == real_replies[-1]["drafts"]
+    rating = next(r for r in records if r.get("good") is False)
+    assert "Orion" not in json.dumps(rating) and rating["id"] == turns[1]["id"]
+    assert (folder / "owner.key").read_text() not in json.dumps(records)
     assert not page.locator(".draft").count()
     page.locator("#shelfbtn").click()
     page.locator("#book").fill("A river runs through the forest.")
@@ -199,6 +207,17 @@ def verify(page, url, folder):
         page.wait_for_selector("#stats b",state="attached")
         mechanism = page.request.get(url + "/mechanism-v1.webp")
         assert mechanism.ok and "image/webp" in mechanism.headers.get("content-type", "")
+        expect(page.locator("#mind-version")).to_have_text("test")
+        expect(page.locator("#updated")).to_be_visible()
+        state["version"]=original
+        page.evaluate("refresh()")
+        expect(page.locator("#updated")).to_be_hidden()
+        page.reload()
+        expect(page.locator("#updated")).to_be_hidden()
+        expect(page.locator("#mind-version")).to_have_text(original)
+        state["version"]="test"
+        page.evaluate("refresh()")
+        expect(page.locator("#updated")).to_be_visible()
         check_brain_idle()
         assert not page.locator("#shelfbtn").is_visible()
         for width,height in SIZES:
@@ -206,6 +225,7 @@ def verify(page, url, folder):
             assert page.evaluate("""() => document.documentElement.scrollWidth <= innerWidth
               && document.querySelector('#send').getBoundingClientRect().bottom <= innerHeight + 1"""), (width,height)
             assert page.locator("#text").bounding_box()["width"] >= 90, width
+            assert page.locator("#mind-version").is_visible()
             assert page.locator("#log").bounding_box()["height"] > 40, (width,height)
         page.set_viewport_size(dict(width=1280, height=800))
         for width, height in SIZES:
