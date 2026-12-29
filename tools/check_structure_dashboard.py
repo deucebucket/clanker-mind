@@ -34,6 +34,8 @@ def check(url):
                     page.locator('#reports').evaluate('el=>el.scrollIntoView()')
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'reports{width}.png')
+                    focus = page.locator("#idle-focus + p + .checks").inner_text()
+                    assert "1,730 of 1,744" in focus and "1 of 1,744" in focus
                     page.get_by_text('Can a thought reinforce itself?').click()
                     assert '8,599 of 9,508' in page.locator('#idle-restart + p + .checks').inner_text()
                     page.get_by_text('Can Clanker pick up the same train of thought?').click()

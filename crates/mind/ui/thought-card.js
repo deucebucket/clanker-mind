@@ -1,3 +1,17 @@
+// Compare the actual words only. A shared word cannot prove a relationship.
+function thoughtFocus(row) {
+  if(!row.evidence || row.path?.length!==3 || !row.fragment?.length || row.review) return "";
+  const [start,via,end]=row.path;
+  const kept=row.path.filter(w=>row.fragment.includes(w));
+  const skipped=row.path.filter(w=>!row.fragment.includes(w));
+  const names=words=>words.map(w=>"“"+w+"”").join(" and ");
+  if(!kept.length) return "No path word appears in the line.";
+  if(!skipped.length) return "All three path words appear. Their presence alone cannot confirm a connection.";
+  if(kept.length===1 && kept[0]===end)
+    return "Only “"+end+"” carried into the line. The wording leaves out “"+start+"” and “"+via+"”.";
+  return "The line uses "+names(kept)+" and leaves out "+names(skipped)+".";
+}
+
 // Export public display data only. No DOM capture, chat access or network calls.
 function thoughtCard(row) {
   const canvas=document.createElement("canvas"), c=canvas.getContext("2d");
@@ -45,6 +59,8 @@ function thoughtCard(row) {
   }
   if(row.inferred===0 && evidence) intro.push("No new link qualified, so Clanker followed an existing path.");
   if(row.path.includes(row.fragment[0])) intro.push("From “"+row.fragment[0]+"” it built the line one word at a time.");
+  const focus=thoughtFocus(row);
+  if(focus) intro.push(focus);
   const notes=lines(intro.join(" "),body);
   const groups=counts.map((count,i)=>({
     text:lines(row.fragment.slice(i,i+span).join(" "),detail,790),count

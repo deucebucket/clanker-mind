@@ -43,12 +43,22 @@ def main():
               CanvasRenderingContext2D.prototype.fillText=function(s,...args){log.push(s);draw.call(this,s,...args)};
               try {
                 thoughtCard(row);
+                const [a,b,c]=row.path;
+                const probes=[[a],[b],[c],[a,b],[b,c],[a,c],[a,b,c],["elsewhere"]];
+                for(const fragment of probes){
+                  const r={...row,fragment};
+                  const note=thoughtFocus(r);
+                  if(!note || !explainThought(r,1).textContent.includes(note)) throw Error(note);
+                  if(fragment.length===3 && !note.includes("All three")) throw Error(note);
+                  if(!fragment.some(w=>row.path.includes(w)) && !note.includes("No path")) throw Error(note);
+                }
+                if(thoughtFocus({...row,evidence:null}) || thoughtFocus({...row,review:{}})) throw Error("fabricated overlap");
                 thoughtCard({...row, inferred:0, evidence:{...row.evidence,triples:[3,1]}});
                 thoughtCard({...row,evidence:null});
                 return log.join(" ");
               } finally {CanvasRenderingContext2D.prototype.fillText=draw}
             }""", now)
-            for phrase in ["slowly the sun rose","The previous path ended","shared a topic","5×",
+            for phrase in ["Only “slowly” carried into the line.", "slowly the sun rose","The previous path ended","shared a topic","5×",
                            "no count", "No new link qualified", "least common piece", "no word counts"]:
                 assert phrase in printed, (phrase, printed)
             assert "Private draft" not in printed
@@ -59,6 +69,7 @@ def main():
             assert download(page, save, now["at"], True) == live
             expect(page.locator(".thought")).to_have_attribute("aria-expanded", "false")
             page.locator(".thought").press("Enter")
+            expect(page.locator(".why")).to_contain_text("Only “slowly” carried into the line.")
             expect(page.locator(".why")).to_be_visible()
             assert download(page, save, now["at"]) == live
             expect(page.locator(".why")).to_be_visible()
