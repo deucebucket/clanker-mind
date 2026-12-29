@@ -832,7 +832,12 @@ impl MemoryStore {
                 let value = self.local.as_ref().and_then(|l| l.fact(&thing)).or(value);
                 value
             }
-            Owner::Listener => self.all.own.get(&thing),
+            Owner::Listener => {
+                let record = self.all.own.get(&thing);
+                #[cfg(feature = "experimental-presence")]
+                let record = record.filter(|f| f.lived || !self.needs_self_source());
+                record
+            }
         }?;
         let (verb, value, shown) = (&fact.verb, announced(&fact.value), shown_thing(&thing));
         let text = match (owner, whole) {

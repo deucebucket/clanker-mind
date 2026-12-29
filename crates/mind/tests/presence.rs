@@ -107,7 +107,7 @@ fn answer_contains(reply: &Reply, value: &str) -> bool {
         && reply
             .said
             .as_ref()
-            .is_some_and(|draft| draft.text.to_lowercase().contains(value))
+            .is_some_and(|draft| draft.text.to_lowercase().contains(&value.to_lowercase()))
 }
 
 fn recalled<'a>(reply: &'a Reply, word: &str) -> Option<&'a Recalled> {
@@ -903,6 +903,52 @@ fn uncertainty_reaches_inquiry_without_becoming_a_denial() {
             assert_eq!(mind.question_overlap(&i, "Who opened the box?"), 1);
             assert_eq!(mind.question_overlap(&i, "Who painted the box?"), 0);
             assert_eq!(mind.question_overlap(&i, "Dara opened the door."), 0);
+        }
+    }
+}
+
+#[test]
+fn frozen_self_answers_distinguish_told_initialized_corrected_and_other_owners() {
+    let (_, mut mind) = seeded("ownership");
+    let bank = DreamBank::default();
+    for (key, told, initialized, corrected) in [
+        ("metal", "iron", "lead", "gold"),
+        ("city", "Berlin", "Paris", "Rome"),
+        ("color", "pink", "green", "blue"),
+        ("name", "Alex", "Rae", "Jo"),
+    ] {
+        let question = format!("What is your {key}?");
+        mind.hear("source", &format!("Your {key} is {told}."))
+            .unwrap();
+        let mut original = mind.presence("observer");
+        original.freeze_weights();
+        let original_reply = mind.hear_present(&mut original, &bank, &question).unwrap();
+        assert!(answer_contains(&original_reply, told), "{key}");
+        let mut trial = mind.presence("observer");
+        trial.freeze_weights();
+        trial.guard_possessions();
+        assert!(trial.ownership_guard(&question).active());
+        let unknown = mind.hear_present(&mut trial, &bank, &question).unwrap();
+        assert!(unknown.filled.is_none(), "{key}");
+        for verified in [initialized, corrected] {
+            mind.know_self(key, verified).unwrap();
+            mind.hear_present(&mut trial, &bank, &format!("Your {key} is {told}."))
+                .unwrap();
+            mind.hear_present(&mut trial, &bank, &format!("My {key} is {told}."))
+                .unwrap();
+            let mine = mind
+                .hear_present(&mut trial, &bank, &format!("What is my {key}?"))
+                .unwrap();
+            assert!(answer_contains(&mine, told), "{key}");
+            let answer = mind.hear_present(&mut trial, &bank, &question).unwrap();
+            assert!(answer_contains(&answer, verified), "{key}");
+            let mut stranger = mind.presence("separate");
+            stranger.freeze_weights();
+            stranger.guard_possessions();
+            let other = mind
+                .hear_present(&mut stranger, &bank, &format!("What is my {key}?"))
+                .unwrap();
+            assert!(other.filled.is_none(), "{key}");
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Frozen diagnostic for unsupported possessions. A topic association,
 //! quantity in the visitor's turn or a previous draft cannot supply a fact.
-use super::{states::scope, Local, MemoryStore};
+use super::{ask, states::scope, Ask, Local, MemoryStore, Owner};
 
 fn terms(text: &str) -> Vec<&str> {
     text.split(|c: char| !c.is_alphanumeric() && c != '\'')
@@ -174,6 +174,12 @@ impl Local {
         if !self.frozen || !self.ownership {
             return OwnershipGuard::default();
         }
+        if matches!(
+            ask(text),
+            Some(Ask::Value(Owner::Listener, _) | Ask::Who(Owner::Listener))
+        ) {
+            return OwnershipGuard(true);
+        }
         let Some((visible, _)) = scope::scan(text) else {
             return OwnershipGuard::default();
         };
@@ -199,6 +205,10 @@ impl Local {
 }
 
 impl MemoryStore {
+    pub(in crate::store) fn needs_self_source(&self) -> bool {
+        self.local.as_ref().is_some_and(|l| l.frozen && l.ownership)
+    }
+
     /// Selection constraint for ordinary voice drafts on a frozen test copy.
     pub fn ownership_guard(&self, text: &str) -> OwnershipGuard {
         self.local
