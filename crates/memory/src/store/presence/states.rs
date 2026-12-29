@@ -133,6 +133,11 @@ impl MemoryStore {
 impl MemoryStore {
     /// Offline reachability check. Never send these unverified strings.
     pub fn report_paths(&self, report: &StateReport) -> Vec<(f64, String)> {
+        self.report_trial(report, false)
+    }
+
+    /// Compare strict transitions to checked terminal backoff in a frozen trial.
+    pub fn report_trial(&self, report: &StateReport, backoff: bool) -> Vec<(f64, String)> {
         let pull = HashMap::new();
         let moment = Moment {
             text: "",
@@ -142,6 +147,108 @@ impl MemoryStore {
             own_name: None,
             names: &self.all.names,
         };
-        self.all.voice.report_paths(&moment, report)
+        if backoff {
+            self.all.voice.walk_reports(&moment, report, true)
+        } else {
+            self.all.voice.report_paths(&moment, report)
+        }
+    }
+}
+
+impl StateReport {
+    /// Audit a completed draft, independently of the walk's coverage flags.
+    /// Only a backshifted, unmodified assertion by the same participant can
+    /// restate this observation. A current state or a forecast needs new evidence.
+    pub fn supports_draft(&self, text: &str) -> bool {
+        let Some(body) = text.trim().strip_suffix('.') else {
+            return false;
+        };
+        let lower = body.to_lowercase().replace('’', "'");
+        let terms: Vec<_> = lower.split_whitespace().collect();
+        let Some((predicate, before)) = terms.split_last() else {
+            return false;
+        };
+        if *predicate != self.predicate {
+            return false;
+        }
+        let (negative, before) = match before.split_last() {
+            Some((&"not", rest)) => (true, rest),
+            _ => (false, before),
+        };
+        let Some((carrier, rest)) = before.split_last() else {
+            return false;
+        };
+        let denied = match *carrier {
+            "were" => negative,
+            "felt" if !negative => false,
+            "weren't" if !negative => true,
+            _ => return false,
+        };
+        if denied != self.negated {
+            return false;
+        }
+        let Some((experiencer, rest)) = rest.split_last() else {
+            return false;
+        };
+        let matrix = rest.strip_suffix(&["that"]).unwrap_or(rest);
+        let [reporter, verb, objects @ ..] = matrix else {
+            return false;
+        };
+        *reporter == "you"
+            && reporter == experiencer
+            && match *verb {
+                "said" | "reported" | "mentioned" => objects.is_empty(),
+                "told" => objects == ["me"],
+                _ => false,
+            }
+    }
+}
+
+#[cfg(test)]
+mod audit {
+    use super::*;
+
+    #[test]
+    fn role_scope_polarity_and_time_are_independent_requirements() {
+        for predicate in ["relaxed", "happy", "calm", "angry", "sad", "nervous"] {
+            for negated in [true, false] {
+                let report = StateReport {
+                    turn: 7,
+                    predicate: predicate.into(),
+                    negated,
+                    felt: Vadugwi::NEUTRAL,
+                };
+                for verb in ["said", "mentioned", "reported", "told me"] {
+                    for link in ["", " that"] {
+                        for (state, sign) in [
+                            ("were", false),
+                            ("felt", false),
+                            ("were not", true),
+                            ("weren’t", true),
+                        ] {
+                            let valid = format!("You {verb}{link} you {state} {predicate}.");
+                            assert_eq!(report.supports_draft(&valid), sign == negated);
+                            for bad in [
+                                valid.replacen("You", "They", 1),
+                                valid.replace(" you ", " I "),
+                                valid.replace(" you ", " she "),
+                                valid.replace(" you ", " you might think you "),
+                                valid.replace(state, "would be"),
+                                valid.replace(state, "are"),
+                                valid.replace(state, "weren't not"),
+                                valid.replace(state, "would not be"),
+                                valid.replace(verb, "never said"),
+                                valid.replace(predicate, "proud"),
+                                valid.replace(predicate, &format!("very {predicate}")),
+                                valid.replace('.', "?"),
+                                format!("I think {valid}"),
+                            ] {
+                                assert!(!report.supports_draft(&bad), "{bad}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -121,6 +121,15 @@ impl Voice {
         moment: &Moment<'_>,
         report: &crate::StateReport,
     ) -> Vec<(f64, String)> {
+        self.walk_reports(moment, report, false)
+    }
+
+    pub(crate) fn walk_reports(
+        &self,
+        moment: &Moment<'_>,
+        report: &crate::StateReport,
+        backoff: bool,
+    ) -> Vec<(f64, String)> {
         let Some(&head) = self.ids.get(&report.predicate) else {
             return Vec::new();
         };
@@ -135,6 +144,37 @@ impl Voice {
             for (weight, path, listener, speech, denied) in paths {
                 let a = path[path.len() - 2];
                 let b = path[path.len() - 1];
+                // Counterfactual: allow sparse terminal transitions to borrow
+                // statement evidence from the previous word. Never supply a
+                // missing adjacent edge or relax the preceding clause.
+                if backoff && listener && speech && denied == report.negated && b != head {
+                    let step = |x, y, z| {
+                        let one = self.one.get(&y)?;
+                        let edge = one.next.get(&z)?;
+                        let count = edge.count - edge.asked;
+                        if count == 0 {
+                            return None;
+                        }
+                        let prior = f64::from(count) / f64::from(one.total - one.asked);
+                        let pair = self.two.get(&(x, y));
+                        let n = pair
+                            .and_then(|f| f.next.get(&z))
+                            .map_or(0, |e| e.count - e.asked);
+                        let total = pair.map_or(0, |f| f.total - f.asked);
+                        Some(
+                            ((f64::from(n) + JOIN_DOUBT * prior) / (f64::from(total) + JOIN_DOUBT))
+                                .ln(),
+                        )
+                    };
+                    if let (Some(join), Some(end)) = (step(a, b, head), step(b, head, 1)) {
+                        let mut words = path[2..].to_vec();
+                        words.extend([head, 1]);
+                        let text = self.write(&words, None, moment);
+                        if report.supports_draft(&text) {
+                            done.push((weight + join + end, text));
+                        }
+                    }
+                }
                 let Some(pair) = self.two.get(&(a, b)) else {
                     continue;
                 };
@@ -145,12 +185,18 @@ impl Voice {
                         continue;
                     }
                     let next = weight + (f64::from(seen) / f64::from(total)).ln();
-                    if t == 1 && b == head && listener && speech && denied == report.negated {
+                    if !backoff
+                        && t == 1
+                        && b == head
+                        && listener
+                        && speech
+                        && denied == report.negated
+                    {
                         let mut words = path[2..].to_vec();
                         words.push(t);
                         done.push((next, self.write(&words, None, moment)));
                     }
-                    if t < FIRST_WORD || b == head {
+                    if t < FIRST_WORD || b == head || (backoff && t == head) {
                         continue;
                     }
                     let word = &self.words[t as usize];
@@ -252,6 +298,43 @@ mod tests {
             .iter()
             .any(|(_, s)| s == "What about the door?"));
         assert!(paths(&v, q, "door", true).is_empty());
+    }
+
+    #[test]
+    fn terminal_backoff_requires_both_statement_edges_and_keeps_scope() {
+        for predicate in ["happy", "calm", "joyful", "sad", "confident", "relaxed"] {
+            for negated in [true, false] {
+                let report = crate::StateReport {
+                    turn: 2,
+                    predicate: predicate.into(),
+                    negated,
+                    felt: Vadugwi::NEUTRAL,
+                };
+                let names = Names::new();
+                let moment = Moment {
+                    text: "",
+                    felt: Vadugwi::NEUTRAL,
+                    earlier: None,
+                    pull: &HashMap::new(),
+                    own_name: None,
+                    names: &names,
+                };
+                let mut v = Voice::default();
+                let carrier = if negated { "were not" } else { "were" };
+                v.read(&format!("You said you {carrier} outside."));
+                v.read(&format!("You said they {carrier} outside."));
+                let edge = if negated { "are not" } else { "were" };
+                v.read(&format!("They {carrier} {predicate}?"));
+                assert!(v.walk_reports(&moment, &report, true).is_empty());
+                v.read(&format!("They {edge} {predicate} today."));
+                assert!(v.walk_reports(&moment, &report, true).is_empty());
+                v.read(&format!("Everyone seemed {predicate}."));
+                assert!(v.report_paths(&moment, &report).is_empty());
+                let checked = v.walk_reports(&moment, &report, true);
+                assert_eq!(checked.len(), 1);
+                assert_eq!(checked[0].1, format!("You said you {carrier} {predicate}."));
+            }
+        }
     }
 
     #[test]

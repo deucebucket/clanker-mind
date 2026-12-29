@@ -65,8 +65,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if args.iter().skip(5).any(|s| s == "--reach") {
                 let paths = chat
                     .state_report()
-                    .map(|r| m.memory().report_paths(r))
+                    .map(|r| {
+                        m.memory()
+                            .report_trial(r, args.iter().skip(5).any(|a| a == "--backoff"))
+                    })
                     .unwrap_or_default();
+                if args.iter().skip(5).any(|s| s == "--audit") {
+                    let decisions: Vec<_> = paths
+                        .iter()
+                        .map(|(_, text)| {
+                            u8::from(chat.state_report().is_some_and(|r| r.supports_draft(text)))
+                        })
+                        .collect();
+                    print!("{decisions:?}\t");
+                }
                 let support = paths
                     .first()
                     .map(|(_, t)| {

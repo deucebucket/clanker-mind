@@ -416,3 +416,16 @@ The starter graph adds 14 signed terms in server order. Build accepts a validate
 SER5 release workspace clippy denied warnings. 84 library, binary and example tests passed. The first server test caught a forbidden event assignment spelling in the page. It now uses an event listener. Chromium checks covered the original 72 layouts, 76 dashboard comparisons, ten chat widths in both motion settings, 3 web layers at desktop and phone widths, private review, votes and restart, and four interleaved participants with independently checked forecast errors. Flow checks compare the starter with exact Rust totals, change the local winner, construct a graph from scratch and cover 12 viewports × 3 views × 2 motion settings. Local Playwright initially hit a CSP restriction in a string-based wait. Locator assertions replaced those waits without relaxing page policy. Inspected 320, 390 and 1280 px captures. Physical phones and other browser engines untested. Rollback to 58a89c0 needs no data migration.
 
 The dashboard includes #62's separate failed search trial. This release changes neither production learning nor ranking.
+
+### 29 Dec · #83 #87 · Can learned wording preserve an explicit report?
+
+SER5, frozen books84/base.words, experimental-presence frozen_chat, no persistence or replies. Run tools/check_report_paths.py with the binary, weights and engine directory, then with --backoff. Repeat both with --extra. The first set has 12 predicates and the second adds 36 selected before that run. Test each positive and denied, two recall forms and two unrelated questions per report. These are constructed development cases, not independent ratings or sealed evaluation.
+
+For each complete candidate check reporter, experiencer, predicate, polarity and backshift. Reject additions including intensity and predictions. Both searches use learned statement counts with question counts removed. The second interpolates the last word and period using the existing JOIN_DOUBT prior, requiring adjacent statement evidence for both. A narrow grammar checks completed drafts. It cannot validate free conversation, recognize all faithful paraphrases or establish novelty.
+
+| Set | Report found | Strict drafts passing / considered | Strict cases with a pass | Interpolated cases with a pass | Denials with a pass, before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial 24 | 22 | 1 / 230 | 1 | 9 | 0 → 5 |
+| Additional 72 | 40 | 3 / 477 | 3 | 19 | 1 → 9 |
+
+Both arms agreed across question variants for all 96 and abstained on all 192 controls. Interpolation exposed 31 checked drafts across 28 reports. Wording is repetitive. 34 reports never bound and 34 bound without a passing draft. A denial of happiness previously became a forecast, while the new path preserved it. Next separate missing evidence from search pruning and measure winner selection on longer histories with corrections. No ranking, production or learning changes. SER5 passed 49 memory unit and 9 integration tests with all features plus strict workspace Clippy.
