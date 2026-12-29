@@ -2,6 +2,10 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 and #145 · When a review hurt a choice
+
+Draft #82 tested three old comparisons across 96 choice requests on each of two isolated copies. Two reviewers counted explicit selections with scores and winner labels hidden. The smaller copy broke even with two gains and two losses. The larger lost one choice. All 64 control winners on each copy stayed unchanged. See the dashboard for the grading limits and the failure on fresh phrasing. This release publishes evidence only.
+
 ### 29 Dec · #62 and #164 · Asking for a known value
 
 Offline draft #165 used an empty mind to test first use and correction, then checked question scope on two panels. Original direct lookup found 4 of 66 and answered 4 of 66 controls. After review the candidate got 49 with no unwanted direct answers in those controls. On first exposure to the second panel it got only 15 of 30. Both panels are now regression cases. The public update reports measurements only. Production recall and draft selection are unchanged.

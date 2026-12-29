@@ -298,6 +298,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="choice-votes">Did Clanker actually choose? <small class="below">29 Dec · offline</small></h3>
+    <p>“I’ll have the soup” makes a choice. “Soup?” can leave it open. We replayed three earlier votes on two frozen copies, giving each the same 96 requests. Two reviewers checked the drafts that named an option without seeing their scores or which draft won.</p>
+    <div class="checks">
+      <div><b>36 of 96</b>Requests with a clear choice in the smaller copy’s drafts</div>
+      <div><b>28 of 96</b>Requests with a clear choice in the larger copy’s drafts</div>
+      <div><b>9 → 9</b>Clear choices that won on the smaller copy. Two gains and two losses</div>
+      <div><b>6 → 5</b>Clear choices that won on the larger copy. One loss and no gains</div>
+    </div>
+    <details><summary>Why did a question beat an answer?</summary>
+      <p>None of the three votes compared a question with an answer. The experiment learned to lower scores for first-person wording and multiple sentences. That cost a two-sentence answer ending in “I’ll have the soup” 0.401 points. “Soup?” lost nothing and won. The experiment stays offline.</p>
+      <p>Of 4,173 drafts, 523 named an option. After removing duplicates, two AI reviewers agreed on 125 choices and 230 other replies. We left 93 disputed or uncertain cases out of the clear choices. One reviewer had seen some winning replies earlier. This measure misses answers that use pronouns and cannot verify claims about personal experience.</p>
+      <p>We tried the opposite extreme. A vote could apply only when both drafts matched the reviewed pair on eight features. In a separate set of 344 decisions there was just one match, and it did not change the winner. The rule rarely let feedback through.</p>
+      <p>We also tested where each option begins and ends. A trial found both options on 96 designed requests, then missed all 24 fresh ones. After reviewing those failures, it found 18 of 24. Those examples are now familiar. <a href="https://github.com/deucebucket/clanker-mind/issues/140">Reading the options</a> · <a href="https://github.com/deucebucket/clanker-mind/issues/145">Reviewing the votes</a></p>
+    </details>
     <h3 id="question-scope">When should a name come to mind? <small class="below">29 Dec · offline</small></h3>
     <p>Clanker knew a cat’s name but missed the question after “Before we go on”. We tested a different way to read requests. A second check asked whether it would give a name when someone quoted a question or asked it to keep quiet.</p>
     <div class="checks">
