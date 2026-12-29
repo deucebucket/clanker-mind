@@ -24,7 +24,13 @@ def main():
     path = Path(sys.argv[2])
     before = snapshot(path)
     source = fresh if "--fresh" in sys.argv else revisions if "--revisions" in sys.argv else development
-    rows = list(source())
+    if "--boundaries" in sys.argv:
+        from source_gap_blind import cases as source
+        from check_source_holdout import QUESTION
+        rows = [(label, history, QUESTION, expected)
+                for label, history, expected, _ in source()]
+    else:
+        rows = list(source())
     if source != development:
         assert len(rows) == 36 and sum(expected is not None for _, _, _, expected in rows) == 18
     script = "\n\n".join("\n".join([*history, question]) for _, history, question, _ in rows)

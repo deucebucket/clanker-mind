@@ -23,6 +23,83 @@ fn reference(words: &[&str]) -> bool {
     )
 }
 
+// A refusal concerns the state topic only when the speaker owns it.
+// Keep deictic scope separate from explicit references to feelings.
+pub(super) fn discussion(words: &[&str]) -> Option<bool> {
+    // A new speaking subject after coordination may set a boundary even
+    // when the preceding clause only described an event. Never use a
+    // subordinate or hypothetical clause as permission to reopen.
+    if words
+        .iter()
+        .any(|w| matches!(*w, "if" | "unless" | "whether" | "pretend"))
+    {
+        return None;
+    }
+    let mut subject = words;
+    if let Some(at) = words.windows(3).rposition(|w| {
+        w[0].ends_with(',') && matches!(w[1], "and" | "but") && matches!(w[2], "i" | "i'd" | "i'm")
+    }) {
+        subject = &words[at + 2..];
+    }
+    let words = subject;
+    let words = words.strip_suffix(&["for", "now"]).unwrap_or(words);
+    let words = words.strip_suffix(&["right", "now"]).unwrap_or(words);
+    let words = words.strip_suffix(&["anymore"]).unwrap_or(words);
+    // Treat privacy requests as restrictions only. A bare pronoun
+    // cannot grant permission to discuss a previously declined topic.
+    if matches!(
+        words,
+        [
+            "i",
+            "would",
+            "like",
+            "to",
+            "leave",
+            "it" | "that" | "this",
+            "private" | "unspoken" | "alone"
+        ] | ["i", "want", "to", "keep", "it" | "that" | "this", "private"]
+            | [
+                "please",
+                "don't",
+                "ask",
+                "me",
+                "about",
+                "it" | "that" | "this"
+            ]
+    ) {
+        return Some(false);
+    }
+    let (allow, tail) = match words {
+        ["i", "would", "rather", "not", tail @ ..] => (false, tail),
+        ["i'd", "rather", "not", tail @ ..]
+        | ["i", "prefer" | "choose", "not", "to", tail @ ..]
+        | ["i", "don't", "want", "to", tail @ ..]
+        | ["i", "do", "not", "want", "to", tail @ ..]
+        | ["i", "decline" | "refuse", "to", tail @ ..] => (false, tail),
+        ["i", "want", "to", tail @ ..]
+        | ["i'm", "ready", "to", tail @ ..]
+        | ["i", "am", "ready", "to", tail @ ..] => (true, tail),
+        _ => return None,
+    };
+    let object = match tail {
+        ["talk" | "speak", "about", rest @ ..]
+        | ["go", "into", rest @ ..]
+        | ["discuss" | "share", rest @ ..] => rest,
+        _ => return None,
+    };
+    match object {
+        ["my", "feelings" | "emotions"] | ["how", "i", "feel" | "felt"] => Some(allow),
+        ["my", "feelings" | "emotions", "about" | "on" | "after" | "before", _, ..]
+        | ["how", "i", "feel" | "felt", "about" | "after" | "before" | "when" | "during", _, ..]
+        | ["it" | "this" | "that"]
+            if !allow =>
+        {
+            Some(false)
+        }
+        _ => None,
+    }
+}
+
 fn external(words: &[&str]) -> bool {
     let words = match words {
         ["just" | "only" | "merely", tail @ ..] => tail,

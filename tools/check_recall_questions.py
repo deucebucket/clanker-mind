@@ -51,7 +51,7 @@ def main():
     for (q, h, expected, eligible), line in zip(cases, result.stdout.splitlines(), strict=True):
         known, local, coherent = map(ast.literal_eval, line.split("\t"))
         assert known == expected, (q, h, known)
-        if known or not eligible:
+        if known or not eligible or "take that back" in h:
             assert not local and not coherent, (q, h)
             continue
         assert paths.setdefault(q, (local, coherent)) == (local, coherent)

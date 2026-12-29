@@ -31,6 +31,10 @@ impl Presence {
     pub fn prefer_reports(&mut self) {
         self.local.as_mut().unwrap().prefer_reports();
     }
+    /// A declined, disputed or withdrawn report is not an invitation to ask.
+    pub fn report_gap_open(&self) -> bool {
+        self.local.as_ref().is_some_and(|l| l.report_gap_open())
+    }
     /// A matched self-report is evidence for recall, never a generated answer.
     pub fn state_report(&self) -> Option<&clanker_memory::StateReport> {
         self.local.as_ref()?.state_report()

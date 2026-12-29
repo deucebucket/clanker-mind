@@ -17,6 +17,14 @@ pub struct StateReport {
     pub felt: Vadugwi,
 }
 
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+enum Gap {
+    #[default]
+    Unknown,
+    Withdrawn,
+    Uncertain,
+}
+
 #[derive(Default)]
 pub(in crate::store) struct Reports {
     pub enabled: bool,
@@ -25,6 +33,11 @@ pub(in crate::store) struct Reports {
     turn: u64,
     last: Option<StateReport>,
     last_quoted: bool,
+    gap: Gap,
+    // Permission and truth are independent. Reopening discussion cannot
+    // restore a withdrawn observation.
+    withheld: bool,
+    attempted: Option<u64>,
     // A bare judgment may refer only to the immediately preceding sentence.
     ended_with_report: bool,
     pub answer: Option<StateReport>,
@@ -172,16 +185,24 @@ fn casts_doubt(words: &[&str]) -> bool {
 }
 
 impl Reports {
+    fn suspend(&mut self, reason: Gap) {
+        self.last = None;
+        self.gap = reason;
+    }
+
     pub(super) fn lookup(&self, text: &str) -> Option<&StateReport> {
         self.last
             .as_ref()
-            .filter(|_| self.enabled && recall_request(text))
+            .filter(|_| self.enabled && !self.withheld && recall_request(text))
     }
     pub(in crate::store) fn observe(&mut self, text: &str, reading: &Reading, base: &Weights) {
         if !self.enabled {
             return;
         }
         self.turn += 1;
+        // A recall points back to an observation. Never change its source
+        // turn or count the mind's answer as a second observation.
+        let mut recalled = self.answer.is_some() && self.answer == self.last;
         let mut previous_report = std::mem::take(&mut self.ended_with_report);
         self.answer = self.lookup(text).cloned();
         if self.answer.is_some() {
@@ -208,6 +229,7 @@ impl Reports {
             if sentence.is_empty() {
                 continue;
             }
+            let recalled_here = std::mem::take(&mut recalled);
             let adjacent =
                 std::mem::take(&mut previous_report) || std::mem::take(&mut self.ended_with_report);
             if std::mem::take(&mut repeating) {
@@ -282,19 +304,23 @@ impl Reports {
                 }
                 continue;
             }
+            let in_scope = self
+                .last
+                .as_ref()
+                .is_some_and(|r| recalled_here || r.turn + 1 >= self.turn);
             // A colon opens a new assertion only after a resolved
             // retraction. Preserve the entire original emotional reading.
             let sentence = match sentence.split_once(':') {
                 Some((left, right))
                     if closed
                         && !sentence.ends_with('?')
-                        && self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn)
+                        && in_scope
                         && revision::effect(
                             &detached(left).split_whitespace().collect::<Vec<_>>(),
                             adjacent,
                         ) == Some(revision::Effect::Withdraw) =>
                 {
-                    self.last = None;
+                    self.suspend(Gap::Withdrawn);
                     right.trim()
                 }
                 _ => sentence,
@@ -305,6 +331,13 @@ impl Reports {
                     .trim_end_matches(['.', '!'])
                     .split_whitespace()
                     .collect::<Vec<_>>();
+                if let Some(allow) = revision::discussion(&act) {
+                    self.withheld = !allow;
+                    continue;
+                }
+                let named_report =
+                    act.ends_with(&["my", "report"]) || act.ends_with(&["my", "feelings"]);
+                let recent_attempt = self.attempted.is_some_and(|t| t + 1 >= self.turn);
                 match revision::effect(&act, adjacent) {
                     Some(RepeatNext) => {
                         repeating = true;
@@ -315,10 +348,16 @@ impl Reports {
                             && !act.iter().any(|w| {
                                 matches!(*w, "words" | "line" | "lines" | "quotation" | "quote")
                             }) => {}
-                    Some(Withdraw | Uncertain | ExternalSource)
-                        if self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn) =>
+                    Some(effect @ (Withdraw | Uncertain | ExternalSource))
+                        if (in_scope && !recalled_here)
+                            || (recalled_here || recent_attempt || named_report)
+                                && matches!(effect, Withdraw | Uncertain) =>
                     {
-                        self.last = None;
+                        self.suspend(if effect == Withdraw {
+                            Gap::Withdrawn
+                        } else {
+                            Gap::Uncertain
+                        });
                         continue;
                     }
                     _ => {}
@@ -339,7 +378,7 @@ impl Reports {
                         || matches!(parts.first(), Some(&"or" | &"maybe" | &"perhaps" | &"not")))
                         && casts_doubt(&parts)
                 {
-                    self.last = None;
+                    self.suspend(Gap::Uncertain);
                     continue;
                 }
             }
@@ -401,7 +440,7 @@ impl Reports {
         }
         let adjacent = self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn);
         if adjacent && closed && super::roles::qualifies_previous(raw, &tag(raw, &base.kinds)) {
-            self.last = None;
+            self.suspend(Gap::Uncertain);
             return;
         }
         if self.prefer {
@@ -409,7 +448,7 @@ impl Reports {
             let parts = trimmed.split_whitespace().collect::<Vec<_>>();
             if withdraws(&parts) {
                 if adjacent {
-                    self.last = None;
+                    self.suspend(Gap::Withdrawn);
                 }
                 return;
             }
@@ -496,6 +535,11 @@ impl Reports {
                 return;
             }
         }
+        // Keep the attempt distinct from accepting an unknown predicate.
+        // A subsequent withdrawal still matters when the bank lacks it.
+        if self.prefer && closed {
+            self.attempted = Some(self.turn);
+        }
         // Do not let an unparsed newer state silently expose an older one.
         self.last = None;
         if !closed || (!self.prefer && !raw.ends_with(['.', '!'])) || raw.ends_with("..") {
@@ -552,6 +596,8 @@ impl Reports {
         {
             return;
         }
+        self.gap = Gap::Unknown;
+        self.withheld = false;
         self.ended_with_report = true;
         self.last_quoted = quoted;
         self.last = Some(StateReport {
@@ -578,6 +624,14 @@ impl Local {
         self.compete_reports();
         self.reports.prefer = true;
     }
+    /// Query permission is scoped to this disposable conversation.
+    pub fn report_gap_open(&self) -> bool {
+        self.reports.prefer
+            && !self.reports.withheld
+            && self.reports.gap == Gap::Unknown
+            && self.reports.last.is_none()
+    }
+
     /// Evidence matching the most recent question only.
     pub fn state_report(&self) -> Option<&StateReport> {
         self.reports.answer.as_ref()

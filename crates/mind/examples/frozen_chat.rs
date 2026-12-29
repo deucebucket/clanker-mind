@@ -84,13 +84,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         if args.get(4).is_some_and(|s| s == "reports") {
+            if read_only && args.iter().any(|s| s == "--audit-gap") {
+                let report = chat
+                    .state_report()
+                    .map(|r| (r.predicate.as_str(), u8::from(r.negated), r.turn))
+                    .unwrap_or(("", 0, 0));
+                println!("{report:?}\t{}", u8::from(chat.report_gap_open()));
+                continue;
+            }
             if args.iter().skip(5).any(|s| s == "--inspect-gaps") {
                 if !read_only || !args.iter().skip(5).any(|s| s == "--prefer-reports") {
                     return Err("gap inspection requires frozen read-only report trials".into());
                 }
                 let known = chat.state_report().is_some();
                 let inspect = |coherent| {
-                    if known {
+                    if known || !chat.report_gap_open() {
                         Vec::new()
                     } else {
                         m.memory().recall_question_trial(
