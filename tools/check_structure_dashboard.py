@@ -1,0 +1,41 @@
+"""Check the public development evidence and the citation at a range of widths."""
+from pathlib import Path
+import os
+import tempfile
+
+from playwright.sync_api import sync_playwright
+from check_thoughts import launch
+
+def check(url):
+    doi = 'https://doi.org/10.1080/00029890.1958.11989160'
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for width in [320, 360, 390, 580, 768, 1024, 1280, 1920]:
+            page = browser.new_page(viewport={'width':width, 'height':850})
+            errors = []
+            page.on('pageerror', lambda exc: errors.append(str(exc)))
+            for target in ['/tests#structure', '/changes#lab']:
+                page.goto(url + target)
+                if target.startswith('/tests'):
+                    page.locator('#structure').wait_for()
+                    page.get_by_text('How a sentence becomes an equation').click()
+                    assert 'Joachim Lambek' in page.locator('#tests').inner_text()
+                    assert '120,444' in page.locator('#book-screen + p').inner_text()
+                    assert '330' in page.locator('#overlap + .checks').inner_text()
+                    page.locator('#structure').evaluate('el=>el.scrollIntoView()')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.screenshot(path=f'structure{width}.png')
+                else:
+                    assert page.locator('#lab a[href="/tests#structure"]').count() == 1
+                    assert '__MIND_BUILD__' not in page.inner_text('#running-version')
+                assert page.locator(f'a[href="{doi}"]').is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+                assert not page.evaluate("""() => [...document.querySelectorAll('.checks div,.entry,.bar,main,summary')].some(el=>el.scrollWidth>el.clientWidth+1)"""), width
+                assert not errors, errors
+            page.close()
+        browser.close()
+        print('16 views passed with links, mobile widths, citation and evidence')
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory() as tmp, launch(Path(tmp)/'blank.words') as url:
+        check(url)
