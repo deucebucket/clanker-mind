@@ -455,6 +455,19 @@ impl<R: Reader> Mind<R> {
     ) -> io::Result<Reply> {
         observe("read");
         let heard = self.reader.read(text)?;
+        // The reader treats tightly joined dashes as part of one word.
+        // Reclassify the whole turn with visible clause separators for
+        // report evidence only. Keep the original seven axes and trace.
+        #[cfg(feature = "experimental-presence")]
+        let lexical = if self.store.trial_report_reading() && text.contains(['—', '–', ';']) {
+            let spaced = text.replace(['—', '–'], " — ").replace(';', " ; ");
+            Some(Reading {
+                felt: heard.felt,
+                words: self.reader.read(&spaced)?.words,
+            })
+        } else {
+            None
+        };
         #[cfg(feature = "experimental-deliberation")]
         let intake = crate::experiences::Stack::read(&mut self.reader, text, heard.felt)?;
         observe("state");
@@ -586,8 +599,12 @@ impl<R: Reader> Mind<R> {
             .map(|(said, read)| (said.as_str(), *read));
         let earlier = witnessed.map(|l| l.text.as_str());
         observe("learn");
+        #[cfg(feature = "experimental-presence")]
+        let observation = lexical.as_ref().unwrap_or(&heard);
+        #[cfg(not(feature = "experimental-presence"))]
+        let observation = &heard;
         self.store
-            .hear(who, earlier, answering, text, &heard, speaker)?;
+            .hear(who, earlier, answering, text, observation, speaker)?;
         let mut minded = self.store.talk_about(&subject);
         minded.truncate(IN_SUBJECT);
         lately.values_mut().for_each(|fresh| *fresh *= STALE);

@@ -94,7 +94,9 @@ fn withdraws(words: &[&str]) -> bool {
             let tail = tail.strip_prefix(&["just"]).unwrap_or(tail);
             matches!(tail, ["said" | "wrote" | "reported" | "claimed"])
         }
-        [object, "was" | "is", "sarcasm" | "fiction"] => deictic(object),
+        [object, "was" | "is", "sarcasm" | "fiction" | "wrong" | "false" | "incorrect"] => {
+            deictic(object)
+        }
         ["i", "was", verb] if discourse_act(verb) => true,
         ["i", "was", "only" | "just" | "merely", verb] => discourse_act(verb),
         ["i", "withdraw" | "retract", object]
@@ -226,6 +228,23 @@ impl Reports {
                 }
                 _ => sentence,
             };
+            // A complete quoted object on the left cannot supply the
+            // subject of an independent first-person clause on the right.
+            let sentence = match sentence.split_once(", but ") {
+                Some((left, right))
+                    if left.contains(scope::OBJECT)
+                        && !right.contains(scope::OBJECT)
+                        && right.starts_with("i ")
+                        && !sentence.ends_with('?') =>
+                {
+                    quotes
+                        .by_ref()
+                        .take(left.matches(scope::OBJECT).count())
+                        .for_each(drop);
+                    right
+                }
+                _ => sentence,
+            };
             let objects = sentence.matches(scope::OBJECT).count();
             if objects > 0 {
                 let mut spans = quotes.by_ref().take(objects);
@@ -282,7 +301,10 @@ impl Reports {
             }
             let statement_end = sentence.ends_with(['.', '!']) || terminated;
             let sentence = scope::complement(sentence);
-            if let Some((left, right)) = sentence.split_once(", but ") {
+            if let Some((left, right)) = sentence
+                .split_once(", but ")
+                .or_else(|| sentence.split_once(", and "))
+            {
                 let rhs = tag(right, &base.kinds);
                 // A determiner may start a whole clause. The first parse
                 // can group every later word into one noun phrase. Test a
@@ -304,9 +326,10 @@ impl Reports {
                     && (inner_action
                         || rhs.action.is_some()
                         || rhs.words.iter().any(|w| w.part == Part::Helper));
-                if separate {
+                let complement = scope::complement(right);
+                if separate || complement != right {
                     self.clause(left, reading, base, closed && statement_end);
-                    self.clause(right, reading, base, closed);
+                    self.clause(complement, reading, base, closed && statement_end);
                     continue;
                 }
             }
@@ -343,6 +366,13 @@ impl Reports {
                 }
                 return;
             }
+            // A correction about some other object has no state target.
+            if matches!(
+                parts.as_slice(),
+                ["i", "was", "wrong" | "mistaken", "about", _, ..]
+            ) {
+                return;
+            }
             if let Some((_, tail)) = trimmed.rsplit_once(',') {
                 let terms = tail.split_whitespace().collect::<Vec<_>>();
                 if matches!(terms.as_slice(), ["i", "am" | "feel", ..] | ["i'm", ..]) {
@@ -350,13 +380,40 @@ impl Reports {
                 }
             }
         }
+        let raw = if self.prefer {
+            let bare = raw.trim_end_matches(['.', '!']);
+            match bare.rsplit_once(", not ") {
+                Some((positive, denied))
+                    if denied.chars().all(char::is_alphabetic)
+                        && base.voice.state_candidate(denied)
+                        && positive
+                            .split_whitespace()
+                            .last()
+                            .is_some_and(|w| w != denied && base.voice.state_candidate(w)) =>
+                {
+                    positive
+                }
+                _ => raw,
+            }
+        } else {
+            raw
+        };
+        let (raw, later) = match raw.split_once(", then ") {
+            Some((first, later)) if self.prefer => (first, Some(later)),
+            _ => (raw, None),
+        };
         let words = raw
             .trim_end_matches(['.', '!'])
             .split_whitespace()
             .collect::<Vec<_>>();
         let body = match words.as_slice() {
             ["i'm", tail @ ..] | ["i", "feel" | "am", tail @ ..] => tail,
-            ["i", "was" | "felt", tail @ ..] if self.prefer && matches!(tail, [_] | ["not", _]) => {
+            ["i", "was" | "felt", tail @ ..]
+                if self.prefer
+                    && (matches!(tail, [_] | ["not", _])
+                        || scope::predicate(tail)
+                            .is_some_and(|(_, head)| base.voice.state_candidate(head))) =>
+            {
                 tail
             }
             _ => return,
@@ -381,19 +438,46 @@ impl Reports {
         }
         // Do not let an unparsed newer state silently expose an older one.
         self.last = None;
-        if !closed
-            || (!self.prefer && !raw.ends_with(['.', '!']))
-            || raw.ends_with("..")
-            || !words[1..]
-                .iter()
-                .all(|w| w.chars().all(char::is_alphabetic))
-        {
+        if !closed || (!self.prefer && !raw.ends_with(['.', '!'])) || raw.ends_with("..") {
             return;
         }
         let (negated, word) = match body {
             [word] => (false, *word),
             ["not", word] => (true, *word),
+            _ if self.prefer => {
+                let Some(found) = scope::predicate(body) else {
+                    return;
+                };
+                found
+            }
             _ => return,
+        };
+        if !word.chars().all(char::is_alphabetic) {
+            return;
+        }
+        // Coordinate ellipsis can inherit an explicit experiencer only
+        // from the same statement. Reject unresolved continuations instead
+        // of silently returning the first predicate as the latest one.
+        let later_words;
+        let (negated, word) = if let Some(next) = later {
+            if !base.voice.state_candidate(word)
+                || !reading
+                    .words
+                    .iter()
+                    .any(|t| t.word == word && matches!(t.class, Class::Peace | Class::Emotional))
+            {
+                return;
+            }
+            later_words = next
+                .trim_end_matches(['.', '!'])
+                .split_whitespace()
+                .collect::<Vec<_>>();
+            let Some(value) = scope::predicate(&later_words) else {
+                return;
+            };
+            value
+        } else {
+            (negated, word)
         };
         // Require agreement across repeated occurrences until there is a
         // source offset for each reader token. Keep the whole-turn VADUGWI.
@@ -445,6 +529,11 @@ impl MemoryStore {
 }
 
 impl MemoryStore {
+    /// Only a disposable report trial may request a second lexical pass.
+    pub fn trial_report_reading(&self) -> bool {
+        self.weights_frozen() && self.local.as_ref().is_some_and(|l| l.reports.prefer)
+    }
+
     /// Evidence for the trial's first comparison key. Ordinary draft
     /// scores still order candidates within both groups.
     pub fn preferred_report(&self, text: &str) -> Option<&StateReport> {

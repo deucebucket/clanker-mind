@@ -146,6 +146,53 @@ pub(super) fn complement(sentence: &str) -> &str {
     sentence
 }
 
+// Extract a bare state only when the remaining words attach as a
+// circumstance. Never use a conditional or a list to infer a single state.
+// This does not license an answer to an event-specific question.
+pub(super) fn predicate<'a>(body: &[&'a str]) -> Option<(bool, &'a str)> {
+    use crate::tagger::{closed, Part};
+    let (negative, rest) = match body {
+        ["not", rest @ ..] => (true, rest),
+        _ => (false, body),
+    };
+    let (&head, tail) = rest.split_first()?;
+    if !head.chars().all(char::is_alphabetic) {
+        return None;
+    }
+    if tail.is_empty()
+        || matches!(
+            tail,
+            ["afterward" | "afterwards" | "later" | "earlier" | "today" | "yesterday"]
+        )
+    {
+        return Some((negative, head));
+    }
+    if tail.iter().any(|w| {
+        matches!(
+            w.trim_matches(','),
+            "if" | "unless"
+                | "or"
+                | "but"
+                | "instead"
+                | "pretending"
+                | "joking"
+                | "maybe"
+                | "perhaps"
+                | "would"
+                | "might"
+                | "not"
+        )
+    }) {
+        return None;
+    }
+    let attached = match tail {
+        ["when" | "while" | "once" | "because" | "that", _, _, ..] => true,
+        [marker, _, ..] => closed(marker) == Some(Part::Link) && *marker != "like",
+        _ => false,
+    };
+    attached.then_some((negative, head))
+}
+
 pub(super) fn disowns_quote(words: &[&str]) -> bool {
     matches!(words, ["that" | "this" | "it", "is" | "was", ..])
         && words.iter().any(|w| {
