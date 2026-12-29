@@ -1,4 +1,4 @@
-"""Responsive visual regression checks. Run with a disposable mind on SER5."""
+"""Responsive visual regression checks. Run with a disposable mind on the test system."""
 from pathlib import Path
 import sys
 import tempfile
