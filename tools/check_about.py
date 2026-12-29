@@ -60,6 +60,10 @@ def check(url):
             assert page.locator("#tokens button[aria-pressed=true]").count() == 0
             fits(page)
             assert "364" in page.inner_text("#long-link")
+            assert "ends with “years”" in page.inner_text("#trace-note")
+            assert page.inner_text("#trace-step") == "Final pair"
+            assert page.inner_text("#role") == "Decision"
+            assert page.locator("#tokens button").all_text_contents() == words
             assert page.is_disabled("#next")
             page.locator("#prev").click()
             page.locator("#next").click()
@@ -75,6 +79,21 @@ def check(url):
             assert page.locator("#ending").get_attribute("aria-pressed") == "false"
             assert "4 occurrences" in page.inner_text("#long-link")
             fits(page)
+            page.unroute("**/thoughts")
+            # The literal word "stop" may be part of the generated output.
+            # It must stay selectable independently of the boundary control.
+            example["fragment"][-1] = "stop"
+            example["evidence"]["endings"] = 0
+            page.route("**/thoughts", lambda route: route.fulfill(json={"rows":[example]}))
+            page.locator("#recent").click()
+            expect(page.locator("#chosen")).to_have_text("stop")
+            assert page.inner_text("#trace-step") == "Word 3 / 3"
+            page.locator("#ending").click()
+            assert page.inner_text("#chosen") == "End of thought"
+            assert page.locator("#tokens button").all_text_contents() == ["c","d","stop"]
+            assert "0 occurrences" in page.inner_text("#long-link")
+            page.locator("#prev").click()
+            assert page.inner_text("#chosen") == "stop"
             page.unroute("**/thoughts")
             page.route("**/thoughts", lambda route: route.fulfill(status=503))
             page.locator("#recent").click()

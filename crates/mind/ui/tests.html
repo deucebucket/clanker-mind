@@ -298,6 +298,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="event-permission">Can a speaker close one subject? <small class="below">29 Dec · offline</small></h3>
+    <p>Someone shared a feeling about an argument, then asked to leave the disagreement alone. Clanker still asked what happened. On 48 new written conversations, the revision missed most requests to change the subject.</p>
+    <div class="checks">
+      <div><b>1 of 24</b>Requests to leave a subject alone recognized</div>
+      <div><b>22 of 24</b>Declined feelings still retrieved internally</div>
+      <div><b>0 → 22</b>Declined feelings repeated after swapping sad and happy</div>
+      <div><b>24 → 0</b>Correct explicit answers on 24 permitted questions after the swap</div>
+    </div>
+    <details><summary>Why did the earlier tests look better?</summary>
+      <p>Earlier tests reused sentence patterns. In 2,448 checks covering 2,088 distinct histories and questions, the original reader retrieved 1,296 declined reports. The revision retrieved none. It also passed 160 checks on timing, mixed permissions and reopening a subject.</p>
+      <p>On 48 separately written conversations it recognized 12 of 24 refusals at first and 23 on replay after revisions. Even when recall was blocked, a draft invented a shared wedding. We then tried the fresh set shown above. It included indirect references such as calling an argument a disagreement.</p>
+      <p>Every declined feeling in the fresh set was sad and every permitted one was happy. Swapping just those two words left retrieval unchanged. The number of explicit replies repeating a declined feeling jumped from 0 to 22. Correct explicit replies on the 24 permitted questions fell from 24 to 0. The first result depended on which feeling the speaker named. This version stays offline.</p>
+      <p>These tests used a frozen copy on SER5. We counted explicit reports separately from memory access. Other wording can still disclose or invent details. <a href="https://github.com/deucebucket/clanker-mind/issues/130">Review the failures and test design</a></p>
+    </details>
     <h3 id="event-recall">Which event did the speaker mean? <small class="below">29 Dec · offline</small></h3>
     <p>Someone felt confident about an interview and worried about the train. Asking about the interview should bring back the right feeling even if the train came up more recently.</p>
     <div class="checks">
