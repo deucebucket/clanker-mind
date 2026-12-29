@@ -16,11 +16,11 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 ### Look inside one thought
 
-![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png)
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=1)
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
-[Select a word in the interactive diagram](https://clanker.deucebucket.com/about#word-trace) to inspect a starting link, a continuation or a stop. You can also load a recent public thought. This view reads the output journal. Clanker never searches the journal for a reply or adds weight by repeating its own words.
+[Select a word in the interactive diagram](https://clanker.deucebucket.com/about#word-trace) to inspect a starting link, a continuation or a stop. Only generated words appear in the row. Choose **Why it ended here** for the final pair’s ending count, or load a recent public thought. This view reads the output journal. Clanker never searches the journal for a reply or adds weight by repeating its own words.
 
 ## How a reply is made
 

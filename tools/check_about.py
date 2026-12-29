@@ -45,16 +45,25 @@ def check(url):
                 page.screenshot(path=f"about{width}.png")
             assert "0 occurrences" in page.inner_text("#long-link")
             assert page.inner_text("#chosen") == "for"
-            for i, word in enumerate(["rustling", "in", "the", "abandoned", "for", "years", "Stop"]):
+            words = ["rustling", "in", "the", "abandoned", "for", "years"]
+            assert page.locator("#tokens button").all_text_contents() == words
+            assert not page.locator("#tokens #ending").count()
+            for i, word in enumerate(words):
                 page.locator("#tokens button").nth(i).click()
                 assert page.inner_text("#chosen") == word
                 assert page.locator("#tokens button[aria-pressed=true]").count() == 1
                 fits(page)
+            page.locator("#ending").focus()
+            page.keyboard.press("Enter")
+            assert page.locator("#ending").get_attribute("aria-pressed") == "true"
+            assert page.locator("#tokens .context").all_text_contents() == ["for", "years"]
+            assert page.locator("#tokens button[aria-pressed=true]").count() == 0
+            fits(page)
             assert "364" in page.inner_text("#long-link")
             assert page.is_disabled("#next")
             page.locator("#prev").click()
             page.locator("#next").click()
-            assert page.inner_text("#chosen") == "Stop"
+            assert page.inner_text("#chosen") == "End of thought"
             example = dict(at=1700000000000, path=["a","b","c"],
                            fragment=["c","d","x"*96], version="fixture",
                            evidence=dict(links=[2,4],orders=[11,98],triples=[4],endings=9))
@@ -62,6 +71,8 @@ def check(url):
                 {"review": True}, {"fragment":["bad"]}, example]}))
             page.locator("#recent").click()
             expect(page.locator("#chosen")).to_have_text("x"*96)
+            assert page.locator("#tokens button").all_text_contents() == example["fragment"]
+            assert page.locator("#ending").get_attribute("aria-pressed") == "false"
             assert "4 occurrences" in page.inner_text("#long-link")
             fits(page)
             page.unroute("**/thoughts")
