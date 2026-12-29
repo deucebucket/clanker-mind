@@ -246,6 +246,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     </div>
     <details><summary>Does variety mean better writing?</summary>
       <p>We compared the first and last 1,000 entries with at least three words and complete three-word counts in a snapshot ending at 10:27:38 a.m. CST on 29 Dec 2026. We counted identical wordings once within each window. Phrases can recur across windows. Cue sources and builds varied.</p>
+      <p>In a later snapshot of 8,485 thoughts, the first and last 1,000 shared 59 routes. We compared the first thought from each repeated route in each window. Thirteen gained an unseen three-word sequence and six lost one. Matching length and cue type left just 21 routes. Four gained a gap and one lost one.</p>
       <p>A new combination can work well. Even a familiar ending can leave a sentence incomplete. These counts measure repetition and local word order. They cannot establish an improvement in grammar or learning.</p>
     </details>
     <h3 id="idle-length">Do longer thoughts stay on topic? <small class="below">29 Dec · offline</small></h3>
@@ -296,6 +297,21 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>How did we separate search from wording?</summary>
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
+    </details>
+    <h3 id="pending-inquiry">Did the speaker already answer? <small class="below">29 Dec · offline</small></h3>
+    <p>Clanker considered asking “How did you feel?” even when the speaker had already said they felt grateful. The memory reader missed the second clause in their sentence.</p>
+    <div class="checks">
+      <div><b>6 → 2</b>Unnecessary questions proposed in 36 histories</div>
+      <div><b>12 of 13</b>Allowed questions with a candidate</div>
+      <div><b>10 → 12</b>Correct spoken answers in 18 recall cases</div>
+      <div><b>12 → 16</b>Correct memories in those 18 cases</div>
+    </div>
+    <details><summary>How did the tracker handle later turns?</summary>
+      <p>We replayed the same 36 constructed conversations after changing how Clanker reads clauses. Unnecessary questions fell from 6 of 18 proposals to 2 of 14. All 14 used the same wording. The ordinary replies still included “tough” in 24 of 36 cases.</p>
+      <p>With the updated reader, turning on tracking left all 77 ordinary turns unchanged. No proposed question was sent. None matched the length of the ordinary reply, so the trial cannot tell us which wording a person would prefer.</p>
+      <p>In a separate test with 480 constructed histories per bank, 240 later observations matched an open request and 48 arrived too late for credit. The trial kept a request open for three more user turns. Repeating the question did not extend that window. A later statement cannot tell us whether asking would have helped.</p>
+      <p>In a separate set of 36 new cases, the first revision caught 9 of 18 reports and wrongly accepted one of 18 controls. After inspecting the misses and adjusting the rules, a replay caught 14 and rejected all 18 controls. We still need a fresh test.</p>
+      <p>Only the user can supply the missing evidence. A proposed question never fills the gap. <a href="https://github.com/deucebucket/clanker-mind/issues/68">Follow the recall experiments</a></p>
     </details>
     <h3 id="voice-boundaries">Does the reply respect a refusal? <small class="below">29 Dec · frozen chat</small></h3>
     <p>After a speaker declined to discuss a hospital visit, the original reply asked what happened. Checking the current message before choosing a draft changed that reply to “Okay, sorry.”</p>
