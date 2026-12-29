@@ -297,6 +297,19 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="recall-gaps">What happens when recall fails? <small class="below">29 Dec · offline replay</small></h3>
+    <p>After the correction fix, Clanker answered “You said you were worried.” But when it had no record to use, every final reply contained “tough”. None asked for the missing information.</p>
+    <div class="checks">
+      <div><b>39 of 39</b>Replies using “tough” without a record</div>
+      <div><b>23 of 36</b>Matching answers when a report was expected</div>
+      <div><b>5</b>Expected reports missing from memory</div>
+      <div><b>8</b>Correct records without a matching draft</div>
+    </div>
+    <details><summary>Where did those replies come from?</summary>
+      <p>We replayed two sets of 36 conversations after examining the mistakes. Both ended with the same question about a reported feeling. Of 36 requests with an expected report, 23 had a matching record and answer. The other 36 were controls. Two disputed denials still counted against the reader.</p>
+      <p>In a separate trial on two frozen word banks, we searched learned questions for a direct request about the right person and time. On each bank, the stricter search found a candidate in 12 of 24 present-tense cases and none of 24 past-tense cases. This narrow check can miss paraphrases. No question was sent.</p>
+      <p>Of 72 final replies, 39 had no record available, including 34 controls. The scoring rule checks specific forms of attribution and can miss paraphrases. The tests below show the earlier results before this fix. <a href="https://github.com/deucebucket/clanker-mind/issues/68">Follow the clarification trials</a></p>
+    </details>
     <h3 id="recall-transfer">Does the correction stick? <small class="below">29 Dec · offline</small></h3>
     <p>One speaker corrected “nervous” to “worried” in the same message. Clanker still answered “nervous”. On 36 unfamiliar conversations, the revised reader helped with one additional answer.</p>
     <div class="checks">
