@@ -298,6 +298,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="name-articles">Marble the cat, or a marble? <small class="below">29 Dec · fact lookup</small></h3>
+    <p>Clanker remembered a fictional cat named Marble but said “the Marble.” It had counted how often an article preceded the word in ordinary speech. The formatter now checks whether the requested fact is a name before using those counts.</p>
+    <div class="checks">
+      <div><b>147 → 0</b>Added articles in 357 name lookups on the larger copy</div>
+      <div><b>154 → 0</b>Added articles in the same lookups on the smaller copy</div>
+      <div><b>42 and 44</b>Ordinary noun answers with articles out of 102 per copy, unchanged totals</div>
+      <div><b>63 of 63</b>Extra articles removed in a separate test with strong article counts</div>
+    </div>
+    <details><summary>Which words did we check?</summary>
+      <p>Each copy saw 51 values and seven questions per value. They included the visitor’s own name, Clanker’s name, a neighbor’s name and a corrected cat’s name after a detour. We deliberately chose many common words such as Rose, River and Echo. These counts do not estimate how often this happens in public chat.</p>
+      <p>The separate test taught ordinary uses with “a”, “an” and “the”. It checked that names stayed intact and ordinary nouns kept their articles after reopening the file. This change applies to values already identified as names. It does not improve recognition of unfamiliar wording or names made up of several words. <a href="https://github.com/deucebucket/clanker-mind/issues/160">Name lookup checks</a></p>
+    </details>
     <h3 id="lesson-restart">Does a correction survive a restart? <small class="below">29 Dec · offline only</small></h3>
     <p>We taught two copies how “is called” connects to a name. We closed the teacher and opened a new process for each trial. The question was whether Clanker could use that relationship with a name supplied in a fresh chat.</p>
     <div class="checks">

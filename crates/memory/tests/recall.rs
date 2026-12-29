@@ -340,3 +340,125 @@ fn related_names_do_not_replace_the_speaker_across_restarts() {
         }
     }
 }
+
+/// Count ordinary noun readings independently of name readings for the same spelling.
+fn measure_name_articles(store: &mut MemoryStore, values: &[&str]) -> (usize, usize, usize) {
+    store.exclude_chat_examples();
+    store.flush_each_write(false);
+    let mut errors = 0;
+    let mut marked_nouns = 0;
+    let mut questions = 0;
+    for (i, &value) in values.iter().enumerate() {
+        let who = format!("role{i}");
+        let mut say = |text: &str| {
+            let v = Vadugwi::NEUTRAL;
+            store.hear(&who, None, None, text, &v.into(), v).unwrap();
+        };
+        say(&format!("My name is {value}."));
+        say("My cat's name is Previous.");
+        say(&format!("My cat’s name is {value}."));
+        say(&format!("My neighbor's name is {value}."));
+        say(&format!("My cat's toy is {value}."));
+        say(&format!("My prize is {value}."));
+        say("She sleeps in a box whenever it rains.");
+        store.know_self("name", value).unwrap();
+        for q in [
+            "Who am I?",
+            "What is my name?",
+            "What's my cat's name?",
+            "She does, doesn't she? What is my cat's name?",
+            "What is my neighbor's name?",
+            "Who are you?",
+            "What is your name?",
+        ] {
+            let said = store
+                .fill(&who, q)
+                .unwrap_or_else(|| panic!("{i}: {q}"))
+                .text;
+            let prefix = said
+                .strip_suffix(&format!("{value}."))
+                .unwrap_or_else(|| panic!("{q}: {said}"));
+            errors += usize::from(
+                ["a ", "an ", "the "]
+                    .iter()
+                    .any(|m| prefix.ends_with(&format!(" {m}"))),
+            );
+            questions += 1;
+        }
+        for q in ["What is my prize?", "What is my cat's toy?"] {
+            let said = store.fill(&who, q).unwrap().text;
+            assert!(said.ends_with(&format!("{value}.")));
+            marked_nouns += usize::from(!said.ends_with(&format!(" is {value}.")));
+        }
+    }
+    (questions, errors, marked_nouns)
+}
+
+#[test]
+fn learned_articles_follow_the_requested_role_across_corrections_and_restarts() {
+    let mut store = open("article-role");
+    let examples = [
+        ("the", "Marble"),
+        ("a", "Rose"),
+        ("an", "Apple"),
+        ("the", "River"),
+        ("a", "Star"),
+        ("an", "Echo"),
+        ("the", "moon"),
+        ("a", "raven"),
+        ("an", "ember"),
+    ];
+    for (marker, name) in examples {
+        for _ in 0..10 {
+            store.read(
+                &format!("I saw {marker} {}.", name.to_lowercase()),
+                &Vadugwi::NEUTRAL.into(),
+            );
+        }
+    }
+    let values: Vec<_> = examples.iter().map(|p| p.1).collect();
+    let counts = measure_name_articles(&mut store, &values);
+    assert_eq!(counts, (63, 0, 18));
+    store.settle().unwrap();
+    drop(store);
+    let reopened =
+        MemoryStore::open(Path::new(env!("CARGO_TARGET_TMPDIR")).join("article-role.words"))
+            .unwrap();
+    for (i, (article, value)) in examples.iter().enumerate() {
+        let who = format!("role{i}");
+        assert_eq!(
+            reopened.fill(&who, "What is my cat's name?").unwrap().text,
+            format!("Your cat's name is {value}.")
+        );
+        assert_eq!(
+            reopened.fill(&who, "What is my cat's toy?").unwrap().text,
+            format!("Your cat's toy is {article} {value}.")
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires a frozen development bank, copied to a temporary test file"]
+fn name_article_bank_audit() {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("article-audit.words");
+    let _ = std::fs::remove_file(path.with_extension("fresh"));
+    std::fs::copy(std::env::var_os("CLANKER_AUDIT_BANK").unwrap(), &path).unwrap();
+    let mut store = MemoryStore::open(&path).unwrap();
+    let values = [
+        "Marble", "Rose", "Apple", "River", "Star", "Echo", "Raven", "Ember", "King", "Lily",
+        "Summer", "Sky", "Forest", "Shadow", "Pepper", "Pearl", "Tiger", "Bird", "Cloud", "Stone",
+        "Scout", "Snow", "Spring", "Moon", "Clover", "Mouse", "Bear", "Pumpkin", "Maple", "Rocket",
+        "Penny", "Cookie", "Honey", "Sun", "Coffee", "Jet", "Violet", "Jazz", "Bell", "Dawn",
+        "Daisy", "Ash", "Captain", "Beach", "Queen", "Park", "Lucky", "Robin", "marble", "O'Brien",
+        "Aevola",
+    ];
+    let counts = measure_name_articles(&mut store, &values);
+    println!(
+        "questions={} extra_articles={} marked_nouns={}",
+        counts.0, counts.1, counts.2
+    );
+    drop(store);
+    std::fs::remove_file(&path).unwrap();
+    let _ = std::fs::remove_file(path.with_extension("fresh"));
+    assert_eq!(counts.1, 0);
+}

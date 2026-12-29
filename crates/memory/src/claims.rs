@@ -197,6 +197,16 @@ fn nested_key(relation: &str, apostrophe_only: bool, attribute: &str) -> String 
     }
 }
 
+/// Name slots preserve the supplied value even when the same spelling
+/// usually follows an article as a common noun.
+pub(crate) fn is_name_slot(key: &str) -> bool {
+    key == NAME
+        || key
+            .strip_prefix('@')
+            .and_then(|nested| nested.split_once('/'))
+            .is_some_and(|(_, attribute)| attribute == NAME)
+}
+
 /// Read either form of a possessive ending, after curly apostrophes have
 /// been normalized by `words`.
 fn possessive(word: &str) -> Option<(&str, bool)> {

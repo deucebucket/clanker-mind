@@ -744,7 +744,12 @@ impl MemoryStore {
             Owner::Speaker => theirs.and_then(|f| f.get(&thing)),
             Owner::Listener => self.all.own.get(&thing),
         }?;
-        let (verb, value, shown) = (&fact.verb, announced(&fact.value), shown_thing(&thing));
+        let (verb, shown) = (&fact.verb, shown_thing(&thing));
+        let value = if crate::claims::is_name_slot(&thing) {
+            fact.value.clone()
+        } else {
+            announced(&fact.value)
+        };
         let text = match (owner, whole) {
             (Owner::Speaker, true) => format!("You are {value}."),
             (Owner::Listener, true) => format!("I am {value}."),
