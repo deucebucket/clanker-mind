@@ -211,11 +211,13 @@ fn sentences(text: &str) -> impl Iterator<Item = &str> {
 }
 
 impl Weights {
-    fn words(&mut self, text: &str, reading: &Reading) {
+    fn words(&mut self, text: &str, reading: &Reading, syntax: bool) {
         self.classes.learn(&reading.words);
-        for sentence in sentences(text) {
-            let parsed = tag(sentence, &self.kinds);
-            self.kinds.learn(&parsed);
+        if syntax {
+            for sentence in sentences(text) {
+                let parsed = tag(sentence, &self.kinds);
+                self.kinds.learn(&parsed);
+            }
         }
         self.web.learn(text, reading.felt);
         for claim in claims(text, &self.names) {
@@ -356,6 +358,7 @@ pub struct MemoryStore {
     /// before the last settling is already counted and is ignored.
     settled: u32,
     durable: bool,
+    accept_chat_examples: bool,
 }
 
 impl MemoryStore {
@@ -392,6 +395,7 @@ impl MemoryStore {
             fresh,
             settled,
             durable: true,
+            accept_chat_examples: true,
         })
     }
 
@@ -400,11 +404,20 @@ impl MemoryStore {
         self.durable = on;
     }
 
+    /// Exclude unreviewed chat from voice, sentence shape and syntax training.
+    /// Person, topic, word weights and emotional feedback still work.
+    pub fn exclude_chat_examples(&mut self) {
+        self.accept_chat_examples = false;
+    }
+
     /// Learn from a sentence read somewhere. Call [`MemoryStore::settle`]
     /// when the reading is done.
     pub fn read(&mut self, text: &str, reading: &Reading) {
-        self.all.words(text, reading);
-        self.all.voice.read(text);
+        let syntax = crate::boundary(text) == crate::Boundary::Closed;
+        self.all.words(text, reading, syntax);
+        if syntax {
+            self.all.voice.read(text);
+        }
     }
 
     /// Learn from a reply overheard: `text` answered `before`, which came
@@ -416,7 +429,14 @@ impl MemoryStore {
         text: &str,
         reading: &Reading,
     ) {
-        self.all.words(text, reading);
+        if [Some(text), Some(before.0), earlier]
+            .into_iter()
+            .flatten()
+            .any(|s| crate::boundary(s) != crate::Boundary::Closed)
+        {
+            return;
+        }
+        self.all.words(text, reading, true);
         let names = &self.all.names;
         self.all
             .voice
@@ -438,15 +458,24 @@ impl MemoryStore {
     ) -> io::Result<()> {
         // Both count by the settled kinds: what is fresh is too little to
         // sort words by.
-        let shapes = self.all.voice.shapes(text);
+        let syntax = self.accept_chat_examples && crate::boundary(text) == crate::Boundary::Closed;
+        let shapes = if syntax {
+            self.all.voice.shapes(text)
+        } else {
+            Vec::new()
+        };
         for weights in [&mut self.all, &mut self.fresh] {
-            shapes.iter().for_each(|s| weights.voice.shape.learn(s));
-            weights.words(text, reading);
-            weights.voice.read(text);
-            if let Some((said, read)) = answering {
-                weights
-                    .voice
-                    .reply(earlier, said, read, text, reading.felt, &weights.names);
+            weights.words(text, reading, syntax);
+            if syntax {
+                shapes.iter().for_each(|s| weights.voice.shape.learn(s));
+                weights.voice.read(text);
+                if let Some((said, read)) = answering {
+                    weights
+                        .voice
+                        .reply(earlier, said, read, text, reading.felt, &weights.names);
+                }
+            }
+            if let Some((_, read)) = answering {
                 weights.manner.learn(read, reading.felt);
             }
             weights.told(who, earlier, text, after);
@@ -504,6 +533,9 @@ impl MemoryStore {
     /// Learn which kinds of words follow which from a text whose words are
     /// already learned. Call [`MemoryStore::settle`] when done.
     pub fn shape(&mut self, text: &str) {
+        if crate::boundary(text) != crate::Boundary::Closed {
+            return;
+        }
         for sentence in self.all.voice.shapes(text) {
             self.all.voice.shape.learn(&sentence);
         }
@@ -1023,6 +1055,62 @@ mod topic_tests {
     use super::*;
 
     #[test]
+    fn word_associations_survive_without_training_the_voice() {
+        let root = std::env::temp_dir().join(format!("clanker-voice-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("test.words");
+        let mut store = MemoryStore::open(&path).unwrap();
+        store.flush_each_write(false);
+        let evidence = |s: &MemoryStore| {
+            let mut data = Pack::default();
+            s.all.voice.pack(&mut data);
+            s.all.kinds.pack(&mut data);
+            data.0
+        };
+        let neutral = Vadugwi::NEUTRAL;
+        let reading = Reading::from(neutral);
+        let empty = evidence(&store);
+        for _ in 0..10 {
+            store.read("My new bicycle is", &reading);
+            store.read("I found my broken", &reading);
+        }
+        assert_eq!(evidence(&store), empty);
+        assert!(store.entry("bicycle").is_some());
+        for _ in 0..10 {
+            store.read("My bicycle is blue.", &reading);
+        }
+        store.settle().unwrap();
+        let trained = evidence(&store);
+        assert_ne!(trained, empty);
+        store.exclude_chat_examples();
+        for n in 0..150 {
+            let input = [
+                "My bicycle is",
+                "I saw the.",
+                "A tall building is red.",
+                "Yes!",
+                "What did you find?",
+                "We went…",
+            ][n % 6];
+            store
+                .hear(
+                    "person",
+                    Some("Earlier."),
+                    Some(("What color?", neutral)),
+                    input,
+                    &reading,
+                    neutral,
+                )
+                .unwrap();
+        }
+        assert_eq!(evidence(&store), trained);
+        let reopened = MemoryStore::open(&path).unwrap();
+        assert_eq!(evidence(&reopened), trained);
+        assert!(reopened.entry("building").is_some());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn reflection_has_no_text_or_fragment_when_memory_has_no_settled_words() {
         let store = MemoryStore {
             path: PathBuf::new(),
@@ -1030,6 +1118,7 @@ mod topic_tests {
             fresh: Weights::default(),
             settled: 0,
             durable: false,
+            accept_chat_examples: true,
         };
         let reflection = store.reflect(0);
         assert_eq!(reflection.checked, 0);
@@ -1047,6 +1136,7 @@ mod topic_tests {
             fresh: Weights::default(),
             settled: 0,
             durable: false,
+            accept_chat_examples: true,
         };
         let talks: [&[&str]; 2] = [
             &["dinner tonight", "hungry for pasta", "pizza sounds good"],

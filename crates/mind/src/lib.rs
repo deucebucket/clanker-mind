@@ -7,10 +7,13 @@
 
 mod audit;
 mod disposition;
+mod inquiry;
+pub use inquiry::Inquiry;
 mod mind;
 mod ratings;
 mod reader;
 mod saved;
+pub mod training;
 mod usage;
 mod version;
 

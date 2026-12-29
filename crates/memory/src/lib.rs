@@ -11,6 +11,8 @@
 //! putting words in an order the mind has met before, favouring the words
 //! that have tended to answer what was said.
 
+mod boundary;
+pub use boundary::{boundary, Boundary};
 mod claims;
 mod classes;
 mod codec;

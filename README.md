@@ -59,14 +59,15 @@ cd clanker-mind
 cargo build --release
 
 # start with an empty mind, taught from your own conversations
-./target/release/clanker-mind my.words --repo clanker --talk talk.txt
+./target/release/clanker-mind my.words --repo clanker --reviewed --talk talk.txt
 ```
 
-Then open the address it prints. `talk.txt` has one turn per line and a blank line between conversations. Without `--talk` it starts knowing nothing and learns only from you.
+Then open the address it prints. `talk.txt` has one turn per line and a blank line between conversations. An empty server needs reviewed examples to learn sentence construction. Chat alone still teaches associations and feedback.
 
 | Option | What it does |
 |---|---|
 | `--repo <folder>` | Where the engine is: the `clanker` submodule |
+| `--reviewed` | Confirm the training files were checked for complete sentences in context |
 | `--talk <file>` | Conversations for a new mind to learn from |
 | `--book <file>` | A book for a new mind to read |
 | `--outlook full\|even\|empty` | Glass half full, level, or half empty |
@@ -90,9 +91,15 @@ The page asks the running mind for its numbers while it is open, and says when a
 `examples/teach.rs` raises a new mind from conversations and books. `examples/tutor.rs` corrects one from marked lessons: a remark, then replies marked `*` best, `+` good or `-` bad. No reply in a lesson is kept. Only the weights of its words change.
 
 ```bash
-cargo run --release --example teach -- my.words clanker talk.txt book.txt
-cargo run --release --example tutor -- my.words clanker lessons.txt 10
+cargo run --release --example teach -- --reviewed my.words clanker talk.txt book.txt
+cargo run --release --example tutor -- --reviewed my.words clanker lessons.txt 10
 ```
+
+### Checking a training source
+
+Use `cargo run --release --example training_audit -- talk talk.txt` to see retained conversation counts and length bands. Replace `talk` with `lessons` or `book` for those formats. The audit only reads the supplied files. In `sequence` mode, give a frozen development weights path followed by quoted word sequences to inspect three-word counts and endings.
+
+Keep each exchange together, one complete turn per line and a blank line between exchanges. Keep short answers with their question. Check that long turns and quoted speech survived export. Review the source in context before teaching. Only supply `--reviewed` after that check. This is a declaration by the person preparing the source. A terminal mark alone cannot prove a sentence is complete. Suspect groups are skipped as a unit, including lessons with an incomplete comparison. Wrapped prose is joined within paragraphs and unfinished tails are dropped. The web server uses chat for word associations and feedback, and keeps it out of direct sentence construction training. See [the learning process](docs/cognitive-processes.md).
 
 ## What is where
 

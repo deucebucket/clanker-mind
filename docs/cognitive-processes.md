@@ -18,7 +18,7 @@ For the same weights, ordered turns, completed tick numbers and quiet intervals,
 | Review of past decisions | A measured follow-up completes a numerical observation. Larger prediction errors are considered first. The current listener model is applied again to the original readings. | Read-only. Compare calibration on later unseen turns before letting a review influence choice. |
 | Rest and recombination | After 60 quiet seconds an 18-second nap uses a smaller graph window. It starts from a recently reinforced settled word or a prior bridge, and tests fresh routes. | Read-only. Test a full night against a matched awake copy before proposing a change to learned memory. |
 | Quantities and causal reasoning | Exact operations and learned cues have separate development evidence. | Experimental. Compare novel wording and role changes, verify answers, and preserve the original operands through drafting. |
-| Curiosity and planning | A missing relationship, a contradiction or an unresolved goal could direct attention. | Open. Predict how an action changes the remaining uncertainty, test against later evidence, and discard imagined events. |
+| Curiosity and planning | A missing relationship, a contradiction or an unresolved goal could direct attention. | Partial. The input trace checks possible missing information against existing question drafts. Predict how an action changes the remaining uncertainty, test against later evidence, and discard imagined events. |
 | Self-model and social understanding | Compare predicted and observed behavior across turns, tracking the speaker and source of each claim. | Open. Test retractions, viewpoint, uncertainty and identity isolation. No personality scripts. |
 | External perception and action | #64 describes a possible future evidence source. | Disabled. Require provenance, correction, bounded access and privacy tests first. |
 
@@ -31,3 +31,17 @@ A pending comparison holds a participant key and numerical draft information for
 ## Reproduction
 
 Use isolated development weights on SER5 and leave sealed tests alone. The active experiment is #66. The broader acceptance tests belong to #10, #11, #56, #58, #61 and #65. See [WORKLOG](../WORKLOG.md) for measured results. A simulated day checks scheduling, repeatability, work bounds and observations. It cannot establish 24-hour operational stability, language understanding or an improvement in future replies.
+
+## What a thought can demonstrate
+
+A word-web edge counts meetings while a topic is active. It can cross turns. An indirect route has two of these edges. If multiple intermediate words support the same endpoint and the two endpoints have no direct settled edge, Clanker adds the products of route strengths. The display shows the strongest intermediate word on the best supported indirect link, or the strongest individual route if no such link qualified. The number of possible links describes this search.
+
+The voice does a separate calculation. Starting from a word in that path, it tries three seeded continuations. A neighboring pair needs a settled count of at least two. The next word can gain weight from the immediately preceding pair or from an earlier pair in the context. For each candidate stopping point with at least two recorded endings, the score averages the log probabilities of its joins and ending over the word count. A missing supported ending is shown explicitly. Three attempts can converge on the same wording.
+
+Word order is directional. A three-word count measures how often the last word followed the preceding two. Overlapping triples can all be familiar even when their combination is new. Zero means the current settled counts lack that sequence. Filtering and past changes to the weights make claims of historical novelty unreliable. The journal records counts at the time of generation. Older records omit data that was never measured.
+
+## Incomplete input and curiosity
+
+The web service excludes all unreviewed chat from direct grammar, order, shape and ending training, even a well-punctuated message. It still learns word associations, individual classes, facts, topic links and listener feedback. The offline training paths apply structural checks before learning. A suspect turn holds its whole group out so the two surrounding turns never become an invented exchange. Ordinary chat without punctuation can be perfectly meaningful.
+
+The input trace distinguishes an open boundary, an apparent cutoff, a missing role or operand and a possible reference without earlier turns. On a suspected gap, Clanker checks its actual drafts for an interrogative sharing a content word with the input. Earlier-turn availability is scoped to the current participant. Availability does not guarantee that those turns resolve the missing information. Lexical overlap can miss a paraphrase or surface an irrelevant question. No question gains a score bonus. A follow-up needs evidence that it resolves the gap before it can count as a successful clarification. See #67 and #68.

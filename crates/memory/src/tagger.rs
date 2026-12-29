@@ -188,7 +188,7 @@ const BEING: &[&str] = &[
 /// Words that own what follows, and so announce a thing as a marker does.
 const OWNERS: &[&str] = &["my", "our", "your", "his", "her", "their", "its"];
 
-fn closed(word: &str) -> Option<Part> {
+pub(crate) fn closed(word: &str) -> Option<Part> {
     CLOSED
         .iter()
         .find(|(_, words)| words.contains(&word))

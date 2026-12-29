@@ -81,8 +81,9 @@ fn world(world: u64) -> f64 {
     let calm = Reading::from(Vadugwi::NEUTRAL);
     for topic in 0..12 {
         for _ in 0..8 {
-            let ask = format!("topic{topic}");
-            let say = coded(Vadugwi::from_bytes(rng.next_bytes7()));
+            // Explicit turn boundaries for the synthetic teaching dialogue.
+            let ask = format!("topic{topic}?");
+            let say = format!("{}.", coded(Vadugwi::from_bytes(rng.next_bytes7())));
             for _ in 0..5 {
                 mind.overhear(&[(&ask, &calm), (&say, &calm)]);
             }

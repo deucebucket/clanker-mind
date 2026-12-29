@@ -630,18 +630,20 @@ impl Voice {
         )
     }
 
-    pub(crate) fn supported_triplets(&self, words: &[String], fresh: &Self) -> bool {
-        words.len() >= 3
-            && words.windows(3).all(|w| {
+    pub(crate) fn triplets(&self, words: &[String], fresh: &Self) -> Vec<u32> {
+        words
+            .windows(3)
+            .map(|w| {
                 let (Some(&a), Some(&b), Some(&c)) = (
                     self.ids.get(&w[0]),
                     self.ids.get(&w[1]),
                     self.ids.get(&w[2]),
                 ) else {
-                    return false;
+                    return 0;
                 };
-                self.settled_after((a, b), c, fresh) > 0
+                self.settled_after((a, b), c, fresh)
             })
+            .collect()
     }
 
     fn settled_uses(&self, token: Token, fresh: &Self) -> u32 {

@@ -172,31 +172,7 @@ impl Lesson {
     /// or `-` if not, with any words that were wrong after a tab, and an empty
     /// line at the end.
     pub fn parse(text: &str) -> Vec<Self> {
-        let marked = |line: &str| {
-            let (mark, rest) = line.split_once(' ')?;
-            let (good, best) = match mark {
-                "*" => (true, true),
-                "+" => (true, false),
-                "-" => (false, false),
-                _ => return None,
-            };
-            let (text, wrong) = rest.split_once('\t').unwrap_or((rest, ""));
-            Some(Marked {
-                text: text.to_owned(),
-                good,
-                best,
-                wrong: wrong.split_whitespace().map(str::to_owned).collect(),
-            })
-        };
-        text.split("\n\n")
-            .filter_map(|part| {
-                let mut lines = part.trim_matches('\n').lines();
-                Some(Self {
-                    remark: lines.next()?.to_owned(),
-                    drafts: lines.filter_map(marked).collect(),
-                })
-            })
-            .collect()
+        crate::training::lessons(text)
     }
 }
 
@@ -344,6 +320,11 @@ impl<R: Reader> Mind<R> {
         };
         mind.relearn();
         Ok(mind)
+    }
+
+    /// Web input has no trusted review of sentence completeness.
+    pub fn exclude_chat_examples(&mut self) {
+        self.store.exclude_chat_examples();
     }
 
     /// Whether it answers (on by default). Reading every draft is the slow
@@ -695,6 +676,12 @@ impl<R: Reader> Mind<R> {
         let mut ready = Vec::new();
         let (mut subjects, mut felts) = (Vec::new(), Vec::new());
         for lesson in lessons {
+            if std::iter::once(&lesson.remark)
+                .chain(lesson.drafts.iter().map(|d| &d.text))
+                .any(|s| clanker_memory::boundary(s) != clanker_memory::Boundary::Closed)
+            {
+                continue;
+            }
             let good = lesson.drafts.iter().filter(|d| d.good).count();
             let best = lesson.drafts.iter().filter(|d| d.best).count();
             if good == 0 || (good == lesson.drafts.len() && (best == 0 || best == good)) {
@@ -760,6 +747,13 @@ impl<R: Reader> Mind<R> {
     /// read, and learn which words answer which. Call [`Mind::rest`] after
     /// the last one.
     pub fn overhear(&mut self, turns: &[(&str, &Reading)]) {
+        if turns.len() < 2
+            || turns
+                .iter()
+                .any(|(s, _)| clanker_memory::boundary(s) != clanker_memory::Boundary::Closed)
+        {
+            return;
+        }
         if let Some((text, reading)) = turns.first() {
             self.store.read(text, reading);
         }
@@ -786,15 +780,15 @@ impl<R: Reader> Mind<R> {
         talk: &str,
         engines: usize,
     ) -> io::Result<usize> {
-        let turns: Vec<&str> = talk.lines().filter(|l| !l.trim().is_empty()).collect();
+        let groups = crate::training::conversations(talk);
+        let turns: Vec<&str> = groups.iter().flatten().copied().collect();
+        if turns.is_empty() {
+            return Ok(0);
+        }
         let readings = read_all(repo_root, &turns, engines)?;
         let mut at = turns.iter().copied().zip(&readings);
-        for conversation in talk.split("\n\n") {
-            let n = conversation
-                .lines()
-                .filter(|l| !l.trim().is_empty())
-                .count();
-            let part: Vec<_> = at.by_ref().take(n).collect();
+        for group in groups {
+            let part: Vec<_> = at.by_ref().take(group.len()).collect();
             self.overhear(&part);
         }
         self.store.fade();

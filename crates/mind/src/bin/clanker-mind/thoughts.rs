@@ -39,8 +39,12 @@ fn evidence(out: &IdleOutput, endings: u32, version: &str) -> String {
     let continued = out.origin == Origin::Thread;
     let grounded = out.grounded();
     let version = quote(version);
+    let triples = out
+        .triples
+        .as_ref()
+        .map_or_else(|| "null".to_owned(), |n| format!("{n:?}"));
     format!(
-        r#""phase":"{phase}","source":"{source}","continued":{continued},"grounded":{grounded},"version":{version},"evidence":{{"endings":{endings},"links":{:?},"orders":{:?},"support":{},"prior_at":{}}}"#,
+        r#""phase":"{phase}","source":"{source}","continued":{continued},"grounded":{grounded},"version":{version},"evidence":{{"endings":{endings},"links":{:?},"orders":{:?},"support":{},"prior_at":{},"triples":{triples}}}"#,
         out.links, out.orders, out.thought.strength, out.prior_at
     )
 }
@@ -54,7 +58,7 @@ pub(super) fn append(file: &Path, now: u64, sample: &ReflectionSample) -> io::Re
         Activity::Association(out, endings) => {
             let r = &out.thought;
             format!(
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                 now,
                 r.checked,
                 r.inferred,
@@ -71,7 +75,14 @@ pub(super) fn append(file: &Path, now: u64, sample: &ReflectionSample) -> io::Re
                     .collect::<Vec<_>>()
                     .join(" "),
                 endings,
-                sample.version
+                sample.version,
+                out.triples
+                    .as_deref()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" ")
             )
         }
     };
@@ -149,7 +160,22 @@ fn decode(line: &str) -> Option<String> {
     // Old entries cannot be reconstructed honestly from today's weights.
     let metadata = match extra {
         [] => r#""phase":"idle","source":"legacy","continued":false"#.to_owned(),
-        [source, time, support, first, second, pairs, endings, version] => {
+        [source, time, support, first, second, pairs, endings, version, tail @ ..] => {
+            let triples = match tail {
+                [] => None,
+                [raw] => {
+                    let counts = raw
+                        .split_whitespace()
+                        .map(str::parse::<u32>)
+                        .collect::<Result<Vec<_>, _>>()
+                        .ok()?;
+                    if counts.len() != fragment.len().saturating_sub(2) {
+                        return None;
+                    }
+                    Some(counts)
+                }
+                _ => return None,
+            };
             let origin = match *source {
                 "explore" => Origin::Explore,
                 "thread" => Origin::Thread,
@@ -182,6 +208,7 @@ fn decode(line: &str) -> Option<String> {
                 prior_at,
                 links,
                 orders,
+                triples,
                 thought: Reflection {
                     checked,
                     inferred,
@@ -255,6 +282,12 @@ mod tests {
         let old = decode("41\t18\t2\tsky air sun\tblue moon").unwrap();
         assert!(old.contains(r#""source":"legacy""#));
         assert!(!old.contains("evidence"));
+        let v2 = "41\t18\t2\tsky air sun\tsky light blue\tthread\t32\t0.1\t3\t5\t7 8\t4\tv2";
+        assert!(decode(v2).unwrap().contains(r#""triples":null"#));
+        assert!(decode(&format!("{v2}\t6"))
+            .unwrap()
+            .contains(r#""triples":[6]"#));
+        assert!(decode(&format!("{v2}\t6 7")).is_none());
         for bad in ["NaN", "inf", "-7"] {
             assert!(decode(&format!(
                 "41\t18\t2\tsky air sun\tsky light\tthread\t32\t{bad}\t3\t5\t7\t0\tv1"
@@ -284,6 +317,7 @@ mod tests {
                     dreaming: true,
                     links: [21, 7],
                     orders: vec![4],
+                    triples: Some(vec![]),
                     thought: Reflection {
                         checked: 12,
                         inferred: 2,

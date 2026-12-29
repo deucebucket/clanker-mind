@@ -132,6 +132,24 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>Reviewing a conversation</summary>
       <p>Four interleaved speakers, one reset and three independently checked prediction errors. The review compares estimates of the listener’s state. An alternative reply has no observed outcome. Neither the alternatives nor the shared thought log train Clanker.</p>
     </details>
+    <h3 id="training">Complete training examples <small>29 Dec · archived sources</small></h3>
+    <div class="checks">
+      <div><b>621,108</b>Turns checked across 79,075 conversations</div>
+      <div><b>54,441</b>Whole conversations passed the structural screen</div>
+      <div><b>16,553</b>Retained turns of 1–3 words</div>
+      <div><b>44,429</b>Retained turns of 30 or more words</div>
+    </div>
+    <p class="note">One suspect turn holds back the whole exchange. The screen flagged 24,634 groups for review. Some may be valid. Punctuation and word roles cannot certify meaning. Historical weights remain in place.</p>
+    <details><summary>What reached the learner</summary>
+      <p>400,921 turns passed with their groups, including 166,581 of 4–12 words and 173,358 of 13–29 words. Separately, 857 of 2,641 tutoring groups passed the structure and contrast checks. The five novels yielded 23,112 passages.</p>
+      <p>Adding 112 damaged exchanges, an unfinished paragraph tail and a broken tutor comparison to a controlled training run left all three learned files byte-identical to the clean run. In another test, 150 unreviewed chat turns left the voice and grammatical role weights unchanged across a restart. Word associations still changed.</p>
+    </details>
+    <h3 id="inquiry">Missing information <small>29 Dec · observation only</small></h3>
+    <div class="checks">
+      <div><b>84 / 144</b>Controlled turns with a possible gap</div>
+      <div><b>24 / 84</b>Gaps with a draft question sharing a topic word</div>
+    </div>
+    <p class="note">Twelve topics, 50 matching question drafts. The top scoring reply stayed selected in all 144 turns. A word match cannot establish that a question would help. Sixty gaps had no matching draft.</p>
     <h3 id="ranking">Choosing a draft <small class="below">29 Dec · rejected change</small></h3>
     <p>Does discounting words repeated from the current remark help Clanker pick a better answer?</p>
     <div class="checks">

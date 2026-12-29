@@ -21,6 +21,9 @@ pub(crate) fn full_stop_ends(text: &str, at: usize) -> bool {
     if next.is_some_and(|c| c.is_alphanumeric()) {
         return false;
     }
+    if before == "A" && text[at + 1..].trim_start().starts_with(char::is_uppercase) {
+        return false;
+    }
     let word = before.to_lowercase();
     let initial = word.chars().count() == 1
         && word.chars().all(char::is_alphabetic)
@@ -34,8 +37,8 @@ pub(crate) fn full_stop_ends(text: &str, at: usize) -> bool {
 /// Lines wrapped for the page are joined back together, a Project Gutenberg
 /// header and licence are left out, and the text is cut only where a
 /// sentence really ends: at `.`, `!` or `?` (with any closing quotation
-/// marks), or at the end of a paragraph. Paragraphs of a few words with no
-/// closing mark, such as chapter headings, are dropped.
+/// marks), with no invented period at the end of a paragraph.
+/// Reject unclosed tails and structurally unfinished pieces.
 pub fn passages(text: &str) -> Vec<String> {
     let body = match (text.find("*** START OF"), text.find("*** END OF")) {
         (Some(start), Some(end)) if start < end => {
@@ -45,7 +48,9 @@ pub fn passages(text: &str) -> Vec<String> {
         _ => text,
     };
     let mut out = Vec::new();
-    for paragraph in body.replace("\r\n", "\n").split("\n\n") {
+    let lines: Vec<_> = body.lines().collect();
+    for paragraph in lines.split(|line| line.trim().is_empty()) {
+        let paragraph = paragraph.join(" ");
         let flat = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");
         let mut start = 0;
         let mut chars = flat.char_indices().peekable();
@@ -70,23 +75,14 @@ pub fn passages(text: &str) -> Vec<String> {
                     break;
                 }
             }
-            keep(&mut out, &flat[start..stop], true);
+            let piece = flat[start..stop].trim();
+            if crate::boundary(piece) == crate::Boundary::Closed {
+                out.push(piece.to_owned());
+            }
             start = stop;
         }
-        keep(&mut out, &flat[start..], false);
     }
     out
-}
-
-fn keep(out: &mut Vec<String>, piece: &str, closed: bool) {
-    let piece = piece.trim();
-    let words = piece
-        .split_whitespace()
-        .filter(|w| w.chars().any(char::is_alphanumeric))
-        .count();
-    if words >= if closed { 1 } else { 5 } {
-        out.push(piece.to_owned());
-    }
 }
 
 #[cfg(test)]

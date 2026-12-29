@@ -1,6 +1,6 @@
 //! Teach a new mind from conversations, then say each line of a file to it.
 //!
-//! `trial <store> <repo> <conversations> <lines> [bland [pull [whole]]]`: conversations have one
+//! `trial --reviewed <store> <repo> <conversations> <lines> [bland [pull [whole]]]`: conversations have one
 //! turn per line and a blank line between them.
 
 use std::fs;
@@ -10,9 +10,13 @@ use clanker_memory::Fluency;
 use clanker_mind::{Disposition, EngineProcess, Mind};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut source = std::env::args().skip(1);
+    if source.next().as_deref() != Some("--reviewed") {
+        return Err("review the training material for complete sentences in context, then pass --reviewed before the store path".into());
+    }
+    let args: Vec<String> = source.collect();
     let [store, repo, talk, lines, how @ ..] = args.as_slice() else {
-        return Err("trial <store> <repo> <conversations> <lines>".into());
+        return Err("trial --reviewed <store> <repo> <conversations> <lines>".into());
     };
     let engine = EngineProcess::start(repo.as_ref())?;
     let mut mind =
@@ -40,6 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         mind.memory().len(),
         mind.memory().ties()
     );
+    mind.exclude_chat_examples();
     for line in fs::read_to_string(lines)?.lines() {
         let start = Instant::now();
         let reply = mind.hear("robin", line)?;

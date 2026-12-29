@@ -55,6 +55,8 @@ pub struct IdleOutput {
     pub links: [u32; 2],
     /// Settled observations of successive pairs of spoken words.
     pub orders: Vec<u32>,
+    /// Settled counts of three consecutive words. Older logs lack these.
+    pub triples: Option<Vec<u32>>,
 }
 impl IdleOutput {
     /// Local evidence only. This is not a test of meaning or truth.
@@ -73,7 +75,11 @@ impl MemoryStore {
     }
     /// Count whether each three-word window occurs in settled evidence.
     pub fn supported_triplets(&self, words: &[String]) -> bool {
-        self.all.voice.supported_triplets(words, &self.fresh.voice)
+        words.len() >= 3 && !self.triplet_counts(words).contains(&0)
+    }
+    /// Frequency of each consecutive triple in settled word order.
+    pub fn triplet_counts(&self, words: &[String]) -> Vec<u32> {
+        self.all.voice.triplets(words, &self.fresh.voice)
     }
     /// Check the word adjacency evidence for a fragment, including a baseline.
     pub fn settled_chain(&self, words: &[String]) -> bool {
@@ -163,6 +169,7 @@ impl IdleCycle {
             orders.clear();
         }
         Some(IdleOutput {
+            triples: Some(store.triplet_counts(&fragment)),
             thought: Reflection {
                 checked,
                 inferred,
@@ -201,6 +208,7 @@ mod tests {
             fresh: Default::default(),
             settled: 0,
             durable: false,
+            accept_chat_examples: true,
         };
         let mut idle = IdleCycle::default();
         for t in 0..200 {

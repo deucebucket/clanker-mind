@@ -344,7 +344,10 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
 .journalhead span,#journalstatus {font-size:13px;color:var(--dim)}
 #history {overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 24px 20px;overflow-wrap:anywhere}
 .thought {padding:17px 0;border-bottom:1px solid var(--line)}
-.thoughtmeta {font:11px/1.4 var(--mono);color:var(--dim);flex-wrap:wrap}
+.thought .thoughtmeta {position:relative;padding-right:20px;font:11px/1.4 var(--mono);color:var(--dim);flex-wrap:wrap;justify-content:flex-start;gap:4px 13px}
+.thought .expandmark {position:absolute;right:0;top:3px}
+.thought .why .origin {margin:-10px -12px 12px;padding:11px 12px;background:#e4efeb;color:#17433f;font:14px/1.5 var(--font)}
+.thought .why .origin b {display:block;margin-bottom:3px}
 .thoughtmeta .thought-kind {color:var(--you)}
 .thoughtmeta .thought-ground {color:var(--dim)}
 .thought[data-phase=dream] .thoughtmeta .thought-phase {color:#176356}
@@ -453,6 +456,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
     </section>
     <form id="shelf">
       <textarea id="book" aria-label="Text to read" placeholder="Paste the text here" required></textarea>
+      <label><input type="checkbox" id="reviewed" required> I checked this text for complete sentences in context.</label>
       <div class="row"><button class="go" id="readit">Read it</button><span id="readnote"></span></div>
     </form>
     <div id="log" role="log" aria-label="Messages"><div class="hello"><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><b>Talk to Clanker.</b>Each word wakes up others. Watch Clanker connect them, weigh possible replies and learn from what you say.</div></div>
@@ -592,10 +596,10 @@ function routeKind(row) {
   if (source === "legacy") return "Earlier entry";
   if (row.continued) return "Connected";
   if (source === "recent" || source === "revisit") return "Revisited";
-  return "New association";
+  return "Exploring";
 }
 function thoughtGround(row) {
-  if (row.grounded === true) return "Linked words";
+  if (row.grounded === true) return "Learned pairs";
   if (row.grounded === false) return "Possible";
   return "Unrecorded";
 }
@@ -616,6 +620,20 @@ function explainThought(row, index) {
     p("Both distances use root mean square error on a 0–255 scale. No chat text is kept in this log.");
     return details;
   }
+  if(row.evidence && row.fragment?.length){
+    const n=row.fragment.length, counts=row.evidence.triples;
+    const intro=el("div","origin");
+    intro.append(el("b",null,"Built from "+(n-1)+(n===2?" learned word pair":" learned word pairs")));
+    let outcome="The earlier log recorded the joins. It cannot tell whether the full wording was familiar.";
+    if(n===2) outcome="The whole pair had been seen before.";
+    else if(Array.isArray(counts)){
+      if(counts.includes(0)) outcome="At least one three-word sequence has no surviving count. Clanker joined familiar pairs across that gap.";
+      else if(n===3) outcome="These three words occurred in this order "+counts[0]+(counts[0]===1?" time":" times")+", possibly inside a longer sentence.";
+      else outcome="All "+counts.length+" three-word sequences had been seen. The full wording could still be a new combination.";
+    }
+    intro.append(document.createTextNode(outcome));
+    details.append(intro);
+  }
   h("Why this path");
   const sourceText={
     explore:"It scanned a rotating slice of associations.",
@@ -634,30 +652,42 @@ function explainThought(row, index) {
     }
     const path=Array.isArray(row.path)?row.path:[];
     const links=Array.isArray(evidence.links)?evidence.links:[];
-    h("How often each path pair appeared together");
+    if(path.length===3){
+      p("Clanker checked "+row.checked+" routes in the word web and found "+row.inferred+(row.inferred===1?" possible link":" possible links")+" supported by multiple routes.");
+      if(evidence.support>0) p("It inferred a possible link between “"+path[0]+"” and “"+path[2]+"”. The strongest route went through “"+path[1]+"”.");
+    }
+    h("What it learned from conversations");
+    p("These words shared a topic. They could be in different turns or in either order.");
     if(path.length>1 && links.length) {
       const list=el("ul");
       for(let i=0;i<Math.min(path.length-1,links.length);i++) list.append(el("li",null,`${path[i]} and ${path[i+1]} · ${links[i].toLocaleString()} ${links[i]===1?"time":"times"}`));
       details.append(list);
     } else p("No counts for path pairs were recorded.");
-    if(Number(evidence.support)>0) p(`Several routes led here. Their combined weight was ${Number(evidence.support).toFixed(3)}.`);
-    else p("It followed a single path. No new link had enough independent routes in this check.");
+    if(Number(evidence.support)>0) p(`Adding the weight of each route gave ${Number(evidence.support).toFixed(3)}.`);
+    else p("No indirect link qualified. This was the strongest individual route checked.");
     const fragment=Array.isArray(row.fragment)?row.fragment:[];
     const orders=Array.isArray(evidence.orders)?evidence.orders:[];
     if(fragment.length){
-      h("Why these words");
-      p("Clanker began with “"+fragment[0]+"” from the path. It used learned word order to compare three possible continuations and where to stop.");
+      h("What Clanker composed");
+      p("The path supplied “"+fragment[0]+"”. Clanker tried three continuations, one word at a time. It compared how often each word followed the previous one or two words, and where those runs ended.");
+
     }
-    h("How often each word followed the last");
+    h("Learned word order");
     if(fragment.length>1 && orders.length) {
       const list=el("ul");
       for(let i=0;i<Math.min(fragment.length-1,orders.length);i++) list.append(el("li",null,`${fragment[i]} then ${fragment[i+1]} · ${orders[i].toLocaleString()} times`));
       details.append(list);
-      if(evidence.endings>=2) p("Clanker saw a sentence end after the final pair "+evidence.endings+" times.");
+      if(fragment.length>3 && Array.isArray(evidence.triples)){
+        h("Three words in a row");
+        const triples=el("ul");
+        evidence.triples.forEach((n,i)=>triples.append(el("li",null,fragment.slice(i,i+3).join(" ")+" · "+n.toLocaleString()+(n===1?" time":" times"))));
+        details.append(triples);
+      }
+      if(evidence.endings>=2) p("It learned "+evidence.endings+" endings after “"+fragment.slice(-2).join(" ")+"”. This count applies only to the last pair.");
       else p("It stopped without a well established ending.");
     } else p("No wording met the evidence threshold.");
   }
-  if(evidence) p("Word links alone cannot establish whether the idea is true.");
+  if(evidence) p("Word patterns alone cannot tell whether the idea is true or fits the original topic.");
   return details;
 }
 $("pause").addEventListener("click",()=>{
@@ -693,7 +723,7 @@ async function reflection() {
     }
     thoughtState(sample.phase);
     if($("clock").textContent==="At rest") $("clock").textContent="Between turns";
-    $("idle").textContent=sample.checked+" paths · "+sample.inferred+" "+(sample.inferred === 1 ? "candidate" : "candidates");
+    $("idle").textContent=sample.checked+" paths · "+sample.inferred+" "+(sample.inferred === 1 ? "possible link" : "possible links");
     $("idle").title="Background check "+sample.tick+" · strongest indirect support "+sample.strength.toFixed(3);
     if(sample.tick===lastTick) return;
     lastTick=sample.tick;
@@ -828,9 +858,21 @@ function showUsed(u) {
 
 // The reply is ready before the brain has shown how it came about, so it is
 // said first and the steps are replayed beside it, until the next remark.
-function play(mine, r, st, parts, used, id, structure = [], measured = false, ties = 0, roles = []) {
+function play(mine, r, st, parts, used, id, structure = [], measured = false, ties = 0, roles = [], input = null) {
   const came = r.recalled.map(w => w.word);
   meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`, ...(r.minded.length ? ["talk is about " + r.minded.slice(0, 4).map(m => m.word).join(", ")] : [])]);
+  if (input) {
+    const hint={cut:"Possible cutoff or open quotation",empty:"No words detected",open:"No end mark · completeness uncertain",clause:"A clause may be missing",noun:"A noun may be missing",object:"An object may be missing",value:"A value may be missing",operand:"An operand may be missing",reference:"Possible reference without earlier context"}[input.boundary];
+    const check=el("details","analysis inquiry");
+    check.append(el("summary",null,hint || "Sentence boundary detected"));
+    check.append(el("div",null,input.prior?"Earlier turns are available for this speaker.":"No earlier turn is available for this speaker."));
+    check.append(el("div",null,"Chat can update word associations and feedback. It does not teach sentence order or endings."));
+    if (hint && !["empty","open"].includes(input.boundary)){
+      check.append(el("div",null,"Questions in the drafts sharing a topic word · "+input.questions.length+". This check does not change the reply."));
+      for(const i of input.questions) check.append(el("div",null,r.drafts[i].text));
+    }
+    mine.append(check);
+  }
   if (roles.length || parts?.length) {
     const details=el("details","analysis categories");
     const clear=roles.filter(t=>t[2]).length;
@@ -1002,8 +1044,9 @@ function key() {
   if (!k) { k = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join(""); try { localStorage.setItem("clanker-key", k); } catch {} }
   return k;
 }
+$("book").addEventListener("input",()=>{ $("reviewed").checked=false; });
 async function post(path, body) {
-  const res = await fetch(path, { method: "POST", headers: { "X-Clanker": "1", "X-Clanker-Key": key(), "Content-Type": "text/plain" }, body });
+  const res = await fetch(path, { method: "POST", headers: { "X-Clanker": "1", "X-Clanker-Key": key(), ...(path==="/read" && $("reviewed").checked ? {"X-Clanker-Reviewed":"1"} : {}), "Content-Type": "text/plain" }, body });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -1017,7 +1060,7 @@ $("say").addEventListener("submit", async e => {
   const mine = bubble("you", who, text);
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
   gauge("processor", "measuring", 0); playing = true; $("thought-state").textContent="Replying"; $("reflection").dataset.phase="idle";
-  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure, out.measured, out.ties_added, out.roles); }
+  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure, out.measured, out.ties_added, out.roles, out.input); }
   catch (err) { mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); $("thought-state").textContent="Idle"; }
   finally { playing = false; $("thought-state").textContent=paused?"Paused":"Idle"; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
@@ -1025,7 +1068,7 @@ $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classLis
 $("shelf").addEventListener("submit", async e => {
   e.preventDefault();
   $("readit").disabled = true; $("readnote").textContent = "Reading. A long book takes a few minutes.";
-  try { const out = await post("/read", $("book").value); $("readnote").textContent = `Read ${out.read.toLocaleString()} sentences and kept only what they did to the weights.`; showState(out.state); $("book").value = ""; energize("learn",out.read/(out.read+10),out.read+" read"); setDetail("learn",out.read+" sentences read"); inspect("learn"); }
+  try { const out = await post("/read", $("book").value); $("readnote").textContent = `Read ${out.read.toLocaleString()} sentences and kept only what they did to the weights.`; showState(out.state); $("book").value = ""; $("reviewed").checked=false; energize("learn",out.read/(out.read+10),out.read+" read"); setDetail("learn",out.read+" sentences read"); inspect("learn"); }
   catch (err) { $("readnote").textContent = "Could not read it: " + err.message; }
   finally { $("readit").disabled = false; }
 });
@@ -1084,7 +1127,7 @@ async function showPage(jump=true){
         meta.append(el("span","thought-kind",r.alternatives+(r.alternatives===1?" alternative":" alternatives")));
         item.append(el("p",null,"Prediction error · "+r.miss.toFixed(2)),el("div","route","Alternative forecast · "+r.shift.toFixed(2)+" points apart"));
       }else{
-        meta.append(el("span","thought-kind",routeKind({...row,source})),el("span",null,`${row.checked} paths · ${row.inferred} ${row.inferred === 1 ? "candidate" : "candidates"}`));
+        meta.append(el("span","thought-kind",routeKind({...row,source})),el("span",null,`${row.checked} paths · ${row.inferred} ${row.inferred === 1 ? "possible link" : "possible links"}`));
         if(row.fragment.length) item.append(el("p",null,row.fragment.join(" ")));
         item.append(el("div","route",row.path.join(" → ")));
       }

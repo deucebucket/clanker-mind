@@ -45,6 +45,8 @@ def validate_rows(rows):
         assert len(evidence["links"]) == 2 and min(evidence["links"]) > 0
         assert 0 <= evidence["endings"] and row["version"]
         assert len(evidence["orders"]) == max(len(fragment)-1,0)
+        assert len(evidence["triples"]) == max(len(fragment)-2,0)
+        assert all(isinstance(n,int) and n >= 0 for n in evidence["triples"])
         if fragment:
             assert row["grounded"] and min(evidence["orders"]) >= 2
             assert {w.casefold() for w in fragment} & {w.casefold() for w in path}, row
@@ -158,6 +160,9 @@ def main():
                 first_thought.click()
                 assert first_thought.get_attribute("aria-expanded") == "true"
                 assert why.is_visible()
+                assert "learned word pair" in why.inner_text()
+                assert "possible link" in why.inner_text()
+                assert "last pair" in why.inner_text()
                 assert why.evaluate("el => getComputedStyle(el).display !== 'none'")
                 first_thought.click()
                 assert first_thought.get_attribute("aria-expanded") == "false"

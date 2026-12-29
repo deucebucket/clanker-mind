@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! clanker-mind <store file> [--repo <path with engine/>] [--outlook full|even|empty] [--port 7717]
-//!              [--public <host name>[,<host name>...]] [--talk <conversations>] [--book <text file>]
+//!              [--public <host name>[,<host name>...]] [--reviewed] [--talk <conversations>] [--book <text file>]
 //!              [--log <folder>] [--rate <folder>] [--owner-at <host name>[,<host name>...]]
 //!              [--visitor-address <header>]
 //! ```
@@ -295,6 +295,7 @@ fn hold<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn main() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
+    let mut reviewed = false;
     let mut store = None;
     let mut repo = PathBuf::from(".");
     let mut disposition = Disposition::HALF_FULL;
@@ -320,6 +321,7 @@ fn main() -> io::Result<()> {
             "--visitor-address" => {
                 exposure.visitor_address = Some(value()?.to_ascii_lowercase());
             }
+            "--reviewed" => reviewed = true,
             "--talk" => talk = Some(PathBuf::from(value()?)),
             "--rate" => rate = Some(PathBuf::from(value()?)),
             "--log" => log = Some(PathBuf::from(value()?)),
@@ -336,6 +338,9 @@ fn main() -> io::Result<()> {
         }
     }
     let store = store.ok_or_else(|| bad("give the path of the memory file to open or create"))?;
+    if !reviewed && (talk.is_some() || book.is_some()) {
+        return Err(bad("review the source for complete sentences in context and pass --reviewed with --talk or --book"));
+    }
     let reader = EngineProcess::start(&repo)?;
     let mut mind =
         Mind::open(&store, reader, disposition, true).map_err(|e| bad(&format!("{e:?}")))?;
@@ -348,6 +353,7 @@ fn main() -> io::Result<()> {
             mind.read_book(&std::fs::read_to_string(path)?)?;
         }
     }
+    mind.exclude_chat_examples();
     mind.know_self("name", "Clanker")?;
     let address = if exposure.public.is_some() {
         "0.0.0.0"
@@ -501,6 +507,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     let (method, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
     let (method, path) = (method.to_owned(), path.to_owned());
     let port = stream.local_addr()?.port();
+    let mut reviewed = false;
     let (mut length, mut trusted, mut local) = (0usize, false, false);
     let (mut key, mut owner) = (String::new(), String::new());
     let (mut asked_for, mut forwarded, mut plain) = (String::new(), false, false);
@@ -521,6 +528,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             forwarded |= exposure.passed_on(name);
             match name.to_ascii_lowercase().as_str() {
                 "content-length" => length = value.trim().parse().unwrap_or(0),
+                "x-clanker-reviewed" => reviewed = value.trim() == "1",
                 "x-clanker" => trusted = value.trim() == "1",
                 "x-clanker-key" => {
                     key = value
@@ -700,7 +708,16 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                         )
                     }),
             );
+            let inquiry = mind.inquiry(&who, text);
             let reply = mind.hear(&who, text)?;
+            let matches = list(reply.drafts.iter().enumerate().filter_map(|(index, d)| {
+                let n = mind.question_overlap(&inquiry, &d.text);
+                (n > 0).then(|| index.to_string())
+            }));
+            let input = format!(
+                r#"{{"boundary":"{}","prior":{},"questions":{matches},"voice_training":false}}"#,
+                inquiry.gap, inquiry.prior
+            );
             let measured = mind.turns_learned_from() > turns_before;
             hold(&shared.reviews).observe(&who, &reply, measured);
             let ties_added = mind.memory().talk_ties().saturating_sub(ties_before);
@@ -720,7 +737,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 _ => "null".to_owned(),
             };
             let json = format!(
-                "{{\"id\":{id},\"parts\":{parts},\"roles\":{roles},\"used\":{},\"reply\":{},\"state\":{},\"measured\":{measured},\"ties_added\":{ties_added}}}",
+                "{{\"id\":{id},\"input\":{input},\"parts\":{parts},\"roles\":{roles},\"used\":{},\"reply\":{},\"state\":{},\"measured\":{measured},\"ties_added\":{ties_added}}}",
                 usage(&used),
                 reply_json(&reply),
                 state(&mind, &shared.version, public, Some(&who))
@@ -785,6 +802,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             "403 Forbidden",
             "text/plain",
             "reading is off on the public page",
+        ),
+        ("POST", "/read") if !reviewed => respond(
+            stream,
+            "400 Bad Request",
+            "text/plain",
+            "review the text for complete sentences in context first",
         ),
         ("POST", "/read") => {
             if body.trim().is_empty() {
@@ -1121,6 +1144,7 @@ mod tests {
                     dreaming: false,
                     links: [2, 4],
                     orders: vec![],
+                    triples: Some(vec![]),
                     prior_at: 0,
                     thought: Reflection {
                         checked: 12,

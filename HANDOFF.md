@@ -129,3 +129,5 @@ The server follows `main` by itself, about every ten minutes, and keeps its word
 - **Teaching data was mostly written by a language model** (SODA). Say so wherever the project is described.
 - **Ratings on the site are saved but do not change weights yet.** [#4](https://github.com/deucebucket/clanker-mind/issues/4)
 - **The engine is blind to names**, since words are lowercased before it looks at who did what.
+
+**Training sources and inquiry, 29 Dec.** See #67 and #68 before teaching. Use the training_audit example first. Review complete groups, then use the documented --reviewed flag. A structural pass cannot certify semantic completeness. No public chat enters sentence order training. The read-only gap check is a diagnostic. Do not promote question drafts on lexical overlap alone. The old live weights still include their original sources.
