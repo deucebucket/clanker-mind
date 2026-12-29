@@ -52,6 +52,43 @@ if [ -z "${1:-}" ]; then
   fi
 fi
 
+host="$(sed -n 's/^SPACE_HOST=\([^,]*\).*/\1/p' "$home/site.env")"
+ask() { curl -sf -m 60 -H "Host: $host" -H "X-Clanker: 1" -H "X-Clanker-Key: 0000000000000000" "${@:2}" "http://127.0.0.1:$1"; }
+
+record_deployment() {
+  local next
+  next="$(mktemp "$home/.deployed.XXXXXX")"
+  printf '%s\n' "$want" > "$next"
+  mv -f "$next" "$home/deployed"
+}
+
+# Root documentation is outside the build context. space/README.md is
+# inside it. Compare both trees including mode changes and submodules,
+# independent of rename detection or which commits the timer missed.
+same_service() {
+  local live image previous latest
+  [[ "$have" =~ ^[a-f0-9]{40}$ ]] || return 1
+  [ "$(git rev-parse HEAD)" = "$have" ] || return 1
+  git diff --quiet --no-ext-diff --no-renames --ignore-submodules=none "$have" "$want" -- \
+    . ':(top,exclude,literal)README.md' ':(top,exclude)docs/**' || return 1
+  live="$(docker inspect -f '{{.State.Running}} {{.Image}}' "$name")" || return 1
+  image="${live#true }"
+  [[ "$live" = "true $image" && "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  previous="$(docker image inspect -f '{{.Id}}' "$name:${have:0:12}")" || return 1
+  latest="$(docker image inspect -f '{{.Id}}' "$name:latest")" || return 1
+  [ "$previous" = "$image" ] && [ "$latest" = "$image" ] || return 1
+  ask 7860/state -m 5 >/dev/null || return 1
+  # Retain the matching tag for the next comparison and manual rollback.
+  docker tag "$image" "$name:${want:0:12}" || return 1
+}
+
+if [ -z "${1:-}" ] && same_service; then
+  git checkout -q --detach "$want"
+  record_deployment
+  echo "${want:0:8} keeps the running mind"
+  exit 0
+fi
+
 work="$(mktemp -d "$home/.deploy.XXXXXX")"
 clean() { docker rm -f "$name-trial" >/dev/null 2>&1 || true; rm -rf "$work"; }
 trap clean EXIT
@@ -65,8 +102,6 @@ links="$(find space crates Cargo.toml Cargo.lock clanker/engine "$work/build" -t
 [ -z "$links" ] || refuse "it has symbolic links in it"
 docker build -q -t "$name:${want:0:12}" "$work/build" >/dev/null || refuse "it does not build"
 
-host="$(sed -n 's/^SPACE_HOST=\([^,]*\).*/\1/p' "$home/site.env")"
-ask() { curl -sf -m 60 -H "Host: $host" -H "X-Clanker: 1" -H "X-Clanker-Key: 0000000000000000" "${@:2}" "http://127.0.0.1:$1"; }
 up() { for _ in $(seq 60); do ask "$1/state" >/dev/null 2>&1 && return; sleep 1; done; return 1; }
 
 mkdir "$work/data"
@@ -91,5 +126,5 @@ if ! serve; then
   serve || echo "the version before it does not start either" >&2
   refuse "it did not come up in service"
 fi
-echo "$want" > "$home/deployed"
+record_deployment
 echo "${want:0:8} is in service"
