@@ -298,6 +298,21 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="choice-recall">Where did the two choices go? <small class="below">29 Dec · offline</small></h3>
+    <p>Suppose you mention tea and coffee, then ask “Which of the two would you choose?” Clanker needs to recover the options, put them into drafts and pick an answer. We checked each step separately.</p>
+    <div class="checks">
+      <div><b>0 of 3,219</b>Drafts naming either option when the question referred back to the first turn</div>
+      <div><b>78 of 144</b>Questions with an option in the drafts when the speaker repeated both names</div>
+      <div><b>53 of 144</b>Replies mentioning an option when the speaker repeated both names</div>
+      <div><b>2 of 24</b>Independently written requests where the experimental reader identified both options</div>
+    </div>
+    <details><summary>Does a mention count as a choice?</summary>
+      <p>No. Asked to choose between a novel and a comic, Clanker asked about a favorite comic book. Six replies mentioned an option in the independent set. One clearly picked coffee. Another suggested going inside. The reader left all 24 control cases alone.</p>
+      <p>The reader found both options and the correct turn in all 408 requests built from familiar patterns and ignored 288 controls. That result did not carry over to varied wording. It missed 22 requests, including alternatives described by several words.</p>
+      <p>We then gave both earlier options the same weight as freshly mentioned words on 144 follow-ups. One reply changed on the larger copy. It said “I love history!” when offered history and science. Reversing the options or adding a courtesy phrase lost the effect. No replies changed on the smaller copy. All 15 control conversations on each copy kept identical drafts.</p>
+      <p>A revised reader found 6 of those same 24 choices. On a fresh set with intervening turns, it fell from 2 of 24 to 1 of 24. An update about a map made it drop the earlier choice of routes. Both readers abstained on all 24 new controls.</p>
+      <p>On SER5 we varied 24 pairs, their order, the opening and whether the question repeated the names. The first three figures use the larger frozen bank. The smaller bank had no mentions in 3,456 drafts on indirect questions. With repeated names it had mentions in 58 of 144 pools and 11 replies. Removing the score for agreement between drafts lost more mentions than it gained on both banks. <a href="https://github.com/deucebucket/clanker-mind/issues/140">Choice experiments</a></p>
+    </details>
     <h3 id="predicate-transfer">Can Clanker let go of an old answer? <small class="below">29 Dec · offline</small></h3>
     <p>A speaker first described feeling happy about a concert. Later they corrected that to bored. When Clanker could not read the new feeling, the old one stayed available. The revised reader dropped the old answer, but more natural wording still fooled it.</p>
     <div class="checks">
@@ -587,12 +602,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <p class="note">Each run used 238 turns including 24 new matched dialogues. On their 48 questions the wider search reached 48/48 in recall for both copies. The larger copy produced zero drafts with the complete set of expected words on those questions, the smaller copy two. No winner passed this word check. Word presence alone cannot prove an answer. The experiment changes several parts of search together and stays off the live site.</p>
     <h3 id="dream-trial">Can a dream improve a choice? <small class="below">29 Dec · no gain</small></h3>
     <div class="checks">
-      <div><b>9,600 steps</b>Eight simulated quiet hours per copy</div>
+      <div><b>9,600 steps</b>Eight hours at three seconds per step</div>
       <div><b>970</b>Distinct dream associations on the larger copy</div>
       <div><b>12 / 5,362</b>Cases where dream links affected a candidate score</div>
       <div><b>0 changes</b>Winners changed by dream links alone</div>
     </div>
     <p class="note">Adding waking associations also changed one choice between two distractors. Shuffled links lost one correct choice. The smaller copy produced no eligible links. This compares ten supplied options per case. No dream weight was installed on the site. <a href="https://github.com/deucebucket/clanker-mind/issues/76">Correction trials</a></p>
+    <details><summary>Did longer prompts or repeated words change the result?</summary>
+      <p>We ran the larger copy for eight real hours on SER5. All five sets of totals matched the accelerated run, including the shuffled control. The larger copy chose the recorded reply in 1,996 of 5,362 cases before adding links.</p>
+      <p>In the accelerated run, dream links affected scores for 4 of 3,023 prompts up to 12 words and 8 of 2,339 longer prompts. We counted every word. These groups describe input length only. The one change from waking links selected a distractor four words longer on a longer prompt.</p>
+      <p>Before and after adding dream links, the selected option exactly repeated the prompt four times on the larger bank and three times on the smaller one. This checks supplied choices only. It cannot measure how often Clanker copies text when writing its own replies.</p>
+      <p>After scoring, we tested 256 invented corrections on a separate copy. A negative vote weakened the link. Repeating the vote did nothing. Changing that same vote to positive strengthened it. This shows the arithmetic works. It does not show that real feedback improves conversation.</p>
+    </details>
     <h3 id="flow-test">Flow and the local editor <small>29 Dec · Chromium on SER5</small></h3>
     <div class="checks">
       <div><b>72 views</b>12 sizes, three views and both motion settings</div>
