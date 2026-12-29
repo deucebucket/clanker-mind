@@ -169,6 +169,10 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Idle and dream output never enters training. Seeing the same line again adds no evidence for it. In two simulations on identical weights, each run covered 32 sessions of 15 minutes. Both included naps. Within individual sessions, 32 repeats occurred in the reset trial and 33 in the resumed trial.</p>
       <p>Resuming changes which paths are explored. Familiar associations can still recur. Distinct wording alone says nothing about meaning. <a href="https://github.com/deucebucket/clanker-mind/issues/66">Restart evidence</a></p>
     </details>
+    <details><summary>Can Clanker pick up the same train of thought?</summary>
+      <p>In the lab we restarted the worker before every step of eight simulated hours. With just the search position, 6,638 of 7,386 waking steps and 2,184 of 2,214 dream steps differed from an uninterrupted run.</p>
+      <p>With up to 448 bytes of word references and cue times, all 9,600 steps matched, including quiet steps. We held the weights and nap schedule fixed. This test ran in memory. The live server still saves only the counter. <a href="#dream-trial">Did dream links improve answers?</a></p>
+    </details>
     <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
     <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. That left 120,444 candidates for review. If a paragraph lost words during sentence splitting, the entire paragraph was held. A separate lab copy read 37 of 54 manually inspected paragraphs from three books. Review caught a fragment that the screen missed. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
     <h3 id="perspective">Who feels happy? <small class="below">29 Dec · experimental</small></h3>

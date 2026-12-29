@@ -1,5 +1,6 @@
 //! Transient attention between turns. Only observed weights supply evidence.
 //! A cue is one word plus metadata. No generated wording returns to the cycle.
+mod checkpoint;
 use super::{MemoryStore, Reflection};
 use std::collections::VecDeque;
 use std::time::Duration;

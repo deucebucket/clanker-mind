@@ -36,6 +36,8 @@ def check(url):
                         page.screenshot(path=f'reports{width}.png')
                     page.get_by_text('Can a thought reinforce itself?').click()
                     assert '8,599 of 9,508' in page.locator('#idle-restart + p + .checks').inner_text()
+                    page.get_by_text('Can Clanker pick up the same train of thought?').click()
+                    assert 'all 9,600 steps matched' in page.locator('#tests').inner_text()
                     assert '348-case' in page.locator('#tests').inner_text()
                     page.get_by_text('What changes when someone chats?').click()
                     words = page.locator('#word-audit + p + .checks').inner_text()
