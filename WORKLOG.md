@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 · Two different kinds of interruption
+
+We tested an alternative reader for pairs with articles, matching noun heads and changed addressees. A new subject suspends a bare reference. The option names stay available for an explicit reference to the two earlier choices. The change remains confined to the frozen experiment. Nothing teaches the mind a preference.
+
+With --carry-options --strict it matched all 696 constructed histories. On a replay of the first 48 independent histories it found 6/24 requests instead of 2/24. On a fresh 48-history set with intervening turns it found 1/24 instead of 2/24. Both readers left all 24 controls in each set alone. A map update was relevant to a previous route choice, yet the new reader suspended that choice. This is a regression. Both readers fail too often to use for public conversation. The fresh set is tools/choice_second_blind.py, SHA-256 d6e6f3837aec94888a4604c0da3e24549a1c1b4486cacf7820adc8e54bfa4716. Run tools/check_choice_scope.py with --blind --second, then omit --second for the previous set. These are binding scores only.
+
+The first paired speech harness incorrectly required identical drafts when a user supplied a replacement offer and referred to it later. Both banks failed that assertion. The corrected harness checks that the replacement, in order, comes from turn two and separately checks unchanged pools on controls. No failed run is used as evidence of a speech gain.
+
 ### 29 Dec · #140 #62 · Where do the choices disappear?
 
 SER5, draft #82, frozen weights. The full and smaller banks had 6,276 and 6,432 second-turn drafts across 288 histories each. Each bank saw 24 option pairs in both orders, with three openings and two question forms. When the visitor named both options again, at least one name appeared in 78/144 full-bank pools and 58/144 smaller-bank pools. Winners named at least one in 53 and 11 respectively, exactly one in 48 and 10. No winner exactly repeated a complete input turn. Removing draft agreement on those same pools changed 181 and 180 winners across both forms per bank. It gained 3 and lost 8 mentions on full, gained 2 and lost 7 on smaller. A global score change looks unpromising.

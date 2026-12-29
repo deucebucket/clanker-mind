@@ -8,6 +8,7 @@ pub(super) struct Choices {
     active: Option<(String, String, u64)>,
     asked: bool,
     carry: bool,
+    interrupted: bool,
 }
 
 fn action(word: &str) -> bool {
@@ -74,7 +75,7 @@ fn request(words: &[&str], question: bool) -> bool {
         return false;
     }
     if let Some(first) = w.first() {
-        if action(first) && *first != "take" && *first != "prefer" {
+        if matches!(*first, "pick" | "choose" | "select") {
             return true;
         }
     }
@@ -82,10 +83,12 @@ fn request(words: &[&str], question: bool) -> bool {
         return false;
     }
     w.windows(3).any(|s| {
-        matches!(s[0], "would" | "do" | "will" | "could" | "can") && s[1] == "you" && action(s[2])
-    }) || w.windows(4).any(|s| {
-        matches!(s[0], "would" | "do") && s[1] == "you" && s[2] == "rather" && action(s[3])
-    })
+        matches!(s[0], "would" | "do" | "will" | "could" | "can")
+            && s[1] == "you"
+            && (action(s[2]) || matches!(s[2], "like" | "want"))
+    }) || w
+        .windows(4)
+        .any(|s| matches!(s[0], "would" | "do") && s[1] == "you" && s[2] == "rather" && label(s[3]))
 }
 
 fn alternatives<'a>(words: &[&'a str]) -> Option<(&'a str, &'a str)> {
@@ -93,7 +96,17 @@ fn alternatives<'a>(words: &[&'a str]) -> Option<(&'a str, &'a str)> {
     if separators != 1 || disallowed(words) {
         return None;
     }
+    // Articles identify the edge of a noun phrase. Accept one content
+    // word, or contrasting modifiers of the very same explicit head.
+    let article = |w: &str| matches!(w, "the" | "a" | "an");
     let (left, right) = match words {
+        [.., d, a, head, "or", e, b, other]
+            if article(d) && article(e) && head == other && label(head) =>
+        {
+            (*a, *b)
+        }
+        [.., d, a, "or", e, b] if article(d) && article(e) => (*a, *b),
+        [.., "between", d, a, "and", e, b] if article(d) && article(e) => (*a, *b),
         [.., "between", a, "and", b] => (*a, *b),
         [a, "or", b] => (*a, *b),
         [.., verb, a, "or", b]
@@ -135,10 +148,28 @@ impl Choices {
                 self.asked = false;
                 continue;
             }
-            let ask = request(&words, question)
-                && !words
-                    .windows(2)
-                    .any(|p| matches!(p, ["for", "me" | "him" | "her" | "us" | "them"]));
+            // A name preceding a comma may direct the choice to someone
+            // else. Unknown recipients cannot borrow this chat's choice.
+            let other = body.split_once(',').is_some_and(|(head, _)| {
+                label(head)
+                    && !matches!(
+                        head,
+                        "clanker" | "please" | "thanks" | "well" | "so" | "okay"
+                    )
+            }) || words
+                .windows(2)
+                .any(|p| p[0] == "for" && !matches!(p[1], "you" | "your" | "yourself"));
+            if other
+                && (question
+                    || request(&words, question)
+                    || words.contains(&"or")
+                    || words.contains(&"between"))
+            {
+                self.active = None;
+                self.asked = false;
+                continue;
+            }
+            let ask = request(&words, question);
             let mut pair = None;
             let mut ambiguous = false;
             for clause in body.split([',', ':', '—']) {
@@ -181,12 +212,24 @@ impl Choices {
                 continue;
             }
             if let Some((a, b)) = pair {
+                self.interrupted = false;
                 self.active = Some((a.into(), b.into(), self.turn));
             }
             if ask {
-                let points_back = words
-                    .iter()
-                    .any(|w| matches!(*w, "which" | "one" | "two" | "either" | "those" | "them"));
+                let explicit = words.windows(2).any(|p| {
+                    matches!(
+                        p,
+                        ["the" | "those", "two" | "options" | "choices"] | ["of", "those" | "them"]
+                    )
+                });
+                let pronoun = words.windows(2).any(|p| {
+                    matches!(
+                        p,
+                        ["which", "one" | "would" | "do" | "will" | "could"]
+                            | ["pick" | "choose" | "prefer" | "select", "one" | "either"]
+                    )
+                });
+                let points_back = explicit || (pronoun && !self.interrupted);
                 self.asked = self.active.is_some() && (pair.is_some() || points_back);
                 if !self.asked {
                     self.active = None;
@@ -196,6 +239,18 @@ impl Choices {
                 self.asked = false;
             } else if pair.is_some() {
                 self.asked = false;
+            } else if let Some((a, b, _)) = &self.active {
+                // Keep the pair available for an explicit reference, but a
+                // bare pronoun after a new subject has no reliable referent.
+                let related = words.iter().any(|w| *w == a || *w == b);
+                let incidental = matches!(
+                    words.first(),
+                    Some(&"thanks" | &"thank" | &"please" | &"it's" | &"it")
+                );
+                if !related && !incidental {
+                    self.interrupted = true;
+                    self.asked = false;
+                }
             }
         }
     }
@@ -235,6 +290,49 @@ impl super::Local {
 #[cfg(test)]
 mod tests {
     use super::super::Local;
+
+    #[test]
+    fn recipient_and_topic_changes_interrupt_ellipsis() {
+        for interruption in [
+            "The bus is late.",
+            "Nora, which one would you choose?",
+            "Would you choose one for Mara?",
+            "Pick one for the customer.",
+            "Would you choose olive or walnut for them?",
+            "Would you choose the dry route or the steep hill?",
+            "Which train would you take?",
+        ] {
+            let mut chat = Local::default();
+            chat.freeze_weights();
+            chat.carry_choices();
+            let state = chat.choices.as_mut().unwrap();
+            state.observe("I am deciding between a train and a bus.");
+            state.observe("I am deciding between tea and coffee.");
+            state.observe(interruption);
+            assert!(chat.choice_evidence().is_none(), "{interruption}");
+            assert!(
+                chat.prior_options("Which one would you pick?").is_none(),
+                "{interruption}"
+            );
+        }
+    }
+
+    #[test]
+    fn compare_only_like_heads_and_keep_source_order() {
+        for (text, pair) in [
+            (
+                "Would you choose a window seat or an aisle seat?",
+                ("window", "aisle"),
+            ),
+            ("Would you rather use a hammer or a saw?", ("hammer", "saw")),
+            ("Would you like the oak or the maple?", ("oak", "maple")),
+        ] {
+            let mut state = super::Choices::default();
+            state.observe(text);
+            assert!(state.asked, "{text}");
+            assert_eq!(state.active, Some((pair.0.into(), pair.1.into(), 1)));
+        }
+    }
 
     #[test]
     fn only_frozen_and_explicitly_enabled_conversations_can_carry() {

@@ -46,7 +46,10 @@ def main():
     blind="--blind" in sys.argv
     speech="--speech" in sys.argv
     if blind:
-        from choice_scope_blind import cases
+        if "--second" in sys.argv:
+            from choice_second_blind import cases
+        else:
+            from choice_scope_blind import cases
         rows=[(*row,None) for row in cases()]
         assert len(rows)==48 and sum(bool(r[2]) for r in rows)==24
     else:

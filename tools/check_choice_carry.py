@@ -44,6 +44,12 @@ def main():
     changed=0
     for (op,h,pair,src),a,b in zip(rows,base,run(rows,["--carry-options"]),strict=True):
         assert a[:-1]==b[:-1]
+        if op=="switch":
+            # This is another real carry. The most recent pair must replace
+            # the first one, so the new pool need not match the baseline.
+            assert b[-1][0]==(*pair,2)
+            print("replacement",pair,repr(a[-1][1]),repr(b[-1][1]))
+            continue
         if src!=1:
             assert a==b, op
             continue
@@ -54,7 +60,7 @@ def main():
                            winner=bool(named),single=len(named)==1,copied=said in h,silent=not said)
         print(op,pair,repr(a[-1][1]),repr(b[-1][1]))
     assert before==snapshot(bank)
-    print("controls",len(seen),"changed",changed,"baseline",dict(counts[0]),"carry",dict(counts[1]))
+    print("controls",len(seen)-1,"changed",changed,"baseline",dict(counts[0]),"carry",dict(counts[1]))
 
 
 if __name__=="__main__":
