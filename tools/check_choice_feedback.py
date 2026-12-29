@@ -57,6 +57,22 @@ def main():
         for label,m in (("untaught",None),("reviewed",loaded)):
             for group,c in evaluate(m,rows).items():
                 print(label,group,dict(c))
+    # Contrast sensitivity, never used to choose a different set of votes.
+    for event,stamp,preferred,other in votes["votes"]:
+        for mode in ("omit","reverse"):
+            if mode=="omit":
+                model.review(model.version,dev[event],None)
+            else:
+                model.review(model.version,dev[event],other,preferred)
+            for bank,data in enumerate((source,target)):
+                metrics=evaluate(model,data["rows"])
+                summary=sum(metrics.values(),Counter())
+                # Counter addition drops negative numbers. Sum signed terms directly.
+                delta=sum(c["attunement_delta"] for c in metrics.values())
+                print(mode,event,bank,
+                      *(summary[k] for k in ("changed","single","self","question","copied")),round(delta,6))
+            model.review(model.version,dev[event],preferred,other)
+            assert model.events==loaded.events
     for event in list(model.events):
         model.review(source["version"],dev[event],None)
     assert model.weights()==[0.]*8
