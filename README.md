@@ -20,7 +20,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
-[Select a word in the interactive diagram](https://clanker.deucebucket.com/about#word-trace) to inspect a starting link, a continuation or a stop. Only generated words appear in the row. Choose **Why it ended here** for the final pair’s ending count, or load a recent public thought. This view reads the output journal. Clanker never searches the journal for a reply or adds weight by repeating its own words.
+[Select a word in the interactive diagram](https://clanker.deucebucket.com/about#word-trace) to inspect a starting link, a continuation or the ending evidence. Only generated words appear in the row. Choose **Why it ended here** for the final pair’s ending count, or load a recent public thought. This view reads the output journal. Clanker never searches the journal for a reply or adds weight by repeating its own words.
 
 ## How a reply is made
 
@@ -146,7 +146,7 @@ It does not test the mind's own drafts. Those are read blind.
 
 Fluent wording can hide a missed question. Clanker can invent details, copy a familiar phrase or respond cheerfully to bad news. An idle thought is generated output and does not establish subjective experience.
 
-**Offline research** includes binding feelings to specific events, tracking unanswered questions and testing whether corrections survive distractions. A report retrieved in a test can still fail to reach the final reply. [Event recall results](https://clanker.deucebucket.com/tests#event-recall) separate those outcomes. [WORKLOG.md](WORKLOG.md) records experiments and failures. Check [Changes](https://clanker.deucebucket.com/changes) to distinguish public features from trials.
+**Offline research** includes binding feelings to specific events, tracking unanswered questions and testing whether corrections survive distractions. A report retrieved in a test can still fail to reach the final reply. [Event recall results](https://clanker.deucebucket.com/tests#event-recall) separate those outcomes. The [discussion boundary trial](https://clanker.deucebucket.com/tests#event-permission) checks whether a speaker can close one subject while keeping another open. [WORKLOG.md](WORKLOG.md) records experiments and failures. Check [Changes](https://clanker.deucebucket.com/changes) to distinguish public features from trials.
 
 ## Privacy
 
