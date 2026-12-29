@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('name-articles', 'Which words did we check?', '147 → 0'),
                         ('lesson-restart', 'What was left in the school file?', '24 of 30'),
                         ('attribute-scope', 'Which detail did the visitor correct?', '9 → 12'),
                         ('attribute-school', 'What happened when the wording changed?', '0 → 36'),

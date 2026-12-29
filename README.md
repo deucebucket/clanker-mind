@@ -26,7 +26,7 @@ In this public output record, “abandoned” led to “for” 12 times in train
 
 1. **Read the turn.** The [Clanker engine](https://github.com/deucebucket/clanker) estimates the speaker’s state and how the message lands on Clanker.
 2. **Bring the topic forward.** The conversation supplies recent subjects, fading context and a history of readings. Both personal and shared word links can contribute.
-3. **Retrieve or compose.** A direct fact lookup can fill an answer, such as a remembered name. Otherwise the voice can propose up to 24 drafts, one word at a time.
+3. **Retrieve or compose.** A direct fact lookup uses fixed grammar and the retrieved value. It preserves a [name without adding an article](https://clanker.deucebucket.com/tests#name-articles). Otherwise the voice can propose up to 24 drafts, one word at a time.
 4. **Compare drafts.** The judge weighs each whole draft for relevance, continuity, emotional fit, previous outcomes and other evidence. The winning text and scores appear without waiting for animation.
 5. **Learn from the next turn.** Clanker can compare its prediction with the next estimate of the speaker’s state. It can never observe how an unsent alternative would have landed.
 

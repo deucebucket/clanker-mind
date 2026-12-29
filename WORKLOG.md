@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #160 · Name values and articles
+
+A public conversation showed “the Marble” in the direct fact answer. The learned marker function lowercases its input and checks for a preceding article on at least one third of incoming transitions. The caller now preserves plain and possessive name slots before considering that statistic. The existing direct fact grammar remains. No new reply patterns or change to ordinary scoring, training or action formatting.
+
+Seven name questions per value across 51 values including capitalized common nouns, lowercase forms, an apostrophe and an unfamiliar spelling. We checked identities, self identity, a neighbor and a corrected cat name after a detour. On two isolated copies the original code added articles on 147/357 and 154/357. After the fix both had zero additions. The two ordinary noun questions per value kept their marked totals at 42 and 44 of 102. Both bank checksums matched. On a separately taught bank designed to favor all three articles, extra markers fell from 63/63 to zero. Exact cat name and toy noun answers held after reopening. This test deliberately overrepresents noun collisions and does not estimate ordinary chat error rates or fix multiword name parsing.
+
+52 default release memory tests and strict all-target memory Clippy passed. Ran the opt-in bank audit separately on each bank using CLANKER_AUDIT_BANK pointing to a frozen file and cargo test --release -p clanker-memory --test recall name_article_bank_audit -- --ignored --nocapture. Browser checks passed at eight About widths and sixteen dashboard and change views with mobile inspection. See the preceding live exchange in #161.
+
 ## Check it yourself
 
 `python3 prove.py` checks most of this by itself, with words made up on the spot. It is one file and needs git, Rust and Python 3.12.
