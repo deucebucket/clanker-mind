@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## A state can be recalled without reaching the answer · 29 Dec
+
+See docs/lambek-vadugwi.md for the paired V8 scope experiment and tools/check_scope_bridge.py for the 400 paired inputs and 24 three-turn conversations. The changed listener reading had no effect on draft scores. The ordinary direction and session suites passed 16 tests including the sentence storage check on SER5.
+
+The next isolated experiment keeps a single chat-local predicate, explicit negation bit, source turn and speaker VADUGWI. The direct request must identify the reporter and the experiencer as the participant. No causal association follows from an intervening topic. With --reports an affirmative recalled predicate has the same word weight as a direct prompt cue. A denial cannot be represented by that unsigned weight, so it receives no new boost. The opt-in path is limited to a small supplied grammar and frozen word statistics. It can miss indirect corrections, embedded reports and uncertain language. It does not preserve a timeline of earlier states.
+
+SER5, tools/check_report_recall.py with frozen_chat and the 32,510-word development bank. All 288 constructed cases matched expected retrieval or abstention, including the 37-turn delay. These families were developed with the rules. Of 84 final questions with replies generated, 42 had an affirmative cue. Three draft lists changed, zero winners changed. Only one list contained the reported word in either arm. That draft attributed gladness to Clanker rather than recalling the speaker's report. All 42 controls (denials and unrelated requests) kept the same drafts and winners. The three bank files were byte-identical. Fifteen presence tests, two scope integration tests and all-feature workspace Clippy passed. A matching word is insufficient. The next search must preserve experiencer, polarity and report status in the wording itself.
+
 ## Source doubt and the missing question · 29 Dec
 
 SER5 development trial for #89 on draft #82. A chat-local revision links the report turn, speaker doubt and fresh evidence without storing text. The question diagnostic now distinguishes conflict, withdrawal and unresolved doubt. The grammar covers a first-person uncertainty predicate referring to a single immediately preceding report. Another intervening question clears that focus. A first test accidentally asked a question before expressing doubt and failed. Separate tests now cover both sequences.

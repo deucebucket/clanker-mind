@@ -19,6 +19,14 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Track explicitly reported predicates in this chat only.
+    pub fn enable_reports(&mut self) {
+        self.local.as_mut().unwrap().enable_reports();
+    }
+    /// A matched self-report is evidence for recall, never a generated answer.
+    pub fn state_report(&self) -> Option<&clanker_memory::StateReport> {
+        self.local.as_ref()?.state_report()
+    }
     /// Start with a reviewed verb-form school snapshot.
     pub fn use_forms(&mut self, forms: &clanker_memory::PastForms) {
         self.local.as_mut().unwrap().use_forms(forms);

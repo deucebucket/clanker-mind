@@ -3431,6 +3431,10 @@ mod inquiry;
 
 #[cfg(feature = "experimental-presence")]
 impl Voice {
+    pub(crate) fn state_candidate(&self, word: &str) -> bool {
+        let (support, contexts, against) = self.state_evidence(word);
+        contexts >= 2 && support > against
+    }
     // Distinct linking contexts ending a statement are stronger evidence
     // for a state predicate than the tagger's broad action label. Count only
     // observed three-token runs. Never infer a class from a suffix.

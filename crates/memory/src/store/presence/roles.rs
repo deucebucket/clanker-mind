@@ -132,7 +132,7 @@ fn relation(text: &str, p: &Parsed) -> Option<(Key, String, Option<String>)> {
 // Narrow grammatical scope, not a keyword trigger. Require the speaker's
 // present uncertainty and a complete proposition about the previous report.
 // An omitted referent, another speaker or an embedded new event cannot bind.
-fn qualifies_previous(text: &str, p: &Parsed) -> bool {
+pub(super) fn qualifies_previous(text: &str, p: &Parsed) -> bool {
     if text.trim().starts_with(['\'', '’'])
         || text
             .trim()
@@ -496,8 +496,7 @@ impl MemoryStore {
                 if word.is_empty() || !word.chars().all(char::is_alphabetic) {
                     return false;
                 }
-                let (support, contexts, against) = self.state_evidence(word);
-                contexts >= 2 && support > against
+                self.all.voice.state_candidate(word)
             })
             .collect()
     }

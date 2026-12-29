@@ -91,3 +91,69 @@ fn scope_uses_diverse_learned_contexts_and_survives_a_restart() {
         scoped.lands("I am love.").unwrap().felt
     );
 }
+
+#[test]
+fn reports_belong_to_one_chat_and_carry_the_source_reading() {
+    use clanker_mind::{Disposition, DreamBank, Mind};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("state-reports.words");
+    for ext in ["words", "fresh", "mind"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let mut reader = EngineProcess::start(&root).unwrap();
+    let mut store = MemoryStore::open(&file).unwrap();
+    for text in [
+        "We feel happy.",
+        "She seems happy.",
+        "We feel sad.",
+        "They are sad.",
+    ] {
+        store.read(text, &reader.read(text).unwrap());
+    }
+    store.settle().unwrap();
+    drop(store);
+    let mut mind = Mind::open(&file, reader, Disposition::HALF_FULL, false).unwrap();
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut a = mind.presence("same");
+    let mut b = mind.presence("same");
+    let mut control = mind.presence("same");
+    for c in [&mut a, &mut b, &mut control] {
+        c.freeze_weights();
+    }
+    a.enable_reports();
+    b.enable_reports();
+    let q = "How did I say I felt?";
+    let first = mind.hear_present(&mut a, &bank, "I'm not happy.").unwrap();
+    mind.hear_present(&mut control, &bank, "I am happy.")
+        .unwrap();
+    for c in [&mut b, &mut control] {
+        mind.hear_present(c, &bank, q).unwrap();
+        assert!(c.state_report().is_none());
+    }
+    mind.hear_present(&mut b, &bank, "I feel sad.").unwrap();
+    for _ in 0..9 {
+        for c in [&mut a, &mut b] {
+            mind.hear_present(c, &bank, "The sky grew dark.").unwrap();
+        }
+    }
+    for c in [&mut a, &mut b] {
+        mind.hear_present(c, &bank, q).unwrap();
+    }
+    let report = a.state_report().unwrap();
+    assert_eq!(report.turn, 1);
+    assert_eq!(report.felt, first.heard.felt);
+    assert_eq!(report.predicate, "happy");
+    assert!(report.negated);
+    let report = b.state_report().unwrap();
+    assert_eq!(report.turn, 2);
+    assert_eq!(report.predicate, "sad");
+    assert!(!report.negated);
+    mind.hear_present(&mut a, &bank, "How do you think I feel about it?")
+        .unwrap();
+    assert!(a.state_report().is_none());
+    let mut fresh = mind.presence("same");
+    fresh.enable_reports();
+    mind.hear_present(&mut fresh, &bank, q).unwrap();
+    assert!(fresh.state_report().is_none());
+}

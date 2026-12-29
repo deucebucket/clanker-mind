@@ -33,6 +33,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         chat.freeze_weights();
+        if args.iter().skip(5).any(|s| s == "--reports") {
+            chat.enable_reports();
+        }
         if args.get(3).is_some_and(|s| s == "roles") {
             chat.enable_roles();
         }
@@ -48,12 +51,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let paths = args.get(4).is_some_and(|s| s == "paths");
         let gaps = paths || args.get(4).is_some_and(|s| s == "gaps");
-        let trace = gaps || args.get(4).is_some_and(|s| s == "trace");
+        let trace = args.get(4).is_some_and(|s| s == "reports")
+            || gaps
+            || args.get(4).is_some_and(|s| s == "trace");
         let listen = trace && text.starts_with("~ ");
         m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
         let reply = m.hear_present(&mut chat, &bank, text)?;
         if listen {
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "reports") {
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let report = chat
+                .state_report()
+                .map(|r| (r.predicate.as_str(), u8::from(r.negated), r.turn))
+                .unwrap_or(("", 0, 0));
+            let pool: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
+            println!("{report:?}\t{said:?}\t{pool:?}");
             continue;
         }
         if args.get(4).is_some_and(|s| s == "perspective") {

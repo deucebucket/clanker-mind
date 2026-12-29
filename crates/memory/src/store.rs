@@ -1,7 +1,9 @@
 #[cfg(feature = "experimental-presence")]
 mod presence;
 #[cfg(feature = "experimental-presence")]
-pub use presence::{Disagreement, DreamBank, Local, PastForms, RoleReceipt, Suspension};
+pub use presence::{
+    Disagreement, DreamBank, Local, PastForms, RoleReceipt, StateReport, Suspension,
+};
 mod projection;
 pub use projection::{WebEdge, WebView};
 mod idle;
@@ -483,6 +485,7 @@ impl MemoryStore {
     ) -> io::Result<()> {
         #[cfg(feature = "experimental-presence")]
         if let Some(active) = &mut self.local {
+            active.reports.observe(text, reading, &self.all);
             active.learn(text, after, &self.all);
             return Ok(());
         }
@@ -832,7 +835,15 @@ impl MemoryStore {
         // A weak transfer must stay weak when it is the only recalled word.
         #[cfg(feature = "experimental-presence")]
         if self.is_local() {
-            return in_mind(cue, recalled, 1.);
+            let mut pull = in_mind(cue, recalled, 1.);
+            if let Some(report) = self.requested_state(cue.text) {
+                // A word-level cue is unsigned. Never turn a denial into a
+                // positive assertion by boosting the predicate on its own.
+                if !report.negated {
+                    pull.insert(report.predicate.clone(), 1.);
+                }
+            }
+            return pull;
         }
         in_mind(cue, recalled, 1e-9)
     }

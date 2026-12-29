@@ -4,6 +4,8 @@
 use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
+mod states;
+pub use states::StateReport;
 mod forms;
 pub use forms::PastForms;
 mod roles;
@@ -105,6 +107,7 @@ impl DreamBank {
 /// The mutable word evidence of exactly one active conversation.
 #[derive(Default)]
 pub struct Local {
+    pub(super) reports: states::Reports,
     frozen: bool,
     roles: roles::Roles,
     facts: BTreeMap<String, Fact>,
