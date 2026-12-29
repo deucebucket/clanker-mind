@@ -76,7 +76,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
-    <p class="note">Latest trials · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
+    <p class="note">Latest trials · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -161,6 +161,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     </details>
     <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
     <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. That left 120,444 candidates for review. If a paragraph lost words during sentence splitting, the entire paragraph was held. A separate lab copy read 37 of 54 manually inspected paragraphs from three books. Review caught a fragment that the screen missed. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
+    <h3 id="uncertainty">When a speaker doubts a report <small class="below">29 Dec · experimental</small></h3>
+    <div class="checks">
+      <div><b>84 of 96</b>Histories with the expected names and uncertainty status</div>
+      <div><b>42 of 48 pairs</b>Correct with both assignments of names to the same roles</div>
+      <div><b>12 misses</b>Every use of “I may have been mistaken about that” left the old name eligible</div>
+      <div><b>0 of 36</b>Recognized gaps with a question draft mentioning the action or object</div>
+    </div>
+    <p>Each of eight situations used six pairs of names in both orders. The system recognized direct doubt, kept unrelated reports intact and accepted a later correction. It missed a different way of expressing doubt. No winning reply ended in a question mark.</p>
+    <details><summary>Why test the answers separately?</summary>
+      <p>In a separate 240-question replay, an offline preference for a retrieved name picked 72 of 112 available answers. Unsupported name selections fell from 16 to 8 after verb lessons, then to zero after handling direct doubt. The normal scorer chose none of the projected names.</p>
+      <p>These counts cover a narrow set of grammar rules and individual names. They do not measure whether a freely composed answer is true. The broader test above shows how quickly the result changes with wording. <a href="https://github.com/deucebucket/clanker-mind/issues/89">Follow the experiment</a></p>
+    </details>
     <h3 id="context-lab">Did more reading help? <small class="below">29 Dec · isolated trials</small></h3>
     <div class="checks">
       <div><b>+27 words</b>Still present after reopening the mind that read 51 reviewed sentences</div>
