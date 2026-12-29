@@ -36,6 +36,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.iter().skip(5).any(|s| s == "--reports") {
             chat.enable_reports();
         }
+        if args.iter().skip(5).any(|s| s == "--compete-reports") {
+            chat.compete_reports();
+        }
         if args.get(3).is_some_and(|s| s == "roles") {
             chat.enable_roles();
         }

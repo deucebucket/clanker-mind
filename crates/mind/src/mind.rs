@@ -369,6 +369,12 @@ impl<R: Reader> Mind<R> {
             drafts.push(self.weighed(cue.state, cue, fit, text)?);
         }
         #[cfg(feature = "experimental-presence")]
+        for (fit, text) in self.store.report_challengers(cue, recalled) {
+            if !drafts.iter().any(|d| d.text.eq_ignore_ascii_case(&text)) {
+                drafts.push(self.weighed(cue.state, cue, fit, text)?);
+            }
+        }
+        #[cfg(feature = "experimental-presence")]
         if let Some(actor) = self.store.reported_actor(cue.text) {
             if !drafts.iter().any(|d| d.text.eq_ignore_ascii_case(&actor)) {
                 // A projected value has no learned sequence proposal score.

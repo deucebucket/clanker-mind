@@ -157,3 +157,62 @@ fn reports_belong_to_one_chat_and_carry_the_source_reading() {
     mind.hear_present(&mut fresh, &bank, q).unwrap();
     assert!(fresh.state_report().is_none());
 }
+
+#[test]
+fn separate_lessons_survive_rest_and_supply_audited_drafts_only_in_frozen_trials() {
+    use clanker_mind::{Disposition, DreamBank, Mind};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("state-challenges.words");
+    for ext in ["words", "fresh", "mind"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let mut reader = EngineProcess::start(&root).unwrap();
+    let mut store = MemoryStore::open(&file).unwrap();
+    for sentence in [
+        "You said you were outside.",
+        "You said you were not ready.",
+        "You were not alone.",
+        "They were happy.",
+        "The passengers were happy.",
+        "The runners felt happy.",
+        "The musicians felt happy.",
+        "They were not happy.",
+        "The men were not happy.",
+        "My friends were sad.",
+        "The crowd felt sad.",
+    ] {
+        store.read(sentence, &reader.read(sentence).unwrap());
+    }
+    store.fade();
+    store.settle().unwrap();
+    drop(store);
+    let mut mind = Mind::open(&file, reader, Disposition::HALF_FULL, false).unwrap();
+    assert_eq!(mind.memory().report_edges("sad")[1..], [0; 4]);
+    assert_eq!(mind.memory().report_edges("happy")[1..], [2, 2, 2, 0]);
+    let bank = DreamBank::default();
+    for (frozen, compete) in [(true, false), (true, true), (false, true)] {
+        let mut chat = mind.presence("trial");
+        if frozen {
+            chat.freeze_weights();
+        }
+        if compete {
+            chat.compete_reports();
+        } else {
+            chat.enable_reports();
+        }
+        mind.compose_replies(false);
+        mind.hear_present(&mut chat, &bank, "I feel happy.")
+            .unwrap();
+        mind.hear_present(&mut chat, &bank, "I am not happy.")
+            .unwrap();
+        mind.compose_replies(true);
+        let turn = mind
+            .hear_present(&mut chat, &bank, "How did I say I felt?")
+            .unwrap();
+        let report = chat.state_report().unwrap();
+        assert!(report.negated);
+        assert_eq!(report.turn, 2);
+        let matched = turn.drafts.iter().any(|d| report.supports_draft(&d.text));
+        assert_eq!(matched, frozen && compete);
+    }
+}

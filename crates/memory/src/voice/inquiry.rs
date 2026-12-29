@@ -114,6 +114,11 @@ impl Voice {
 }
 
 impl Voice {
+    pub(crate) fn report_fit(&self, moment: &Moment<'_>, text: &str) -> Option<f64> {
+        let (given, alone, words) = self.weigh(moment, text);
+        (words > 0).then(|| self.worth(given, alone, words))
+    }
+
     // Necessary final statement edges for the independent report audit.
     // An edge alone says nothing about the reachability of its prefix.
     pub(crate) fn report_edges(&self, word: &str) -> [u32; 5] {

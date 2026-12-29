@@ -18,6 +18,7 @@ pub struct StateReport {
 #[derive(Default)]
 pub(in crate::store) struct Reports {
     pub enabled: bool,
+    compete: bool,
     turn: u64,
     last: Option<StateReport>,
     pub answer: Option<StateReport>,
@@ -119,6 +120,11 @@ impl Local {
     pub fn enable_reports(&mut self) {
         self.reports.enabled = true;
     }
+    /// Compare audited paths against ordinary drafts in frozen experiments.
+    pub fn compete_reports(&mut self) {
+        self.enable_reports();
+        self.reports.compete = true;
+    }
     /// Evidence matching the most recent question only.
     pub fn state_report(&self) -> Option<&StateReport> {
         self.reports.answer.as_ref()
@@ -131,6 +137,31 @@ impl MemoryStore {
 }
 
 impl MemoryStore {
+    /// Only frozen experimental chats can submit audited report drafts.
+    /// Search probability is not a reply score. Re-evaluate each proposed
+    /// wording with the voice's contextual and unconditional likelihoods.
+    pub fn report_challengers(&self, cue: &Cue<'_>, recalled: &[Recalled]) -> Vec<(f64, String)> {
+        if !self.weights_frozen() || !self.local.as_ref().is_some_and(|l| l.reports.compete) {
+            return vec![];
+        }
+        let Some(report) = self.requested_state(cue.text) else {
+            return vec![];
+        };
+        let pull = self.pull(cue, recalled);
+        let moment = self.moment(cue, &pull);
+        self.all
+            .voice
+            .walk_reports(&moment, report, true)
+            .into_iter()
+            .filter_map(|(_, text)| {
+                self.all
+                    .voice
+                    .report_fit(&moment, &text)
+                    .map(|fit| (fit, text))
+            })
+            .collect()
+    }
+
     /// Statement counts for period after the predicate, then incoming edges
     /// from were, felt, not and weren't, excluding questions.
     pub fn report_edges(&self, word: &str) -> [u32; 5] {

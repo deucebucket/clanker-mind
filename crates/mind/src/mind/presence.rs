@@ -23,6 +23,10 @@ impl Presence {
     pub fn enable_reports(&mut self) {
         self.local.as_mut().unwrap().enable_reports();
     }
+    /// Enable checked report challengers in a frozen trial only.
+    pub fn compete_reports(&mut self) {
+        self.local.as_mut().unwrap().compete_reports();
+    }
     /// A matched self-report is evidence for recall, never a generated answer.
     pub fn state_report(&self) -> Option<&clanker_memory::StateReport> {
         self.local.as_ref()?.state_report()
