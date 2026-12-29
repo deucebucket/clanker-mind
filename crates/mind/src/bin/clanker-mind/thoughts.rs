@@ -309,6 +309,7 @@ mod tests {
         ));
         assert_eq!(page(&file, None).unwrap(), r#"{"rows":[],"before":null}"#);
         let sample = ReflectionSample {
+            recorded: 1234,
             tick: 12,
             at: std::time::Instant::now(),
             version: "0.1.0+abcd".into(),
