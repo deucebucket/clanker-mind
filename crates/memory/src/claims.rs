@@ -166,7 +166,7 @@ fn owned(owner: Owner, rest: &[Word]) -> Option<Claim> {
         if STOPS.contains(&attribute.as_str()) || INCOMPLETE.contains(&attribute.as_str()) {
             return None;
         }
-        let value = value_after(&rest[k + 1..])?;
+        let value = value_after(&rest[k + 1..], attribute == NAME)?;
         return Some(Claim {
             owner,
             thing: nested_key(relation, apostrophe_only, attribute),
@@ -178,23 +178,11 @@ fn owned(owner: Owner, rest: &[Word]) -> Option<Claim> {
         return None;
     }
     let thing = rest[k - 1].low.clone();
-    let value: Vec<&Word> = rest[k + 1..]
-        .iter()
-        .take_while(|w| !w.fresh && !STOPS.contains(&w.low.as_str()))
-        .collect();
-    // "a very good nurse" is headed by its last word, "Robin Lee" by its first.
-    let head = if thing == NAME {
-        value.first()
-    } else {
-        value.last()
-    }?;
-    if INCOMPLETE.contains(&head.low.as_str()) {
-        return None;
-    }
+    let value = value_after(&rest[k + 1..], thing == NAME)?;
     Some(Claim {
         owner,
         verb: rest[k].low.clone(),
-        value: head.raw.clone(),
+        value,
         thing,
     })
 }
@@ -221,13 +209,14 @@ fn possessive(word: &str) -> Option<(&str, bool)> {
     }
 }
 
-fn value_after(words: &[Word]) -> Option<String> {
+fn value_after(words: &[Word], name: bool) -> Option<String> {
     let value: Vec<&Word> = words
         .iter()
         .take_while(|w| !w.fresh && !STOPS.contains(&w.low.as_str()))
         .collect();
-    let head = value.last()?;
-    if INCOMPLETE.contains(&head.low.as_str()) || STOPS.contains(&value[0].low.as_str()) {
+    // Keep one value word. Names use the first word, other attributes the head at the end.
+    let head = if name { value.first() } else { value.last() }?;
+    if INCOMPLETE.contains(&head.low.as_str()) {
         None
     } else {
         Some(head.raw.clone())

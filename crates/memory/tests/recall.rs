@@ -214,7 +214,7 @@ fn a_shared_name_does_not_transfer_attributes_between_owners_or_roles() {
         say(&format!("My name is Owner{n}."), 128);
         say("My mother’s name is Mary.", 230);
         say("My mother was sick.", 50);
-        say("My neighbor's name is Mary.", 25);
+        say("My neighbor's name is Mary Jones.", 25);
         say(&format!("My mother's hobby is craft{n}."), 220);
         say(&format!("My neighbor's hobby is sport{n}."), 10);
         say("My mother's name is not Sam.", 180);

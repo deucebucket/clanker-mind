@@ -194,7 +194,7 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
 #network text {fill:#d9f6f2;font:17px var(--font)}
 #network .origin .node-disc {fill:#a6d2c4;stroke:#0b242a;stroke-width:3}
 #network .node .node-disc {fill:#244b50;stroke:#75b5aa;stroke-width:2}
-#network .node.cue .node-disc {fill:#315f61;stroke:#b3d8ca}
+#network .node.cue .node-disc {fill:#146559;stroke:#a7ffdb;stroke-width:5}
 #network .node.selected .node-disc {fill:#f6bd7a;stroke:#fff0d6;stroke-width:4}
 #network .node-label {fill:#f3fbf8;font-weight:600;paint-order:stroke;stroke:#102b30;stroke-width:2px;pointer-events:none}
 #network .node.selected .node-label {fill:#172e30;stroke:none}
@@ -212,7 +212,10 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
 #web-evidence {max-width:min(100%,350px);max-height:145px;overflow:auto}
 #web-evidence summary {cursor:pointer;color:#f6bd7a;white-space:nowrap}
 #web-evidence ul {margin:4px 0;padding-left:18px}
-#web-evidence li {white-space:nowrap;color:#d9f6f2}
+#web-evidence li {white-space:normal;line-height:1.5;color:#d9f6f2;margin-bottom:5px}
+#web-evidence li div {color:#acccc9}
+.scan.web #reflection,.scan.web #now {display:none}
+.scan.web:not(.web-fullscreen) .web-note {display:none}
 .scan.web #network {inset:114px 0 38px;height:calc(100% - 152px)}
 .scan.web-fullscreen {position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:100;border:0}
 .scan.web-fullscreen #network {inset:120px 0 42px;height:calc(100% - 162px)}
@@ -275,7 +278,7 @@ input::placeholder, textarea::placeholder {color:#657774}
   #clock {display:block;top:14px;right:12px;font-size:11px}
   #brain,#network {inset:31px 0 22px;height:calc(100% - 53px)}
   #now {font-size:12px;bottom:5px}
-  .scan.web #network {inset:126px 0 66px;height:calc(100% - 192px)}
+  .scan.web #network {inset:126px 0 2px;height:calc(100% - 128px)}
   .scan.web-fullscreen #network {inset:128px 0 48px;height:calc(100% - 176px)}
   #web-tools {left:8px;right:8px;top:50px;gap:4px;padding:4px;font-size:10px}
   #web-tools button,#web-tools select {padding:5px 6px}
@@ -298,6 +301,7 @@ input::placeholder, textarea::placeholder {color:#657774}
 .analysis {font-size:13px;color:var(--dim);margin-top:8px}
 .analysis summary {cursor:pointer;font-weight:600;color:#176356}
 .analysis div {padding-top:4px}
+.context-row {display:flex;justify-content:space-between;max-width:21em;font-variant-numeric:tabular-nums}
 @media(max-width:540px){.stats {display:none}.bar{gap:6px}.bar .ghost{padding:7px 8px}.bar h1{gap:5px}}
 @media(max-width:360px){.bar h1{font-size:17px}.bar .emblem{display:none}.bar .ghost{font-size:12px}}
 @media(min-width:1100px) {
@@ -814,7 +818,7 @@ $("anatomy").onclick = () => viewWeb(false);
 let webCurrent=null, webPrevious=null, webFocusName=null, webLayer="base", webSelected=null;
 function makeWeb(raw, recalled=[]) {
   const edge = e => e && e.a && e.b && e.a !== e.b ? {
-    a:String(e.a), b:String(e.b), base:Math.max(0,Number(e.base)||0),
+    a:String(e.a), b:String(e.b), base:Math.max(0,Number(e.base)||0),fit:e.fit,support:e.support,personal:e.personal,
     context:Math.max(0,Number(e.context)||0), shared:Math.max(0,Number(e.shared)||0)
   } : null;
   if (raw && Array.isArray(raw.views) && raw.views.length) {
@@ -840,7 +844,8 @@ function setExpandedWeb(on) {
 function drawWeb(recalled, supplied=null, reset=false) {
   if (reset) { webCurrent=null; webPrevious=null; webFocusName=null; webSelected=null; }
   else { webPrevious=webCurrent; webCurrent=makeWeb(supplied,recalled||[]); webSelected=null; }
-  renderWeb();
+  if ($("scan").classList.contains("web")) renderWeb();
+  else $("network").replaceChildren();
 }
 function webLayout(nodes, edges, focus, cues, radius) {
   const cx=500, cy=360, sorted=[...nodes].sort((a,b)=>a.localeCompare(b));
@@ -886,6 +891,20 @@ function webLayout(nodes, edges, focus, cues, radius) {
       p.x=Math.max(55,Math.min(945,p.x+f.x));p.y=Math.max(75,Math.min(645,p.y+f.y));
     }
   }
+  // Resolve circle collisions after spring relaxation, keeping labels inside the view.
+  for(let pass=0;pass<80;pass++) {
+    for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++) {
+      const a=list[i],b=list[j],p=positions.get(a),q=positions.get(b);
+      const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1;
+      const push=(radius.get(a)+radius.get(b)+10-d)/2;
+      if(push<=0) continue;
+      p.x-=dx/d*push;p.y-=dy/d*push;q.x+=dx/d*push;q.y+=dy/d*push;
+    }
+    for(const n of list) {
+      const p=positions.get(n),pad=radius.get(n)+4;
+      p.x=Math.max(pad,Math.min(1000-pad,p.x));p.y=Math.max(pad,Math.min(700-pad,p.y));
+    }
+  }
   return positions;
 }
 function renderWeb() {
@@ -903,34 +922,43 @@ function renderWeb() {
   document.querySelectorAll("[data-web-layer]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.webLayer===webLayer)));
   const active=webLayer==="previous"?prior:current;
   if(!active?.edges.length) {
+    net.setAttribute("viewBox","0 0 1000 700");
     net.append(svg("text",{x:500,y:350,"text-anchor":"middle",class:"node-label"},"No word links for this view."));
     $("web-evidence").open=false;$("web-evidence").querySelector("summary").textContent="Select a word to inspect evidence";
     $("web-evidence-rows").replaceChildren(); return;
   }
   const allEdges=[...(current?.edges||[]),...(prior?.edges||[])];
-  const nodes=new Set([...(current?.cues||[]),...(prior?.cues||[])]);
+  const nodes=new Set();
   allEdges.forEach(e=>{nodes.add(e.a);nodes.add(e.b);});
   const allNames=[...nodes], maxFor=new Map(allNames.map(n=>[n,Math.max(0,...allEdges.filter(e=>e.a===n||e.b===n).flatMap(e=>[e.base,e.context]))]));
-  const layoutRadius=new Map(allNames.map(n=>Math.min(72,Math.max(30,16+n.length*4.4+Math.min(15,Math.sqrt(maxFor.get(n))*2.2)))));
+  const peak=Math.max(.0001,...maxFor.values());
+  const radius=(n,value)=>Math.min(90,Math.max(28,12+n.length*4.8)+28*Math.sqrt(value/peak));
+  const layoutRadius=new Map(allNames.map(n=>[n,radius(n,maxFor.get(n))]));
   const pos=webLayout(nodes,allEdges,webFocusName,[...(current?.cues||[]),...(prior?.cues||[])],layoutRadius);
-  const activeEdges=active.edges, selectedEdges=[];
-  const edgeWeight=e=>webLayer==="base"?e.base:webLayer==="context"?e.context:e.context;
+  const xs=[],ys=[];
+  for(const [n,p] of pos) {
+    const r=layoutRadius.get(n)+6;
+    xs.push(p.x-r,p.x+r);ys.push(p.y-r,p.y+r);
+  }
+  net.setAttribute("viewBox",[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)].join(" "));
+  const activeEdges=active.edges;
+  const edgeWeight=e=>webLayer==="base"?e.base:e.context;
   for(const e of activeEdges) {
     const p=pos.get(e.a),q=pos.get(e.b);if(!p||!q)continue;
-    const value=edgeWeight(e), width=Math.min(10,1.2+Math.sqrt(Math.max(0,value))*2.1);
+    const value=edgeWeight(e), width=1.2+8*Math.sqrt(value/peak);
     const line=svg("path",{d:`M${p.x} ${p.y} L${q.x} ${q.y}`,class:"edge "+(webLayer==="context"?"context":webLayer==="previous"?"previous":"learned"),"stroke-width":width});
     line.append(svg("title",{},`${e.a} to ${e.b} · learned ${fmtWebWeight(e.base)} · in context ${fmtWebWeight(e.context)} · shared ${e.shared}`));
-    net.append(line); selectedEdges.push(e);
+    net.append(line);
   }
   for(const name of allNames.sort((a,b)=>a.localeCompare(b))) {
     const p=pos.get(name);if(!p)continue;
     const activeWeight=Math.max(0,...activeEdges.filter(e=>e.a===name||e.b===name).map(edgeWeight));
-    const labelRadius=Math.min(72,Math.max(30,16+name.length*4.4+Math.min(15,Math.sqrt(activeWeight)*2.2)));
+    const labelRadius=radius(name,activeWeight);
     const cue=(current?.cues||[]).includes(name)||(prior?.cues||[]).includes(name);
     const group=svg("g",{class:"node"+(cue?" cue origin":"")+(webSelected===name?" selected":""),tabindex:"0",role:"button","aria-pressed":String(webSelected===name),"aria-label":`${name}, ${activeEdges.filter(e=>e.a===name||e.b===name).length} connected words. Select to inspect learned and in-context weights.`});
     group.append(svg("title",{},`${name} · circle size includes its label and strongest visible association`));
     group.append(svg("circle",{class:"node-disc",cx:p.x,cy:p.y,r:labelRadius}));
-    const font=Math.max(15,Math.min(27,250/Math.max(1,name.length)));
+    const font=Math.min(24,2.9*labelRadius/name.length);
     group.append(svg("text",{class:"node-label",x:p.x,y:p.y+font*.35,"text-anchor":"middle",style:`font-size:${font}px`},name));
     const choose=()=>selectWebNode(name);
     group.addEventListener("click",choose);
@@ -957,6 +985,7 @@ function updateWebEvidence(name,current,prior) {
   rows.replaceChildren();
   for(const {other,Current,Previous} of [...edges.values()].sort((a,b)=>a.other.localeCompare(b.other))) {
     const item=el("li",null,other+" · learned "+(Current?fmtWebWeight(Current.base):"—")+" · in context "+(Current?fmtWebWeight(Current.context):"—")+(Previous?" · previous "+fmtWebWeight(Previous.context):"")+(Current&&Current.shared?" · shared "+Current.shared:""));
+    if(Number.isFinite(Current?.fit)) item.append(el("div",null,"Affect fit "+fmtWebWeight(Current.fit)+" · cue support "+fmtWebWeight(Current.support)+(Current.personal?" · repeated in your messages":"")));
     rows.append(item);
   }
 }
@@ -1036,6 +1065,22 @@ function play(mine, r, st, parts, used, id, structure = [], measured = false, ti
       for(const i of input.questions) check.append(el("div",null,r.drafts[i].text));
     }
     mine.append(check);
+    if (Number.isInteger(input.prior_turns)) {
+      const context=el("details","analysis backdrop");
+      const opposed = r.said && (r.heard[0]-128)*(r.said.reading[0]-128)<0;
+      context.append(el("summary",null, "Context · "+input.prior_turns+" earlier turns"+(opposed?" · tone shifts":"")));
+      context.append(el("div",null,"Valence runs from 0 to 255 with 128 at rest. These are estimates. A lower score alone cannot distinguish grief from anger."));
+      for(const [label,reading] of [["Your words",r.heard],["Your earlier average",input.mean],["Your estimated state",r.speaker],["Heard by Clanker",r.landed],["Clanker’s baseline",st.baseline],["Clanker now",r.own],["Desired reply",r.wanted],["Chosen reply",r.said?.reading],["Predicted effect on you",r.said?.predicted]]) {
+        if(!reading) continue;
+        const row=el("div","context-row");
+        row.append(el("span",null,label),el("b",null,reading[0]));
+        row.title=AXES.map((axis,k)=>axis+" "+reading[k]).join(" · ");
+        context.append(row);
+      }
+      if(opposed) context.append(el("div",null,"Your words and the reply fall on opposite sides of neutral. This can reflect comfort or a mismatch."));
+      if(input.recent) context.append(el("div",null,"The word web blends this reading with your last "+input.recent+" and your full earlier average. This view does not change scores."));
+      mine.append(context);
+    }
   }
   if (roles.length || parts?.length) {
     const details=el("details","analysis categories");
@@ -1069,7 +1114,7 @@ function play(mine, r, st, parts, used, id, structure = [], measured = false, ti
   }
   if (r.said) {
     const b = bubble("own", "Clanker", r.said.text);
-    meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
+    meta(b, [...(r.filled ? [el("span", "tag", "Recalled " + r.filled.replace(/^@/,"").replace("/"," · "))] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
     rateable(b, id);
   } else bubble("quiet", "No reply", r.calculation ? "No verified result · " + r.calculation : "No draft was selected.");
   $("keeping").hidden = false;
@@ -1077,6 +1122,7 @@ function play(mine, r, st, parts, used, id, structure = [], measured = false, ti
   showState(st);
   mark("you", r.speaker);
   mark("aim", r.wanted);
+  if (input?.prior_turns===0) drawWeb([],null,true);
   drawWeb(r.recalled, web);
   const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren(); box.scrollTop = 0; $("draftsblock").scrollTop = 0;
   const chosen = r.said ? sorted.find(d => d.text === r.said.text) : null;
@@ -1215,7 +1261,7 @@ async function post(path, body) {
   return res.json();
 }
 try { $("who").value = localStorage.getItem("clanker-name") || ""; } catch {}
-$("who").addEventListener("input", () => { try { localStorage.setItem("clanker-name", $("who").value.trim()); } catch {} });
+$("who").addEventListener("input", () => { drawWeb([],null,true); try { localStorage.setItem("clanker-name", $("who").value.trim()); } catch {} });
 $("say").addEventListener("submit", async e => {
   e.preventDefault();
   const who = $("who").value.trim() || "you", text = $("text").value.trim();

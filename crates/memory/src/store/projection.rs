@@ -91,17 +91,26 @@ impl MemoryStore {
                 cues.insert(id, *weight * 0.55);
             }
         }
-        let mut candidates = BTreeSet::new();
+        let mut candidates = Vec::new();
+        let mut seen = BTreeSet::new();
         for word in tokenize(text) {
             if let Some(id) = w.id(&word) {
                 cues.insert(id, 1.);
                 if self.settled_count(id) >= 20
                     && word.len() <= 30
                     && word.chars().all(char::is_alphabetic)
+                    && seen.insert(id)
                 {
-                    candidates.insert(id);
+                    candidates.push(id);
                 }
             }
+        }
+        // Bound the number of neighborhood searches on long private inputs.
+        // Every cue still contributes, including words at the end.
+        if candidates.len() > 64 {
+            candidates = (0..64)
+                .map(|i| candidates[i * (candidates.len() - 1) / 63])
+                .collect();
         }
         let mut roots: Vec<_> = candidates
             .into_iter()

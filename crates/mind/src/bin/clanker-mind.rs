@@ -720,8 +720,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 (n > 0).then(|| index.to_string())
             }));
             let input = format!(
-                r#"{{"boundary":"{}","prior":{},"questions":{matches},"voice_training":false}}"#,
-                inquiry.gap, inquiry.prior
+                r#"{{"boundary":"{}","prior":{},"questions":{matches},"voice_training":false,"prior_turns":{},"recent":{},"mean":{}}}"#,
+                inquiry.gap,
+                inquiry.prior,
+                prior.count,
+                prior.recent.len(),
+                prior.mean.map_or_else(|| "null".to_owned(), coord)
             );
             let measured = mind.turns_learned_from() > turns_before;
             hold(&shared.reviews).observe(&who, &reply, measured);
@@ -1025,8 +1029,9 @@ fn reply_json(r: &Reply) -> String {
             .map(|(word, share)| format!("{{\"word\":{},\"share\":{share:.4}}}", quote(word))),
     );
     format!(
-        "{{\"heard\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}}}",
+        "{{\"heard\":{},\"landed\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}}}",
         coord(r.heard.felt),
+        coord(r.landed.felt),
         coord(r.speaker),
         coord(r.own),
         r.wanted.map_or("null".to_owned(), coord),
