@@ -12,7 +12,7 @@
 
 A word has a weight, grammatical evidence and a reading on seven emotional scales. The **word web** connects words that have shared a topic. In chat, select **Learned**, **In context** or **Previous turn** to compare longer-term associations with the pull of the conversation.
 
-The **voice** builds drafts from learned word order. It counts which words followed one or two earlier words and where a sequence ended. Public chat can teach shared associations and give feedback on an earlier reply. The server excludes those messages from training the voice’s word order and endings.
+The **voice** builds drafts from learned word order. It counts which words followed one or two earlier words and where a sequence ended. A learned slot can also take a single word from a fact in the current message, or Clanker’s own name. Using a new word this way says little about its meaning. Public chat can teach shared associations and give feedback on an earlier reply. The server excludes those messages from training the voice’s word order and endings.
 
 ### Look inside one thought
 
@@ -26,7 +26,7 @@ In this public output record, “abandoned” led to “for” 12 times in train
 
 1. **Read the turn.** The [Clanker engine](https://github.com/deucebucket/clanker) estimates the speaker’s state and how the message lands on Clanker.
 2. **Bring the topic forward.** The conversation supplies recent subjects, fading context and a history of readings. Both personal and shared word links can contribute.
-3. **Retrieve or compose.** A direct fact lookup uses fixed grammar and the retrieved value. It preserves a [name without adding an article](https://clanker.deucebucket.com/tests#name-articles). Otherwise the voice can propose up to 24 drafts, one word at a time.
+3. **Retrieve or compose.** A direct fact lookup uses fixed grammar and the retrieved value. A [first mention](https://clanker.deucebucket.com/tests#question-scope) can supply a new value. The phrasing still determines whether Clanker finds it. It preserves a [name without adding an article](https://clanker.deucebucket.com/tests#name-articles). Otherwise the voice can propose up to 24 drafts, one word at a time.
 4. **Compare drafts.** The judge weighs each whole draft for relevance, continuity, emotional fit, previous outcomes and other evidence. The winning text and scores appear without waiting for animation.
 5. **Learn from the next turn.** Clanker can compare its prediction with the next estimate of the speaker’s state. It can never observe how an unsent alternative would have landed.
 

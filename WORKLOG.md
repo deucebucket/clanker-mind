@@ -2,6 +2,10 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #62 and #164 · Asking for a known value
+
+Offline draft #165 used an empty mind to test first use and correction, then checked question scope on two panels. Original direct lookup found 4 of 66 and answered 4 of 66 controls. After review the candidate got 49 with no unwanted direct answers in those controls. On first exposure to the second panel it got only 15 of 30. Both panels are now regression cases. The public update reports measurements only. Production recall and draft selection are unchanged.
+
 ### 29 Dec · #160 · Name values and articles
 
 A public conversation showed “the Marble” in the direct fact answer. The learned marker function lowercases its input and checks for a preceding article on at least one third of incoming transitions. The caller now preserves plain and possessive name slots before considering that statistic. The existing direct fact grammar remains. No new reply patterns or change to ordinary scoring, training or action formatting.
