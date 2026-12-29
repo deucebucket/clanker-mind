@@ -2,6 +2,21 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #13 #67 · Long answers and sustained back-and-forth
+
+Run python3 tools/test_dialogue_depth.py and python3 tools/dialogue_depth.py INPUT on the archived dialogue file matching the 621,108-turn training log. The input has one turn per line, with blank lines between conversations. This counts whitespace-delimited words before the newer complete-group review. It cannot trace every live weight or establish that a turn was well formed.
+
+79,075 groups, no singletons, 542,033 replies after excluding openers. 15,186 groups reached ten turns, 1,682 reached twenty and 578 reached thirty. Longest group 68 turns. Longest reply 259 words. 131,304 replies reached 23 words. The live voice limits ordinary search to 22 words and closing marks. The experimental deliberation mode bounds search work instead, so the number of surviving alternatives can still limit depth.
+
+| Minimum words per turn | Replies | Adjacent pairs with both that long | Four consecutive turns that long |
+|---|---:|---:|---:|
+| 30 | 71,458 | 18,652 | 2,590 |
+| 50 | 14,589 | 1,177 | 34 |
+| 100 | 737 | 6 | 0 |
+
+Windows overlap within groups. A single long reply is common compared with a sustained long exchange. Dialogue training ties each answer to its preceding turn, the turn before that when available, and shared subject weights. Book reading supplies word order and usage without the reply relationship. A long book paragraph cannot supply the missing practice.
+
+Next test with complete, reviewed exchanges split by source and conversation. Compare equal training word counts with long turns isolated versus in dialogue, holding search constant, then vary search independently. Check actual answers, references across intervening turns, appropriate endings, repetition, copying, latency and short-answer regressions. The objective is staying relevant until finished. Adding words alone earns no credit. No production training changed.
 ### 29 Dec · #148 · Can the voice support a claim about itself?
 
 Offline only, first pass. Run tools/check_self_scope.py BINARY BANK ENGINE --guard with and without --blind using the experimental-presence frozen_chat release. The generated set has 16 nouns across 12 contexts including prior visitor counts, third parties, reported speech, hypotheticals, auxiliary verbs and interests. A separate author supplied 48 unfamiliar cases before seeing outcomes. Two frozen banks, 240 conversations each. The script checks bank snapshots and every draft’s 14 score terms and verifies the actual winner against eligible scores. On the larger bank the pre-filter top text matched the unguarded build on all 192 generated cases.
