@@ -712,6 +712,11 @@ impl Voice {
         for salt in [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53] {
             let mut words = self.idle_walk_span(path, tick ^ salt, fresh, slots);
             let score = self.finish_idle(&mut words, fresh);
+            // A walk can run out of search budget without finding any
+            // supported end. In the trial leave the association unvoiced.
+            if slots.is_none() && !score.is_finite() {
+                continue;
+            }
             if best.is_empty() || score > best_score {
                 best = words;
                 best_score = score;
@@ -2645,6 +2650,29 @@ mod tests {
             vec![0; fragment.len() - 1]
         );
         assert!(voice.reflect_grounded(&path, 7, &voice).is_empty());
+    }
+
+    #[test]
+    fn trial_never_treats_the_search_limit_as_a_learned_ending() {
+        let mut voice = Voice::default();
+        let fresh = Voice::default();
+        let path = ["bright".to_owned()];
+        for _ in 0..32 {
+            voice.read("The bright stars shine over distant mountains before dawn arrives.");
+        }
+        for tick in 0..128 {
+            assert_eq!(voice.reflect_grounded(&path, tick, &fresh).len(), 7);
+            assert!(voice.reflect_span(&path, tick, &fresh, None).is_empty());
+        }
+        voice.read("Bright stars shine.");
+        assert!(voice.reflect_span(&path, 1, &fresh, None).is_empty());
+        voice.read("Bright stars shine.");
+        for tick in 0..128 {
+            assert_eq!(
+                voice.reflect_span(&path, tick, &fresh, None),
+                ["bright", "stars", "shine"]
+            );
+        }
     }
 
     #[test]
