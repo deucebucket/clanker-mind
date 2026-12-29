@@ -32,12 +32,14 @@ def check(url):
                     assert "0 → 24" in page.locator("#speaker-source + p + .checks").inner_text()
                     assert "falsely attributed 40" in page.locator("#tests").inner_text()
                     assert '32 recorded starts' in page.locator('#tests').inner_text()
+                    page.get_by_text('Why are two labels disputed?').click()
                     for section, label, count in [
                         ('idle-sample', 'Does variety mean better writing?', '911 → 982'),
                         ('idle-length', 'How did unrelated routes compare?', '447 of 658'),
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('recall-transfer', 'Which results were new?', '10 → 11'),
                         ('source-swaps', 'Where did the reader go wrong?', '60 of 120'),
                     ]:
                         page.get_by_text(label).click()
@@ -101,7 +103,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'source-swaps'):
+                    for section in ('idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

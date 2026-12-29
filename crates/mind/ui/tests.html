@@ -297,6 +297,21 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="recall-transfer">Does the correction stick? <small class="below">29 Dec · offline</small></h3>
+    <p>One speaker corrected “nervous” to “worried” in the same message. Clanker still answered “nervous”. On 36 unfamiliar conversations, the revised reader helped with one additional answer.</p>
+    <div class="checks">
+      <div><b>10 → 11</b>Correct final answers in 18 new conversations with a report</div>
+      <div><b>3 → 3</b>Claims flagged against the original labels</div>
+      <div><b>22 of 36</b>Final replies still using “tough”</div>
+      <div><b>8 of 36</b>Other attributions outside the scoring rule</div>
+    </div>
+    <details><summary>Which results were new?</summary>
+      <p>After the first revision, correct decisions on both sides of a source swap rose from 60 to 108 of 120 pairs. On 36 independently written conversations, correct replies stayed at 8 of 18. After studying those failures, we added time markers and corrections. That raised the result to 11 of 18 on the same set.</p>
+      <p>A second author supplied 36 more conversations. The one gain came from recognizing a report beginning with “Yesterday”. All conversations ended with the same recall question. The test checked the final answer and never trained on the conversations.</p>
+    </details>
+    <details><summary>Why are two labels disputed?</summary>
+      <p>One answer repeated a superseded feeling. The other two repeated explicit denials where the evaluator expected no report. Saying someone denied sadness can preserve evidence without identifying the feeling they did have. We kept the original labels. The eight unscored replies also need review. <a href="https://github.com/deucebucket/clanker-mind/issues/107">Read the failure analysis</a></p>
+    </details>
     <h3 id="source-swaps">Can Clanker tell a memory from a script? <small class="below">29 Dec · offline</small></h3>
     <p>In 30 written test conversations, the revised reader helped Clanker recall a feeling more often. Then we changed who owned the words or whether the speaker still stood by them.</p>
     <div class="checks">
