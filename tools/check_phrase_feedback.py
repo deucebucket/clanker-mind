@@ -15,6 +15,7 @@ from check_choice_phrases import cases
 from check_scope_bridge import snapshot
 from choice_feedback import Feedback, inspect_row, winner
 from choice_review_data import project
+from contrast_scope import Comparisons
 
 
 def reviewed(source):
@@ -28,8 +29,10 @@ def reviewed(source):
     return model
 
 
-def main(binary, weights, engine, source, inspect):
+def main(binary, weights, engine, source, inspect, scoped):
     model = reviewed(source)
+    records = json.loads(Path(source).read_text())["rows"]
+    comparisons = Comparisons(model, {r["id"]: r for r in records if r["learn"]})
     rows = list(cases())
     env = dict(os.environ)
     for name in ("CLANKER_FOCUS_OPTIONS", "CLANKER_TRACE_OPTIONS"):
@@ -62,7 +65,7 @@ def main(binary, weights, engine, source, inspect):
                    drafts=[project(draft, pair, turns) for draft in pool])
         inspect_row(row)
         old = winner(row)
-        new = winner(row, model)
+        new = comparisons.select(row) if scoped else winner(row, model)
         assert pool[old][0] == said
         if not active:
             assert old == new
@@ -82,4 +85,4 @@ def main(binary, weights, engine, source, inspect):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5], "--inspect" in sys.argv[5:])
+    main(*sys.argv[1:5], "--inspect" in sys.argv[5:], "--scoped" in sys.argv[5:])

@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #145 · Checking how often a review can apply
+
+The tighter comparison rule also failed to improve the choices. It allows only the original winner and a challenger with the same pair of eight structural features as a reviewed comparison. No winner changed across 96 requests or 64 controls on either copy. The 523 option-bearing drafts and all original winner indices matched the previous run. Reusing the blinded panel left explicit choices at 9 and 6.
+
+On a separate 344 earlier held-out decisions the exact comparison occurred only once, with no change to the winner. This is a coverage problem even before considering how strong a vote should be. The current three lessons cannot support broad changes to personal claims or questions. Collect more varied competing examples with corrected feedback and test fresh conversations before considering any deployment.
+
+Reproduce with tools/check_phrase_feedback.py using --scoped and the earlier numeric projection. Run tools/check_contrast_coverage.py on the source and second projections. All 11 feedback, grading and scope checks passed, including all 65,536 structural pairs with and without an active request, conflicting votes, removal and changed source evidence. Offline only.
+
 ### 29 Dec · #140 #145 · A mention, a choice and a usable draft
 
 Offline only. The original role trial found 16 of 96 explicit option pairs in three-turn conversations. A diagnostic that keeps only indices and a request turn found 96 of 96 in the designed exercise and missed all 24 requests on first exposure to a separately written set. After examining those failures, the revised reader found 18 of 24. Neither exercise had a control activation. The trace leaves speech, ranking and learning alone.
