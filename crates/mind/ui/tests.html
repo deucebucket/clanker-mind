@@ -65,10 +65,12 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 .checks div {background:var(--panel);padding:16px;font-size:14px;color:#c1d5d5}
 .checks b {display:block;color:var(--text);font-size:24px;font-variant-numeric:tabular-nums}
 @media(max-width:580px){.bar{font-size:13px}.bar a{white-space:nowrap}main{padding:22px 15px}h1{font-size:36px}.trial{padding:15px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.controls label:nth-child(2){grid-row:2;grid-column:1/-1}.checks div{padding:12px}.checks b{font-size:20px}#tests h1{font-size:32px}td:last-child{padding-left:8px;white-space:normal;overflow-wrap:anywhere}}
+.bar{flex-wrap:wrap;row-gap:2px}
+@media(max-width:400px){.bar{font-size:12px;column-gap:9px;padding-inline:10px}}
 </style>
 </head>
 <body>
-<div class="bar"><b>Clanker</b><a href="/about">About</a><a href="/">Back to chat</a></div>
+<div class="bar"><b>Clanker</b><a href="/changes">Changes</a><a href="/about">About</a><a href="/">Back to chat</a></div>
 <main>
   <section id="tests" aria-labelledby="test-title">
     <div class="eyebrow">Development results · 29 Dec 2026</div>
@@ -186,6 +188,22 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>The web uses the current reading, up to eight recent readings and the average over earlier user turns. A separate 2,048-turn check verified bounded storage and the final mean. Rereading 512 generated turns took 3.32–3.53 seconds across three runs. Each turn contained two to six sentences.</p>
       <p>On 68 synthetic messages, at least one internal read flagged 9/18 sarcastic messages and 2/18 sincere ones. Returned structural markers appeared in 3 and 2 respectively. The engine can discard a flagged intermediate reading. A score, a marker and the speaker’s intent are different things. These tests did not enable a new reply rule.</p>
     </details>
+    <h3 id="question-coverage">Can memory reach the reply? <small class="below">29 Dec · missed answers</small></h3>
+    <div class="checks">
+      <div><b>21 / 23</b>Expected words recalled on each mind</div>
+      <div><b>1 / 23</b>All expected words in a single draft on the larger mind</div>
+      <div><b>0 / 23</b>All expected words in a single draft on the smaller mind</div>
+      <div><b>0 / 23</b>Chosen replies containing those words on either mind</div>
+    </div>
+    <p class="note">Each copy received the same 94 synthetic turns. On 23 questions the earlier conversation contained specific answer words. A match can miss a paraphrase or reward a wrong answer that mentions the word. The check helps locate where information drops out. <a href="https://github.com/deucebucket/clanker-mind/issues/62">Question coverage</a></p>
+    <h3 id="dream-trial">Can a dream improve a choice? <small class="below">29 Dec · no gain</small></h3>
+    <div class="checks">
+      <div><b>9,600 steps</b>Eight simulated quiet hours per copy</div>
+      <div><b>970</b>Distinct dream associations on the larger copy</div>
+      <div><b>12 / 5,362</b>Cases where dream links affected a candidate score</div>
+      <div><b>0 changes</b>Winners changed by dream links alone</div>
+    </div>
+    <p class="note">Adding waking associations also changed one choice between two distractors. Shuffled links lost one correct choice. The smaller copy produced no eligible links. This compares ten supplied options per case. No dream weight was installed on the site. <a href="https://github.com/deucebucket/clanker-mind/issues/76">Correction trials</a></p>
     <h3 id="layout">Conversation layout <small>29 Dec · Chromium on SER5</small></h3>
     <div class="checks">
       <div><b>18 sizes</b>320 × 568 through 2,560 × 1,440, including landscape</div>

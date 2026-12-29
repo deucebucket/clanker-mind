@@ -131,3 +131,7 @@ The server follows `main` by itself, about every ten minutes, and keeps its word
 - **The engine is blind to names**, since words are lowercased before it looks at who did what.
 
 **Training sources and inquiry, 29 Dec.** See #67 and #68 before teaching. Use the training_audit example first. Review complete groups, then use the documented --reviewed flag. A structural pass cannot certify semantic completeness. No public chat enters sentence order training. The read-only gap check is a diagnostic. Do not promote question drafts on lexical overlap alone. The old live weights still include their original sources.
+
+## Publishing changes
+
+Update crates/mind/ui/changes.html for each release. The server fills in the current build identifier at /changes. Record verified older build IDs separately from Git commits. Keep trials in the lab section and link their measurements to /tests. Move a finding to shipped changes only when that behavior actually ships. Check the version against /state after rollout.

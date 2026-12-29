@@ -390,6 +390,11 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
  .thought p {font-size:19px}
  .thoughtmeta {font-size:10px}
 }
+.changelog{display:flex;gap:8px;align-items:baseline;font-size:11px;color:var(--land);font-weight:500;letter-spacing:0;text-decoration:none}
+.changelog span{text-decoration:underline;text-underline-offset:2px}
+.changelog:hover span{color:var(--hot)}
+@media(max-width:400px){.changelog{gap:4px;font-size:10px}.bar:has(#shelfbtn:not([hidden])) .emblem{display:none}}
+@media(max-width:375px){.bar:has(#shelfbtn:not([hidden])) .changelog span{display:none}.bar:has(#shelfbtn:not([hidden])) .changelog{text-decoration:underline}}
 #mind-version{display:block;font:11px/1.4 var(--mono);color:#97d9c7;letter-spacing:0;margin-top:2px}
 @media(max-width:540px){#mind-version{font-size:10px}.bar{padding:7px 9px;gap:4px}.bar .ghost{font-size:12px;padding:6px}}
 @media(max-width:385px){.bar .emblem{display:none}.bar .ghost{padding:5px 4px;font-size:11px}.bar .spacer{min-width:0}}
@@ -552,7 +557,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
 <body data-tab="chat">
 <div class="app">
   <header class="bar">
-    <h1><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><span>Clanker<small id="mind-version" data-loaded="__MIND_BUILD__">__MIND_BUILD__</small></span></h1>
+    <h1><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><span>Clanker<a class="changelog" href="/changes"><small id="mind-version" data-loaded="__MIND_BUILD__">__MIND_BUILD__</small><span>Changes</span></a></span></h1>
     <div class="stats num" id="stats"></div>
     <div class="spacer"></div>
     <a class="ghost" href="/tests">Tests</a>
