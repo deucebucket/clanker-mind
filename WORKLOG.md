@@ -1,5 +1,13 @@
 # Work log
 
+## 29 Dec · #111 · Include openings inside replies in the exposure audit
+
+The first diagnostic used START and TURN. Looking past those two markers changed the result. Reply sentences after the first start from the preceding punctuation token. The expanded audit counts retained transitions from START, TURN, period, question mark and exclamation point. It subtracts fresh evidence by lexical identity before combining the disjoint opening and interior counts. Reply use overlaps these events, so it takes the maximum rather than adding it. No new sentence storage, format migration, threshold or ranking change.
+
+On SER5 the large bank now shows 55 additional tokens reaching the 20-use threshold (45 in the narrower check). The small bank shows 40 (previously 27). Five on each bank have 20 retained openings alone. These figures only test the frequency condition. Pruning can discard rare opening transitions and reduce the totals. This cannot reconstruct lost observations.
+
+The regression matrix checks all three terminal marks, 1/19/20/21/32 exposures, a repeated word across sentences, first and later openings, interior counts, different token numbers in a fresh overlay, reading alongside replies and a packed/reloaded bank. Next compare actual candidates against unrelated private changes and measure relevance before using this counter in selection.
+SER5 release passed 47 unit, 6 recall and 4 storage tests. Strict Clippy passed.
 ## 29 Dec · #101 and #111 · What happens past seven words?
 
 SER5, isolated #103 trial. Keep the same local rotation, three seeds and learned end scoring. Replace six extensions with a soft budget of 4,096 candidate/context evaluations per walk and stop before repeating a pair. The trial compares whole prefixes with at least two settled endings. It never publishes or trains on generated text. The control is the local rotation trial, not the live generator.

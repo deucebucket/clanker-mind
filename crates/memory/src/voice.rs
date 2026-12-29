@@ -649,24 +649,37 @@ impl Voice {
             .collect()
     }
 
-    /// Aggregate diagnostics only. Opening and inside counts are disjoint.
+    // Retained evidence only. Reading starts at START, a reply at TURN,
+    // subsequent reply sentences at the last punctuation mark. These counts
+    // and interior case observations are disjoint. Reply uses overlap both.
+    fn position_counts(&self, t: Token, fresh: &Self) -> (u32, u32) {
+        let inside = self.cases[t as usize].seen.saturating_sub(
+            fresh
+                .cases
+                .get(fresh_token(fresh, self, t) as usize)
+                .map_or(0, |c| c.seen),
+        );
+        let opening = (START..STOP).chain([TURN]).fold(0_u32, |sum, prior| {
+            sum.saturating_add(self.settled_transition(prior, t, fresh))
+        });
+        (
+            opening,
+            opening
+                .saturating_add(inside)
+                .max(self.settled_uses(t, fresh)),
+        )
+    }
+
+    /// Offline aggregate comparison only. No change to public eligibility.
     pub(crate) fn opening_audit(&self, fresh: &Self) -> [usize; 5] {
         let mut counts = [0; 5];
         for t in FIRST_WORD..self.words.len() as Token {
-            let inside = self.cases[t as usize].seen.saturating_sub(
-                fresh
-                    .cases
-                    .get(fresh_token(fresh, self, t) as usize)
-                    .map_or(0, |c| c.seen),
-            );
-            let initial = self
-                .settled_transition(START, t, fresh)
-                .saturating_add(self.settled_transition(TURN, t, fresh));
+            let (initial, exposure) = self.position_counts(t, fresh);
             let used = self.settled_uses(t, fresh);
             counts[0] += 1;
             counts[1] += usize::from(used >= 20);
             counts[2] += usize::from(used < 20 && initial >= 20);
-            counts[3] += usize::from(used < 20 && initial.saturating_add(inside) >= 20);
+            counts[3] += usize::from(used < 20 && exposure >= 20);
             counts[4] += usize::from(used == 0 && initial > 0);
         }
         counts
@@ -2717,6 +2730,49 @@ mod tests {
                 voice.reflect_span(&path, tick, &fresh, None),
                 ["bright", "stars", "shine"]
             );
+        }
+    }
+
+    #[test]
+    fn exposure_tracks_positions_without_adding_reply_uses_twice() {
+        let names = Names::new();
+        for n in [1_u32, 19, 20, 21, 32] {
+            for punctuation in ENDS {
+                let line = format!("Clouds gather{punctuation} Birds fly past clouds.");
+                let mut total = Voice::default();
+                let mut fresh = Voice::default();
+                fresh.read("Unrelated tokens change numbering.");
+                for bank in [&mut total, &mut fresh] {
+                    for _ in 0..n {
+                        bank.reply(
+                            None,
+                            "What happened?",
+                            Vadugwi::NEUTRAL,
+                            &line,
+                            Vadugwi::NEUTRAL,
+                            &names,
+                        );
+                    }
+                }
+                let blank = Voice::default();
+                for (word, expected) in [("clouds", (n, 2 * n)), ("birds", (n, n)), ("fly", (0, n))]
+                {
+                    let id = total.ids[word];
+                    assert_eq!(total.position_counts(id, &blank), expected);
+                    assert_eq!(total.position_counts(id, &fresh), (0, 0));
+                }
+                for _ in 0..n {
+                    total.read("Birds fly past clouds.");
+                }
+                let mut packed = Pack::default();
+                total.pack(&mut packed);
+                let loaded = Voice::unpack(&mut Unpack(&packed.0), 8).unwrap();
+                for bank in [&total, &loaded] {
+                    assert_eq!(bank.position_counts(bank.ids["birds"], &fresh), (n, n));
+                    assert_eq!(bank.position_counts(bank.ids["clouds"], &fresh), (0, n));
+                    assert_eq!(bank.position_counts(bank.ids["fly"], &fresh), (0, n));
+                }
+            }
         }
     }
 
