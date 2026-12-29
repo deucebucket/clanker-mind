@@ -9,8 +9,8 @@ pub(super) struct Frame {
 }
 
 fn noun(group: &[&str]) -> bool {
-    matches!(group, ["the" | "a" | "an", _, ..])
-        && group[1..].iter().all(|w| {
+    !group.is_empty()
+        && group.iter().all(|w| {
             label(w)
                 && !matches!(
                     *w,
@@ -32,9 +32,43 @@ fn noun(group: &[&str]) -> bool {
         })
 }
 
+fn article(words: &[&str]) -> usize {
+    usize::from(matches!(words.first(), Some(&"the" | &"a" | &"an")))
+}
+
+fn advice(word: &str) -> bool {
+    action(word) || matches!(word, "recommend" | "suggest")
+}
+
+/// The subject and verb distinguish requests directed at the listener,
+/// advice about a speaker's action and a comparison between two options.
+fn explicit(words: &[&str]) -> Option<(usize, usize)> {
+    match words {
+        ["would" | "do" | "could" | "will" | "can", "you", verb, ..]
+            if advice(verb) || matches!(*verb, "try" | "visit" | "like") =>
+        {
+            Some((3, 0))
+        }
+        ["should", "i" | "we", verb, ..]
+            if action(verb)
+                || matches!(
+                    *verb,
+                    "get" | "make" | "watch" | "have" | "order" | "buy" | "use"
+                ) =>
+        {
+            Some((3, 0))
+        }
+        ["would", .., "be" | "work", "better"] => Some((1, 2)),
+        ["would", .., "be", "your", "pick" | "choice"] => Some((1, 3)),
+        _ => None,
+    }
+}
+
 fn prompt(words: &[&str]) -> bool {
-    matches!(words, ["what" | "which", "would" | "could" | "do", "you", verb]
-        if action(verb) || matches!(*verb, "recommend" | "suggest"))
+    matches!(words,
+        ["what" | "which", "would" | "could" | "do", "you", verb]
+        | ["which", _, "would" | "could" | "do", "you", verb]
+        if advice(verb))
 }
 
 impl Frame {
@@ -73,6 +107,10 @@ impl Frame {
             }
             current = &words[start..];
             source = Some(turn);
+        } else if let Some((prefix, suffix)) = explicit(&words) {
+            start = prefix;
+            current = &words[start..words.len() - suffix];
+            source = Some(turn);
         } else if let Some((lead, _)) = body.split_once('?') {
             let lead = lead.split_whitespace().collect::<Vec<_>>();
             let adjective = match lead.as_slice() {
@@ -95,8 +133,19 @@ impl Frame {
             return;
         };
         let (a, b) = (&current[..at], &current[at + 1..]);
-        if noun(a) && noun(b) && a[1..] != b[1..] {
-            self.spans = Some(([start + 1, start + at, start + at + 2, words.len()], source));
+        let left = article(a);
+        let right = article(b);
+        let (a, b) = (&a[left..], &b[right..]);
+        if noun(a) && noun(b) && a != b {
+            self.spans = Some((
+                [
+                    start + left,
+                    start + at,
+                    start + at + 1 + right,
+                    start + current.len(),
+                ],
+                source,
+            ));
         }
     }
 }
@@ -165,6 +214,45 @@ mod tests {
             assert_eq!(frame.spans, None, "{turn}");
             frame.observe("A river or the open sea?", 3);
             assert_eq!(frame.spans, None, "{turn}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod direct {
+    use super::Frame;
+    #[test]
+    fn explicit_subject_overrides_old_request_without_losing_modifiers() {
+        let mut frame = Frame::default();
+        for verb in ["suggest", "recommend", "prefer", "select", "choose"] {
+            for first in ["brown rice", "barley", "the last train"] {
+                for second in ["the red lentils", "green tea", "an apple"] {
+                    frame.observe("What would you recommend?", 1);
+                    let text = format!("Would you {verb} {first} or {second}?");
+                    frame.observe(&text, 2);
+                    let ([i, j, k, l], turn) = frame.spans.unwrap();
+                    let tokens: Vec<_> = text.trim_end_matches('?').split_whitespace().collect();
+                    assert_eq!(turn, 2);
+                    assert_eq!(tokens[i..j].join(" "), first.trim_start_matches("the "));
+                    assert_eq!(
+                        tokens[k..l].join(" "),
+                        second.trim_start_matches("the ").trim_start_matches("an ")
+                    );
+                }
+            }
+        }
+        for text in [
+            "Would you fly or drive for my sister?",
+            "Would he recommend tea or coffee?",
+            "Would you prefer the boat or the boat?",
+            "Would you prefer rice or soup or pasta?",
+            "Would you recommend that I go or stay?",
+            "Would you recommend tea or coffee, Sam?",
+            "Would you not recommend soup or salad?",
+            "Should they take a plane or a car?",
+        ] {
+            frame.observe(text, 1);
+            assert_eq!(frame.spans, None, "{text}");
         }
     }
 }
