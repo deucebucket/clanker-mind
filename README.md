@@ -148,6 +148,8 @@ It does not test the mind's own drafts. Those are read blind.
 
 Fluent wording can hide a missed question. Clanker can invent details, copy a familiar phrase or respond cheerfully to bad news. An idle thought is generated output and does not establish subjective experience.
 
+Clanker can still invent possessions. An [offline check](https://clanker.deucebucket.com/tests#self-source) recognized only 7 of 24 unfamiliar questions about ownership.
+
 [Relationship tests](https://clanker.deucebucket.com/tests#profile-recall) check whether names stay attached to the right person after a correction and restart. The [draft review experiment](https://clanker.deucebucket.com/tests#choice-review) measures how much a few votes can change future decisions.
 
 **Offline research** includes [following a choice across turns](https://clanker.deucebucket.com/tests#choice-recall), binding feelings to specific events, tracking unanswered questions and testing whether [corrections survive distractions](https://clanker.deucebucket.com/tests#predicate-transfer). A report retrieved in a test can still fail to reach the final reply. [Event recall results](https://clanker.deucebucket.com/tests#event-recall) separate those outcomes. The [discussion boundary trial](https://clanker.deucebucket.com/tests#event-permission) checks whether a speaker can close one subject while keeping another open. [WORKLOG.md](WORKLOG.md) records experiments and failures. Check [Changes](https://clanker.deucebucket.com/changes) to distinguish public features from trials.
