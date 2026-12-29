@@ -1,4 +1,4 @@
-"""Playwright checks against a disposable SER5 copy only. No remote URLs."""
+"""Playwright checks against a disposable test copy only. No remote URLs."""
 from pathlib import Path
 import json
 import shutil
