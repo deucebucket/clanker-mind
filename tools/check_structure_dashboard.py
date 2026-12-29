@@ -40,6 +40,8 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('profile-recall', 'What happened to the speaker’s name?', '1,728'),
+                        ('choice-review', 'What did the three reviews teach?', '0 of 64'),
                         ('choice-recall', 'Does a mention count as a choice?', '0 of 3,219'),
                         ('predicate-transfer', 'What changed when we tested the words separately?', '80 of 168'),
                         ('event-permission', 'Why did the earlier tests look better?', '22 of 24'),
@@ -115,7 +117,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
