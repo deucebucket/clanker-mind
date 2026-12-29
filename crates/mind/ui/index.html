@@ -352,6 +352,12 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
 .journalhead h2 {text-transform:none;letter-spacing:0;font:26px/1.15 Georgia,serif;margin:0 0 4px;color:var(--text)}
 .journalhead span,#journalstatus {font-size:13px;color:var(--dim)}
 #history {overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 24px 20px;overflow-wrap:anywhere}
+.thought-frame {position:relative}
+.thought-frame .thought .thoughtmeta {padding-right:93px;min-height:32px}
+.thought-frame .expandmark {top:10px}
+.thought-frame button.ghost {position:absolute;right:24px;top:15px;min-width:62px;padding:8px 10px;font:600 13px var(--font);color:var(--you);border-color:#abc6be}
+.thought-frame button:hover,.thought-frame button:focus-visible {background:#d9eee7}
+#reflection #save-now {color:#82e5d0;min-width:54px}
 .thought {padding:17px 0;border-bottom:1px solid var(--line)}
 .thought .thoughtmeta {position:relative;padding-right:20px;font:11px/1.4 var(--mono);color:var(--dim);flex-wrap:wrap;justify-content:flex-start;gap:4px 13px}
 .thought .expandmark {position:absolute;right:0;top:3px}
@@ -622,7 +628,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
         <g transform="translate(648 400)"><g id="idler" opacity="0"><circle r="49" fill="none" stroke="#ffe593" stroke-width="9" stroke-dasharray="10 7"/><path d="M0 -56V-26" stroke="#fff4ce" stroke-width="10"/></g></g>
         <g id="sites"></g>
       </svg>
-      <div id="reflection" data-phase="idle"><b id="thought-state">Idle</b><div><span id="idea"></span><span id="path">Waiting for an association</span></div><button type="button" id="pause" title="Pause idle updates on this screen" aria-pressed="false">Pause</button></div>
+      <div id="reflection" data-phase="idle"><b id="thought-state">Idle</b><div><span id="idea"></span><span id="path">Waiting for an association</span></div><button id="save-now" type="button" title="Save this thought as a PNG" aria-label="Save current thought as an image" hidden>Save</button><button type="button" id="pause" title="Pause idle updates on this screen" aria-pressed="false">Pause</button></div>
       <div id="now" aria-live="polite">Select a point to explore how a reply takes shape.</div>
     </div>
     <div class="meter num" id="meter" aria-label="What the last reply cost this computer">
@@ -940,6 +946,8 @@ $("pause").addEventListener("click",()=>{
   $("reflection").dataset.phase="idle";
   if(!paused) {reflection(); updateLog();}
 });
+let displayedThought=null;
+$("save-now").addEventListener("click",()=>{if(displayedThought) saveThought(displayedThought,$("save-now"));});
 async function reflection() {
   if(document.hidden || playing || sampling || paused) return;
   sampling=true;
@@ -954,6 +962,7 @@ async function reflection() {
       if(sample.tick===lastTick) return;
       lastTick=sample.tick;
       $("idle").title=$("idle").textContent="Comparing predictions";
+      displayedThought=null; $("save-now").hidden=true;
       $("idea").textContent="Prediction error · "+sample.review.miss.toFixed(2);
       $("idea").title=$("idea").textContent;
       $("path").title=$("path").textContent=sample.review.alternatives+(sample.review.alternatives===1?" alternative":" alternatives")+" · predicted difference "+sample.review.shift.toFixed(2);
@@ -972,6 +981,7 @@ async function reflection() {
     lastTick=sample.tick;
     if(sample.path?.length) {
       $("path").title=$("path").textContent=sample.path.join(" → ")+" · "+routeKind(sample);
+      displayedThought=sample; $("save-now").hidden=!sample.fragment?.length || !sample.at;
       $("idea").textContent=(sample.fragment||[]).join(" ");
       $("idea").title=$("idea").textContent;
       updateLog();
@@ -1533,7 +1543,7 @@ const pages=[null];
 let logRequest=0, logTime=0, olderCursor=null;
 function updateLog(){
   if(document.body.dataset.tab!=="thoughts" || paused) return;
-  if($("entries").querySelector('.thought[aria-expanded="true"]')) { $("latest").hidden=false; return; }
+  if($("entries").contains(document.activeElement) || $("entries").querySelector('.thought[aria-expanded="true"]')) { $("latest").hidden=false; return; }
   if(pages.length>1 || $("history").scrollTop>4) { $("latest").hidden=false; return; }
   showPage(false);
 }
@@ -1543,7 +1553,7 @@ async function showPage(jump=true){
     const response=await fetch("/thoughts"+(cursor===null?"":"?before="+cursor));
     if(!response.ok) throw Error();
     const {rows,before}=await response.json();
-    if(request!==logRequest || (!jump && (paused || $("history").scrollTop>4 || $("entries").querySelector('.thought[aria-expanded="true"]')))) return;
+    if(request!==logRequest || (!jump && (paused || $("entries").contains(document.activeElement) || $("history").scrollTop>4 || $("entries").querySelector('.thought[aria-expanded="true"]')))) return;
     const stamp=rows[0]?.at;
     if(!jump && stamp===logTime && !$("journalstatus").textContent) return;
     logTime=stamp;
@@ -1571,7 +1581,13 @@ async function showPage(jump=true){
       const toggle=()=>{const open=item.getAttribute("aria-expanded")==="true";item.setAttribute("aria-expanded",String(!open));why.hidden=open;};
       item.addEventListener("click",toggle);
       item.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target===item){event.preventDefault();toggle();}});
-      return item;
+      if(row.review || !row.fragment.length) return item;
+      const frame=el("div","thought-frame"), save=el("button","ghost","Save");
+      save.type="button"; save.title="Download thought as PNG";
+      save.setAttribute("aria-label","Save thought as image, "+time.textContent);
+      save.addEventListener("click",()=>saveThought(row,save));
+      frame.append(item,save);
+      return frame;
     });
     $("entries").replaceChildren(...items);
     $("journalstatus").textContent=rows.length?"":"No idle thoughts recorded yet.";
@@ -1597,6 +1613,7 @@ document.querySelectorAll(".tabs button,#chatviews button").forEach(b=>b.addEven
 /*MOOD*/
 $("mood").addEventListener("click",()=>$("mood-card").showModal());
 /*CIRCUIT*/
+/*THOUGHT_CARD*/
 /*FLOW_VIEW*/
 buildBrain(); buildChans(); drawWeb([]); inspect(null);
 reflection(); setInterval(reflection, 2100);

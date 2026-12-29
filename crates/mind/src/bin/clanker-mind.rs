@@ -227,6 +227,7 @@ enum Activity {
 
 /// Only the display and journal consume these outputs.
 struct ReflectionSample {
+    recorded: u64,
     tick: u64,
     output: Activity,
     version: String,
@@ -464,6 +465,7 @@ fn main() -> io::Result<()> {
                     };
                     drop(mind);
                     let sample = ReflectionSample {
+                        recorded: at,
                         tick,
                         output,
                         version: shared.version.program.clone(),
@@ -624,6 +626,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 .replace("/*FLOW_STYLE*/", include_str!("../../ui/flow.css"))
                 .replace("/*MOOD*/", include_str!("../../ui/mood.js"))
                 .replace("/*CIRCUIT*/", include_str!("../../ui/circuit.js"))
+                .replace("/*THOUGHT_CARD*/", include_str!("../../ui/thought-card.js"))
                 .replace("/*FLOW_VIEW*/", include_str!("../../ui/flow.js"));
             if shared.audit.is_none() {
                 page=page.replace("Chats, names, replies, and drafts are saved for up to 90 days for owner review. ","");
@@ -1264,12 +1267,13 @@ fn reflection_json(sample: &Option<ReflectionSample>) -> String {
     match sample {
         Some(sample) => {
             let tick=sample.tick;
+            let recorded=sample.recorded;
             let age=sample.at.elapsed().as_millis();
             let fields=match &sample.output{
                 Activity::Association(out,endings)=>thoughts::fields(out,*endings,&sample.version),
                 Activity::Review(review)=>thoughts::review_fields(review,&sample.version),
             };
-            format!(r#"{{"tick":{tick},{fields},"age_ms":{age}}}"#)
+            format!(r#"{{"tick":{tick},{fields},"at":{recorded},"age_ms":{age}}}"#)
         },
         None => r#"{"tick":0,"checked":0,"inferred":0,"strength":0,"path":[],"fragment":[],"age_ms":null}"#.to_owned(),
     }
@@ -1323,6 +1327,7 @@ mod tests {
             "{\"tick\":0,\"checked\":0,\"inferred\":0,\"strength\":0,\"path\":[],\"fragment\":[],\"age_ms\":null}"
         );
         let sample = Some(ReflectionSample {
+            recorded: 1234,
             tick: 7,
             version: "test".into(),
             output: Activity::Association(
@@ -1346,6 +1351,7 @@ mod tests {
             at: Instant::now(),
         });
         let json = reflection_json(&sample);
+        assert!(json.contains("\"at\":1234,"));
         assert!(json.starts_with("{\"tick\":7,\"checked\":12,\"inferred\":3,\"strength\":0.25,"));
         assert!(json.contains("\"path\":[\"start\",\"mid\\\"\\nword\"]"));
         assert!(json.contains("\"fragment\":[\"end\"]"));
