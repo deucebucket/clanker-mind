@@ -186,6 +186,13 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>The web uses the current reading, up to eight recent readings and the average over earlier user turns. A separate 2,048-turn check verified bounded storage and the final mean. Rereading 512 generated turns took 3.32–3.53 seconds across three runs. Each turn contained two to six sentences.</p>
       <p>On 68 synthetic messages, at least one internal read flagged 9/18 sarcastic messages and 2/18 sincere ones. Returned structural markers appeared in 3 and 2 respectively. The engine can discard a flagged intermediate reading. A score, a marker and the speaker’s intent are different things. These tests did not enable a new reply rule.</p>
     </details>
+    <h3 id="archive">Decision history <small>29 Dec · isolated SER5 tests</small></h3>
+    <div class="checks">
+      <div><b>125 records</b>Three days of test data, up to 40 per page</div>
+      <div><b>2 screen sizes</b>Private review on phone and desktop</div>
+      <div><b>10 screen sizes</b>Version change and reload checks</div>
+    </div>
+    <p class="note">The test compared the saved drafts with the original response, checked the later prediction error, restarted the server and read back the preferred draft. Missing and incorrect owner keys were denied. Votes stay separate from learning. These checks measure record accuracy. They cannot tell whether the answer addressed the question. <a href="https://github.com/deucebucket/clanker-mind/issues/72">Review checks</a></p>
     <h3 id="ranking">Choosing a draft <small class="below">29 Dec · rejected change</small></h3>
     <p>Does discounting words repeated from the current remark help Clanker pick a better answer?</p>
     <div class="checks">

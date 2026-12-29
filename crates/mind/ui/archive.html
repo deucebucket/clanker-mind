@@ -33,6 +33,7 @@ button{cursor:pointer}button:hover:not(:disabled){border-color:var(--signal)}but
 .unavailable{color:var(--dim);padding:10px 0}
 .drafts{margin:12px 0 0;border-top:1px solid var(--line);padding-top:9px}
 .drafts summary{cursor:pointer;color:var(--you);font-weight:600}
+.review-row.linked{border-color:var(--signal);scroll-margin-top:76px}
 .draft-review{padding:10px 0;border-bottom:1px solid var(--line)}
 .draft-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;color:var(--dim);font-size:12px}
 .draft-head b{color:var(--signal)}.draft-text{margin:4px 0 7px;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -56,6 +57,7 @@ button{cursor:pointer}button:hover:not(:disabled){border-color:var(--signal)}but
   <div class="toolbar">
     <label for="review-person">Name and visitor</label>
     <select id="review-person" aria-label="Filter by name and visitor" disabled><option value="">All visitors</option></select>
+    <button type="button" id="more" hidden>Load older history</button>
     <button type="button" id="load-latest" disabled>Load latest</button>
   </div>
   <p id="review-status" role="status" aria-live="polite">Checking for the owner key…</p>
@@ -241,8 +243,9 @@ function render(){
   if(!records.length){entries.append(el("div",archive.size?"No records for this name and visitor in the loaded pages.":"No conversations in this page."));entries.firstChild.className="empty";return;}
   for(const record of records)entries.append(renderRow(record));
 }
-async function loadPage(before=null,append=false){
-  if(loading)return;loading=true;$("load-older").disabled=true;
+let decision=Number(location.hash.match(/^#decision=([0-9]{1,16})$/)?.[1])||null;
+async function loadPage(before=null){
+  if(loading)return;loading=true;$("more").disabled=$("load-older").disabled=true;
   try{
     const data=await request("/archive",before||"");
     if(before===null)archive.clear();
@@ -254,26 +257,42 @@ async function loadPage(before=null,append=false){
       archive.set(item.key,{key:item.key,kind:parsed.kind,row:parsed.value,vote:item.vote||null,review});
     }
     cursor=typeof data.before==="string"&&data.before?data.before:null;
-    $("load-older").hidden=!cursor;
+    $("more").hidden=$("load-older").hidden=!cursor;
     $("load-latest").disabled=false;$("review-person").disabled=false;
     render();
     reportStatus(archive.size?archive.size+" records loaded.":"No records were found.","ok");
+    if(decision){
+      const match=[...archive.values()].find(r=>r.review?.[0]===decision);
+      const target=match&&[...document.querySelectorAll(".review-row")].find(a=>a.dataset.key===match.key);
+      const flow=target?.querySelector(".flow");
+      if(flow){
+        flow.open=true;target.classList.add("linked");target.scrollIntoView();
+        decision=null;
+      }else{
+        reportStatus(cursor?"Decision missing from these records. Load older history to keep looking.":"No private record links to this decision.");
+      }
+    }
+    return true;
   }catch(error){
     reportStatus("Could not load private records: "+error.message,"error");
     $("review-entries").replaceChildren();$("review-entries").append(el("div","No records were loaded."));
     $("review-entries").firstChild.className="empty";
-  }finally{loading=false;$("load-older").disabled=!cursor;}
+  }finally{loading=false;$("more").disabled=$("load-older").disabled=!cursor;}
 }
 if(!key){
   reportStatus("Owner key not found on this device. Open Clanker with the owner link to use private review.","error");
   $("review-entries").replaceChildren(el("div","No records were requested."));
   $("review-entries").firstChild.className="empty";
 }else{
-  $("load-latest").addEventListener("click",()=>loadPage(null,true));
-  $("load-older").addEventListener("click",()=>{if(cursor)loadPage(cursor,true);});
+  $("load-latest").addEventListener("click",()=>loadPage());
+  for(const id of ["more","load-older"])$(id).addEventListener("click",()=>{if(cursor)loadPage(cursor);});
   $("review-person").addEventListener("change",render);
   $("load-latest").disabled=false;
-  loadPage();
+  async function initial(){
+    if(!await loadPage())return;
+    for(let n=0;decision && cursor && n<5;n++)if(!await loadPage(cursor))break;
+  }
+  initial();
 }
 </script>
 </body>

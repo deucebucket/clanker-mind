@@ -286,6 +286,18 @@ def main():
             expect(xss_row.locator(".review-vote")).to_contain_text("good")
             page.locator("#load-older").click()
             expect(page.locator("#review-entries")).to_contain_text("Legacy 0")
+            page.goto(url + "/")
+            page.locator("button[data-view=thoughts]").click()
+            card=page.locator(".thought[data-phase=review]").first
+            card.click()
+            link=card.locator("a")
+            expect(link).to_have_attribute("href","/review#decision="+str(link_at))
+            with page.expect_popup() as opened:
+                link.click()
+            private=opened.value
+            expect(private.locator(".linked .flow[open]")).to_contain_text(actual_reply["drafts"][alt]["text"])
+            expect(private.locator(".linked .visitor-text")).to_have_text("Tell me about a quiet garden.")
+            private.close()
             page.close()
 
             phone = test_viewport(browser, url, chosen_owner, 390, 844, errors)

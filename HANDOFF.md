@@ -116,7 +116,7 @@ A lesson changes three weights: a word, a join of two words, and a word of the r
 The server follows `main` by itself, about every ten minutes, and keeps its words and everything visitors taught it. New words go in by hand, with a copy kept first and a way back if the new version does not start. `space/deploy.sh`, `space/snapshots.sh` and `space/assemble.sh` do the work. There are no GitHub Actions here on purpose: run the checks before merging.
 
 - `space/snapshots.sh keep | list | back NAME` copies the mind and goes back to a copy.
-- `--log <folder>` keeps numerical diagnostics for 90 days. New ratings keep verdicts and word positions. Old logs still expire on schedule. Browser history is no longer replayed.
+- `--log <folder>` keeps private conversation records and candidate evidence in a 90-day window. Use the owner browser at `/review`. Votes and later numerical comparisons live in separate daily annotations. See #72 and #4. The learner never consumes archived text. Browser history is no longer replayed.
 - Run `cargo build --release --bin clanker-mind` then `python3 tools/check_ui.py` with Playwright Chromium installed. The test uses a temporary mind. The public /tests page shows dated measurements, separate from live counters.
 - `/about` and `/facts` give sizes, counts and sources. Update the list of sources whenever the taught data changes.
 - Do not chat with the live server to test it. It learns from that.

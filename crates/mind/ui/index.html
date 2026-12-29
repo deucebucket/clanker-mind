@@ -669,6 +669,12 @@ function explainThought(row, index) {
     p("Clanker recalculated the effect of its reply and "+r.alternatives+(r.alternatives===1?" alternative":" alternatives")+" using its latest weights. The highest scoring alternative originally trailed by "+r.margin.toFixed(4)+" points.");
     p("The two updated predictions differ by "+r.shift.toFixed(2)+" points. Only one reply was sent, so Clanker cannot know how the other would have landed.");
     p("Both distances use root mean square error on a 0–255 scale. This public log omits chat text. The owner can inspect saved decisions privately.");
+    if(owner && Number.isSafeInteger(row.at)){
+      const link=el("a",null,"Find this decision in private review");
+      link.href="/review#decision="+row.at; link.target="_blank"; link.rel="noopener";
+      link.addEventListener("click",event=>event.stopPropagation());
+      details.append(link);
+    }
     return details;
   }
   if(row.evidence && row.fragment?.length){
