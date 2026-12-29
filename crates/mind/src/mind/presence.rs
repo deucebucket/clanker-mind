@@ -39,6 +39,10 @@ impl Presence {
     pub fn track_inquiry(&mut self) {
         self.local.as_mut().unwrap().track_inquiry();
     }
+    /// Run the disposable event-specific report experiment.
+    pub fn bind_events(&mut self) {
+        self.local.as_mut().unwrap().bind_events();
+    }
     /// Current shadow status for this conversation only.
     pub fn inquiry(&self) -> clanker_memory::Inquiry {
         self.local.as_ref().unwrap().inquiry()

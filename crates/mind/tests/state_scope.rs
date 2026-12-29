@@ -319,3 +319,78 @@ fn unfilled_state_roles_stay_in_one_frozen_conversation() {
     mind.hear_present(&mut fresh, &bank, q).unwrap();
     assert_eq!(fresh.inquiry(), Inquiry::Open);
 }
+
+#[test]
+fn event_reports_stay_local_across_turns_and_after_reopening() {
+    use clanker_memory::Inquiry;
+    use clanker_mind::{Disposition, DreamBank, Mind};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("event-reports.words");
+    for ext in ["words", "fresh", "mind"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let mut reader = EngineProcess::start(&root).unwrap();
+    let mut store = MemoryStore::open(&file).unwrap();
+    for w in ["happy", "sad"] {
+        for subject in ["We feel", "She seems", "They are", "I felt"] {
+            let line = format!("{subject} {w}.");
+            store.read(&line, &reader.read(&line).unwrap());
+        }
+    }
+    store.settle().unwrap();
+    drop(store);
+    let before = std::fs::read(&file).unwrap();
+    let mut mind = Mind::open(&file, reader, Disposition::HALF_FULL, false).unwrap();
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut a = mind.presence("same");
+    let mut b = mind.presence("same");
+    let mut plain = mind.presence("same");
+    for chat in [&mut a, &mut b, &mut plain] {
+        chat.freeze_weights();
+        chat.guard_reports();
+    }
+    a.bind_events();
+    b.bind_events();
+    let q = "How did I feel about the trip?";
+    let first = mind
+        .hear_present(&mut a, &bank, "I felt happy about the trip.")
+        .unwrap();
+    mind.hear_present(&mut plain, &bank, "I felt happy about the trip.")
+        .unwrap();
+    mind.hear_present(&mut plain, &bank, q).unwrap();
+    assert!(plain.state_report().is_none());
+    mind.hear_present(&mut b, &bank, q).unwrap();
+    assert_eq!(b.inquiry(), Inquiry::Open);
+    mind.hear_present(&mut b, &bank, "I felt sad about the trip.")
+        .unwrap();
+    assert_eq!(b.inquiry(), Inquiry::Supplied);
+    for _ in 0..24 {
+        for chat in [&mut a, &mut b] {
+            mind.hear_present(chat, &bank, "I felt happy about the concert.")
+                .unwrap();
+        }
+    }
+    mind.hear_present(&mut a, &bank, q).unwrap();
+    mind.hear_present(&mut b, &bank, q).unwrap();
+    let r = a.state_report().unwrap();
+    assert_eq!((r.predicate.as_str(), r.turn), ("happy", 1));
+    assert_eq!(r.felt, first.heard.felt);
+    assert_eq!(b.state_report().unwrap().predicate, "sad");
+    drop((a, b, plain, mind));
+    assert_eq!(before, std::fs::read(&file).unwrap());
+    let mut reopened = Mind::open(
+        &file,
+        EngineProcess::start(&root).unwrap(),
+        Disposition::HALF_FULL,
+        false,
+    )
+    .unwrap();
+    reopened.compose_replies(false);
+    let mut fresh = reopened.presence("same");
+    fresh.freeze_weights();
+    fresh.bind_events();
+    reopened.hear_present(&mut fresh, &bank, q).unwrap();
+    assert!(fresh.state_report().is_none());
+    assert_eq!(fresh.inquiry(), Inquiry::Open);
+}

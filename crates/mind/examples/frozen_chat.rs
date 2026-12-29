@@ -48,6 +48,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.iter().any(|s| s == "--track-inquiry") {
             chat.track_inquiry();
         }
+        if args.iter().any(|s| s == "--bind-events") {
+            chat.bind_events();
+        }
         if args.get(3).is_some_and(|s| s == "roles") {
             chat.enable_roles();
         }

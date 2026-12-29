@@ -2,6 +2,22 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #122 · Conversation-local event binding
+
+Draft #82. SER5 frozen full bank, roles reports --guard-reports --track-inquiry --bind-events. This flag alone enables the new selector and index in a frozen conversation. Its inputs are explicitly attributed, learned state predicates, grammatical polarity, the speaker's VADUGWI reading and unordered event words with timing and a numeric order check. It keeps a source turn per resolved event. A conflict suspends a binding until explicit correction. The tracker keeps a single request for three further speaker turns, can ignore an unrelated report, and cannot learn from the proposed wording. Ordinary learned voice paths still have to produce a draft. No scripts, global writes or sentence recall. This experiment uses grammatical rules plus existing learned evidence. It does not demonstrate improved learning from experience.
+
+The earlier generic route missed all 28 answerable event questions. First event reader on the 36-case replay retrieved 7 of 28 correctly, falsely returned 1 of 8 unknowns, and spoke 6 correct explicit attributions plus one wrong one. The stale claim followed a coordinated disavowal. On independent transfer122.py (SHA-256 ed9b4859471b92de3da60d383bef5200b96b741b0ba67038cc2e5eed58d96305), the first trial retrieved and voiced 1 of 24. No reports on 24 unknowns. This is the only unseen result for that fixture.
+
+On 1,056 controlled histories the first version failed 48 swapped actor cases. The revision checks positional evidence on exact matches, supports unique shorter descriptions, shared subjects, fronted event phrases and coordinated withdrawals. All 1,056 now match, including chronology, refusal, correction, other speakers, quotes, pending expiry, competing descriptions and fresh conversations. The tests are generated contrasts and do not represent independent natural dialogues.
+
+Replays only after inspecting the errors. Original 36 returned 10 correct records from 28 targets and no false record on eight controls. Eight matching spoken attributions, no incorrect attribution by the narrow recognizer. Transfer 48 returned 4 correct records from 24 targets and no false record on 24 controls. Three matching spoken attributions. In both replays every recognized correct draft made it to speech, and there were no exact whole-turn copies. Four questions per set left the tracker idle. No improvement claim for spontaneous dialogue or external transfer.
+
+Reading the replies showed major gaps outside this scorer. The voice invented cooking a meal after a withdrawal, and gave an upbeat verdict on an uncertain event. Event-specific refusal, a broad refusal and a refusal followed by disclosure about a different event all left the trial tracker Open. Open does not cause an event question to be spoken. Existing question generation remains scoped to generic missing reports. Missing data never grants permission. Next audit permission separately from the presence of a report and test scope changes against unopened cases. Short descriptions can still overlap the wrong event. No promotion.
+
+State-scope integration checks include two simultaneous windows with the same visitor, 24 intervening reports per chat, a third unbound control, source VADUGWI, byte-identical saved bank and a reopened mind. The experiment is not a durable personal memory.
+
+SER5 passed 84 release tests across memory, direction, presence and state scope. Clippy passed with warnings denied.
+
 ### 29 Dec · #122 · Event-specific questions miss the recall path
 
 SER5 frozen full bank at 5cf62e2, tools/check_event_recall.py. Independently written 36 cases with 28 labeled states and eight unknowns (fixture SHA-256 c6c5d4873230d455d94f7a79857cef31a483e19bbed24457d4eda50423af13ed). Some cases deliberately share a history and ask about different experiences. No statistical independence assumed. Full ordinary replies enabled throughout. Bank snapshot unchanged.

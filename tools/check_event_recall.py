@@ -12,8 +12,12 @@ from check_source_holdout import QUESTION
 
 
 def main():
-    rows = list(cases())
-    assert len(rows) == len({r[0] for r in rows}) == 36
+    source = cases
+    transfer = "--transfer" in sys.argv
+    if transfer:
+        from transfer122 import cases as source
+    rows = list(source())
+    assert len(rows) == len({r[0] for r in rows}) == (48 if transfer else 36)
     for _, history, question, expected in rows:
         assert history and all(s.strip() and "\n" not in s for s in [*history, question])
         assert expected is None or 1 <= expected[2] <= len(history)
@@ -25,8 +29,10 @@ def main():
     script = "\n\n".join("\n".join([*h, q]) for _, h, q, _ in rows)
     bank = Path(sys.argv[2])
     before = snapshot(bank)
-    result = subprocess.run(sys.argv[1:4] + ["roles", "reports", "--guard-reports",
-                            "--track-inquiry"], input=script+"\n", text=True, check=True,
+    cmd = sys.argv[1:4] + ["roles", "reports", "--guard-reports", "--track-inquiry"]
+    if "--events" in sys.argv:
+        cmd.append("--bind-events")
+    result = subprocess.run(cmd, input=script+"\n", text=True, check=True,
                             capture_output=True, timeout=1200)
     lines = iter(result.stdout.splitlines())
     counts = Counter()

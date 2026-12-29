@@ -29,15 +29,16 @@ pub enum Inquiry {
     Supplied,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub(super) struct Tracker {
+    event_request: Option<(u64, events::Event)>,
     pending: Option<(u64, bool)>,
     event: Inquiry,
 }
 
 impl Reports {
     pub(in crate::store) fn advance_inquiry(&mut self, text: &str) {
-        if let Some(mut tracker) = self.tracker {
+        if let Some(mut tracker) = self.tracker.take() {
             tracker.event = tracker.step(self, text);
             self.tracker = Some(tracker);
         }
@@ -48,7 +49,52 @@ impl Tracker {
     fn step(&mut self, reports: &Reports, text: &str) -> Inquiry {
         use Inquiry::*;
         let turn = reports.turn;
-        if reports.withheld || reports.declined_now || reports.gap != Gap::Unknown {
+        if reports.withheld || reports.declined_now {
+            self.pending = None;
+            self.event_request = None;
+            return Closed;
+        }
+        if let Some(index) = &reports.events {
+            if let Some(key) = events::Event::question(text) {
+                self.pending = None;
+                if index.get(&key).is_some() {
+                    self.event_request = None;
+                    return Known;
+                }
+                if reports.gap != Gap::Unknown {
+                    self.event_request = None;
+                    return Closed;
+                }
+                if self
+                    .event_request
+                    .as_ref()
+                    .is_some_and(|(at, prior)| turn - at <= HORIZON && *prior == key)
+                {
+                    return Waiting;
+                }
+                self.event_request = Some((turn, key));
+                return Open;
+            }
+            if recall_request(text) {
+                self.event_request = None;
+            }
+            if let Some((at, key)) = &self.event_request {
+                if reports.gap != Gap::Unknown {
+                    self.event_request = None;
+                    return Closed;
+                }
+                if turn - at > HORIZON {
+                    self.event_request = None;
+                    return Expired;
+                }
+                if index.get(key).is_some_and(|r| r.turn == turn) {
+                    self.event_request = None;
+                    return Supplied;
+                }
+                return Waiting;
+            }
+        }
+        if reports.gap != Gap::Unknown {
             self.pending = None;
             return Closed;
         }
@@ -105,6 +151,10 @@ impl Local {
 
     /// Current shadow status for this conversation only.
     pub fn inquiry(&self) -> Inquiry {
-        self.reports.tracker.map(|t| t.event).unwrap_or_default()
+        self.reports
+            .tracker
+            .as_ref()
+            .map(|t| t.event)
+            .unwrap_or_default()
     }
 }

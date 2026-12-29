@@ -1,6 +1,7 @@
 //! What the participant explicitly reported, independent of the mind's mood.
 //! One participant per Local. Never infer a cause from another turn.
 use super::*;
+mod events;
 mod inquiry;
 pub use inquiry::Inquiry;
 mod revision;
@@ -38,6 +39,7 @@ pub(in crate::store) struct Reports {
     last: Option<StateReport>,
     last_quoted: bool,
     past: bool,
+    events: Option<events::Index>,
     tracker: Option<inquiry::Tracker>,
     gap: Gap,
     // Permission and truth are independent. Reopening discussion cannot
@@ -192,11 +194,19 @@ fn casts_doubt(words: &[&str]) -> bool {
 
 impl Reports {
     fn suspend(&mut self, reason: Gap) {
+        if let (Some(index), Some(last)) = (&mut self.events, &self.last) {
+            index.forget(last);
+        }
         self.last = None;
         self.gap = reason;
     }
 
     pub(super) fn lookup(&self, text: &str) -> Option<&StateReport> {
+        if let Some(index) = &self.events {
+            if let Some(key) = events::Event::question(text) {
+                return if self.withheld { None } else { index.get(&key) };
+            }
+        }
         self.last
             .as_ref()
             .filter(|_| self.enabled && !self.withheld && recall_request(text))
@@ -212,7 +222,9 @@ impl Reports {
         let mut recalled = self.answer.is_some() && self.answer == self.last;
         let mut previous_report = std::mem::take(&mut self.ended_with_report);
         self.answer = self.lookup(text).cloned();
-        if self.answer.is_some() {
+        if self.answer.is_some()
+            || (self.events.is_some() && events::Event::question(text).is_some())
+        {
             return;
         }
         let raw = text.trim().replace('’', "'").to_lowercase();
@@ -250,6 +262,20 @@ impl Reports {
                 .trim_end_matches(['.', '!', '?', ':'])
                 .split_whitespace()
                 .collect::<Vec<_>>();
+            let normalized = if self.events.is_some() {
+                let (first, continuation) = sentence
+                    .split_once(", but ")
+                    .map_or((sentence, ""), |(first, _)| {
+                        (first, &sentence[first.len()..])
+                    });
+                events::fronted(first).map(|mut first| {
+                    first.push_str(continuation);
+                    first
+                })
+            } else {
+                None
+            };
+            let sentence = normalized.as_deref().unwrap_or(sentence);
             let sentence = match sentence.split_once(',') {
                 Some((time, body))
                     if matches!(
@@ -305,6 +331,7 @@ impl Reports {
                                 base,
                                 true,
                                 true,
+                                false,
                             );
                         }
                     }
@@ -379,6 +406,8 @@ impl Reports {
             if introduces_other_frame(&frame) || scope::attributed(&frame) {
                 return;
             }
+            let correction = sentence != detached(sentence)
+                && matches!(frame.first(), Some(&"no," | &"correction," | &"actually,"));
             let sentence = detached(sentence);
             if self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn) {
                 let parts = sentence
@@ -404,6 +433,29 @@ impl Reports {
                 .split_once(", but ")
                 .or_else(|| sentence.split_once(", and "))
             {
+                if self.events.is_some() && closed && statement_end {
+                    // A contrast may share a subject and verb. Require a
+                    // supported second predicate with its own event.
+                    let left_terms: Vec<_> = left.split_whitespace().collect();
+                    let right_terms: Vec<_> = right
+                        .trim_end_matches(['.', '!'])
+                        .split_whitespace()
+                        .collect();
+                    let body = right_terms.strip_prefix(&["not"]).unwrap_or(&right_terms);
+                    if let (["i", verb @ ("felt" | "was" | "feel" | "am"), ..], [head, tail @ ..]) =
+                        (left_terms.as_slice(), body)
+                    {
+                        if base.voice.state_candidate(head)
+                            && events::Event::from_tail(tail, true).is_some()
+                        {
+                            self.clause(left, reading, base, true);
+                            if self.last.as_ref().is_some_and(|r| r.turn == self.turn) {
+                                self.clause(&format!("i {verb} {right}"), reading, base, true);
+                            }
+                            continue;
+                        }
+                    }
+                }
                 let rhs = tag(right, &base.kinds);
                 // A determiner may start a whole clause. The first parse
                 // can group every later word into one noun phrase. Test a
@@ -426,7 +478,17 @@ impl Reports {
                         || rhs.action.is_some()
                         || rhs.words.iter().any(|w| w.part == Part::Helper));
                 let complement = scope::complement(right);
-                if separate || complement != right {
+                let disavow = self.events.is_some()
+                    && matches!(
+                        right
+                            .trim_end_matches(['.', '!'])
+                            .split_whitespace()
+                            .collect::<Vec<_>>()
+                            .as_slice(),
+                        ["i", "got" | "had", "it" | "that", "wrong"]
+                            | ["i", "was", "joking" | "mistaken"]
+                    );
+                if separate || complement != right || disavow {
                     self.clause(left, reading, base, closed && statement_end);
                     // Resolve a coordinated withdrawal against the left
                     // observation. Never inherit a different actor or
@@ -438,7 +500,8 @@ impl Reports {
                     if closed
                         && statement_end
                         && self.last.as_ref().is_some_and(|r| r.turn == self.turn)
-                        && revision::effect(&parts, true) == Some(revision::Effect::Withdraw)
+                        && (disavow
+                            || revision::effect(&parts, true) == Some(revision::Effect::Withdraw))
                     {
                         self.suspend(Gap::Withdrawn);
                     } else {
@@ -447,12 +510,19 @@ impl Reports {
                     continue;
                 }
             }
-            self.clause(sentence, reading, base, closed && statement_end);
+            self.observe_clause(
+                sentence,
+                reading,
+                base,
+                closed && statement_end,
+                false,
+                correction,
+            );
         }
     }
 
     fn clause(&mut self, raw: &str, reading: &Reading, base: &Weights, closed: bool) {
-        self.observe_clause(raw, reading, base, closed, false);
+        self.observe_clause(raw, reading, base, closed, false, false);
     }
 
     fn observe_clause(
@@ -462,6 +532,7 @@ impl Reports {
         base: &Weights,
         closed: bool,
         quoted: bool,
+        correction: bool,
     ) {
         if raw.ends_with('?') {
             return;
@@ -636,6 +707,14 @@ impl Reports {
             negated,
             felt: reading.felt,
         });
+        if let (Some(index), Some(report)) = (&mut self.events, &self.last) {
+            if !quoted && later.is_none() {
+                let tail = &body[1 + usize::from(negated)..];
+                if let Some(key) = events::Event::from_tail(tail, self.past) {
+                    index.remember(key, report, correction);
+                }
+            }
+        }
     }
 }
 impl Local {
@@ -975,7 +1054,8 @@ impl MemoryStore {
         };
         let mut preview = local.reports.clone();
         preview.observe(text, reading, &self.all);
-        let recall = recall_request(text);
+        let recall = recall_request(text)
+            || (preview.events.is_some() && events::Event::question(text).is_some());
         ReportGuard {
             declined: preview.declined_now
                 || (recall && (preview.withheld || preview.gap != Gap::Unknown)),
