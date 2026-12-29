@@ -34,6 +34,9 @@ def check(url):
                     page.locator('#reports').evaluate('el=>el.scrollIntoView()')
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'reports{width}.png')
+                    page.get_by_text('Can a thought reinforce itself?').click()
+                    assert '8,599 of 9,508' in page.locator('#idle-restart + p + .checks').inner_text()
+                    assert '348-case' in page.locator('#tests').inner_text()
                     page.get_by_text('What changes when someone chats?').click()
                     words = page.locator('#word-audit + p + .checks').inner_text()
                     assert all(n in words for n in ['1,051','16,668','40,780','11,318'])
