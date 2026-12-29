@@ -1,5 +1,13 @@
 # Work log
 
+### 29 Dec · #101 · More variety, still little relationship coverage
+
+SER5 read-only snapshot. Run python3 tools/idle_windows.py PATH_TO_OUTPUT_JOURNAL 1798561658211. The first and last 1,000 complete triple records had 911 and 982 distinct wordings. Distinct routes also rose from 922 to 987. Across the 6,585 eligible records there were 2,818 wordings, 453 seven-word results and just one containing both endpoints. That one was “colors and see”, which still leaves the relationship unclear. Exact word overlap is only a diagnostic.
+
+Taking the earliest occurrence per common route in each window gave 83 pairs. Five kept identical wording. Zero expressed both endpoint tokens in either window. Unseen triples occurred in 14 early and 19 late records on those routes, versus 265 and 252 in the unmatched windows. Ticks, builds and bank state vary. This cannot isolate a weight change or establish improved grammar.
+
+For the rustling example, the path had zero inferred links. The three-word supports were 16, 2, 0 and 7. A strong final pair (364 endings) coexists with a weak join. Live generation tries six extensions after its anchor and the store and decoder both reject longer fragments. This particular output stopped at six words. Test completion against whole-clause obligations and route evidence, including short controls, under bounded work. Do not treat longer or more familiar output as a success by itself.
+
 ## 29 Dec · #105 · Does the thought change for a reason?
 
 SER5, offline on #103. The same 490 public paths and estimated ticks reproduced all 490 winners with recent weights, only 50 without them. Changing only the token table range used for sampling from 45,517 to 45,514 kept 50 matches. The reverse control recovered 484. The first local implementation kept fresh counts out but failed after an unrelated lesson renumbered the vocabulary. The revised experiment rotates by rank among settled followers, excluding fresh edges before applying each search window. The production code path still uses the original range.
