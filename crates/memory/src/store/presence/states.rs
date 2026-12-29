@@ -622,6 +622,27 @@ impl Reports {
         } else {
             words.as_slice()
         };
+        // An explicit correction targets the old evidence even when
+        // the new predicate has not yet been learned. Resolve its event
+        // before requiring a usable replacement. Never guess a new state.
+        if correction && closed && !quoted && later.is_none() {
+            if let (Some(index), ["i", verb @ ("felt" | "feel" | "was" | "am"), tail @ ..]) =
+                (&mut self.events, words)
+            {
+                if let Some((denied, _)) = scope::predicate(tail, &base.kinds) {
+                    let past = matches!(*verb, "felt" | "was");
+                    if let Some(event) =
+                        events::Event::from_tail(&tail[1 + usize::from(denied)..], past)
+                    {
+                        if let Some(replaced) = index.supersede(&event) {
+                            if self.last.as_ref() == Some(&replaced) {
+                                self.last = None;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let body = match words {
             ["i", "felt" | "was" | "am" | "feel", "actually", tail @ ..] if self.prefer => tail,
             ["i'm", tail @ ..] | ["i", "feel" | "am", tail @ ..] => tail,
@@ -711,6 +732,7 @@ impl Reports {
         };
         if !heads.next().is_some_and(|head| predicate(head.class))
             || heads.any(|head| !predicate(head.class))
+            || (self.events.is_some() && base.voice.place_reading(word))
             || !base.voice.state_candidate(word)
         {
             return;
@@ -901,6 +923,20 @@ impl MemoryStore {
 
     /// Compare strict transitions to checked terminal backoff in a frozen trial.
     pub fn report_trial(&self, report: &StateReport, backoff: bool) -> Vec<(f64, String)> {
+        self.inspect_paths(report, backoff, false)
+    }
+
+    /// Counterfactual analysis only. Never queried by the speaker.
+    pub fn person_trial(&self, report: &StateReport) -> Vec<(f64, String)> {
+        self.inspect_paths(report, true, true)
+    }
+
+    fn inspect_paths(
+        &self,
+        report: &StateReport,
+        backoff: bool,
+        person: bool,
+    ) -> Vec<(f64, String)> {
         let pull = HashMap::new();
         let moment = Moment {
             text: "",
@@ -910,7 +946,9 @@ impl MemoryStore {
             own_name: None,
             names: &self.all.names,
         };
-        if backoff {
+        if person {
+            self.all.voice.person_paths(&moment, report)
+        } else if backoff {
             self.all.voice.walk_reports(&moment, report, true)
         } else {
             self.all.voice.report_paths(&moment, report)

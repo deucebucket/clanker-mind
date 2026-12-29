@@ -9,6 +9,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use std::io::{self, BufRead};
     let args: Vec<_> = std::env::args().collect();
     let read_only = args.iter().skip(5).any(|s| s == "--read-only");
+    let person = args.iter().skip(5).any(|s| s == "--person-transfer");
+    if person && !(read_only && args.iter().skip(5).any(|s| s == "--reach")) {
+        return Err("person transfer requires read-only path inspection".into());
+    }
     let scoped = args.iter().skip(3).any(|s| s == "--scoped");
     let reader = if scoped {
         let memory = clanker_memory::MemoryStore::open(&args[1]).map_err(|e| format!("{e:?}"))?;
@@ -146,9 +150,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             }
             if args.iter().skip(5).any(|s| s == "--reach") {
+                if read_only && args.iter().skip(5).any(|s| s == "--origin") {
+                    let origin = chat
+                        .state_report()
+                        .map(|r| (r.predicate.as_str(), u8::from(r.negated), r.turn))
+                        .unwrap_or(("", 0, 0));
+                    print!("{origin:?}\t");
+                }
                 let paths = chat
                     .state_report()
                     .map(|r| {
+                        if person {
+                            return m.memory().person_trial(r);
+                        }
                         m.memory()
                             .report_trial(r, args.iter().skip(5).any(|a| a == "--backoff"))
                     })

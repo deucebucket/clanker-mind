@@ -230,6 +230,12 @@ impl Index {
         }
     }
 
+    // Keep the unresolved key so an ambiguous shorter question cannot
+    // silently pick a different event after a correction.
+    pub(super) fn supersede(&mut self, event: &Event) -> Option<StateReport> {
+        self.entries.get_mut(event)?.take()
+    }
+
     pub(super) fn forget(&mut self, last: &StateReport) {
         self.entries.retain(|_, value| value.as_ref() != Some(last));
     }

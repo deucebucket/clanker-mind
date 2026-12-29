@@ -260,6 +260,103 @@ impl Voice {
         report: &crate::StateReport,
         backoff: bool,
     ) -> Vec<(f64, String)> {
+        self.search_reports(moment, report, backoff, None)
+    }
+
+    // Shadow only. Person agreement is grammatical. Evidence that the
+    // inflections can share complements comes from actual sentence ends.
+    // The inferred edge never becomes a count, a claim or a spoken draft.
+    pub(crate) fn person_paths(
+        &self,
+        moment: &Moment<'_>,
+        report: &crate::StateReport,
+    ) -> Vec<(f64, String)> {
+        let (donors, to): (&[&str], _) = if report.negated {
+            (&["wasn't", "isn't", "aren't"], "weren't")
+        } else {
+            (&["was", "am", "i'm", "are", "is"], "were")
+        };
+        let inferred = donors
+            .iter()
+            .filter_map(|from| self.person_prior(from, to, &report.predicate))
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        self.search_reports(moment, report, true, inferred)
+    }
+
+    // A complement after a copula can also be a destination. Compare
+    // distinct statement contexts, excluding questions and unfinished runs.
+    pub(crate) fn place_reading(&self, word: &str) -> bool {
+        let Some(&head) = self.ids.get(word) else {
+            return false;
+        };
+        let evidence = |terms: &[&str]| {
+            terms
+                .iter()
+                .filter_map(|w| self.ids.get(*w))
+                .filter_map(|&first| self.two.get(&(first, head)))
+                .filter_map(|f| f.next.get(&1))
+                .map(|s| u64::from(s.count - s.asked))
+                .filter(|n| *n > 0)
+                .fold((0, 0u64), |(distinct, sum), n| (distinct + 1, sum + n))
+        };
+        let (distinct, motion) = evidence(&[
+            "went", "came", "arrived", "returned", "stayed", "back", "at",
+        ]);
+        let (_, feeling) = evidence(&["feel", "felt", "feeling", "very", "seem", "seemed"]);
+        distinct >= 2 && motion > feeling
+    }
+
+    fn person_prior(&self, from: &str, to: &str, predicate: &str) -> Option<(Token, f64)> {
+        let (&source, &target, &head) = (
+            self.ids.get(from)?,
+            self.ids.get(to)?,
+            self.ids.get(predicate)?,
+        );
+        let observed = self.one.get(&target)?;
+        if observed.next.get(&head).is_some_and(|s| s.count > s.asked) {
+            return None;
+        }
+        let ends = |a, b| {
+            self.two
+                .get(&(a, b))
+                .and_then(|f| f.next.get(&1))
+                .map_or(0, |s| s.count - s.asked)
+        };
+        let hits = ends(source, head);
+        if hits == 0 {
+            return None;
+        }
+        let donors = self.one.get(&source)?;
+        let mut shared = 0;
+        let mut mass = 0u64;
+        let mut total = 0u64;
+        for &word in donors.next.keys().filter(|&&w| w >= FIRST_WORD) {
+            let n = ends(source, word);
+            total += u64::from(n);
+            if n == 0 || word == head {
+                continue;
+            }
+            let common = n.min(ends(target, word));
+            shared += usize::from(common > 0);
+            mass += u64::from(common);
+        }
+        if shared < 2 {
+            return None;
+        }
+        let support = mass as f64 / total as f64;
+        Some((
+            target,
+            support * f64::from(hits) / f64::from(donors.total - donors.asked),
+        ))
+    }
+
+    fn search_reports(
+        &self,
+        moment: &Moment<'_>,
+        report: &crate::StateReport,
+        backoff: bool,
+        inferred: Option<(Token, f64)>,
+    ) -> Vec<(f64, String)> {
         let Some(&head) = self.ids.get(&report.predicate) else {
             return Vec::new();
         };
@@ -275,17 +372,21 @@ impl Voice {
                 let a = path[path.len() - 2];
                 let b = path[path.len() - 1];
                 // Counterfactual: allow sparse terminal transitions to borrow
-                // statement evidence from the previous word. Never supply a
-                // missing adjacent edge or relax the preceding clause.
+                // statement evidence from the previous word. Only the
+                // separate person trial can infer the last lexical edge.
                 if backoff && listener && speech && denied == report.negated && b != head {
                     let step = |x, y, z| {
                         let one = self.one.get(&y)?;
-                        let edge = one.next.get(&z)?;
-                        let count = edge.count - edge.asked;
-                        if count == 0 {
-                            return None;
-                        }
-                        let prior = f64::from(count) / f64::from(one.total - one.asked);
+                        let count = one.next.get(&z).map_or(0, |edge| edge.count - edge.asked);
+                        let prior = if count > 0 {
+                            f64::from(count) / f64::from(one.total - one.asked)
+                        } else {
+                            let (carrier, prior) = inferred?;
+                            if y != carrier || z != head {
+                                return None;
+                            }
+                            prior
+                        };
                         let pair = self.two.get(&(x, y));
                         let n = pair
                             .and_then(|f| f.next.get(&z))
@@ -428,6 +529,70 @@ mod tests {
             .iter()
             .any(|(_, s)| s == "What about the door?"));
         assert!(paths(&v, q, "door", true).is_empty());
+    }
+
+    #[test]
+    fn agreement_needs_shared_statement_endings_and_preserves_observed_counts() {
+        for predicate in [
+            "sad",
+            "grateful",
+            "calm",
+            "confident",
+            "relieved",
+            "excited",
+        ] {
+            for negated in [true, false] {
+                let mut v = Voice::default();
+                let report = crate::StateReport {
+                    turn: 1,
+                    predicate: predicate.into(),
+                    negated,
+                    felt: Vadugwi::NEUTRAL,
+                };
+                let moment = Moment {
+                    text: "",
+                    felt: report.felt,
+                    earlier: None,
+                    pull: &HashMap::new(),
+                    own_name: None,
+                    names: &Names::new(),
+                };
+                let (from, to, opposite) = if negated {
+                    ("wasn't", "weren't", "was")
+                } else {
+                    ("was", "were", "wasn't")
+                };
+                v.read(&format!("You said you {to} patient."));
+                v.read(&format!("Jo {from} patient."));
+                v.read(&format!("Jo {from} {predicate}."));
+                assert!(v.person_paths(&moment, &report).is_empty());
+                v.read(&format!("They {to} ready."));
+                v.read(&format!("Jo {from} ready?"));
+                assert!(v.person_paths(&moment, &report).is_empty());
+                v.read(&format!("Jo {from} ready."));
+                let before = v.report_edges(predicate);
+                let got = v.person_paths(&moment, &report);
+                assert_eq!(got.len(), 1, "{predicate} {negated}");
+                assert_eq!(got[0].1, format!("You said you {to} {predicate}."));
+                assert!(got[0].0.is_finite() && got[0].0 < 0.);
+                assert_eq!(got, v.person_paths(&moment, &report));
+                assert_eq!(v.report_edges(predicate), before);
+                assert!(v.walk_reports(&moment, &report, true).is_empty());
+                for other in ["confused", "upset", "worried"] {
+                    v.read(&format!("Jo {opposite} {other}."));
+                    v.read(&format!("Jo {from} {other}?"));
+                    v.read(&format!("Jo {from} {other} yesterday."));
+                    v.read(&format!("Lee seemed {other}."));
+                    assert!(v.person_prior(from, to, other).is_none());
+                }
+                v.read(&format!("They {to} {predicate}."));
+                assert!(v.person_prior(from, to, predicate).is_none());
+                assert_eq!(
+                    v.person_paths(&moment, &report),
+                    v.walk_reports(&moment, &report, true)
+                );
+            }
+        }
     }
 
     #[test]

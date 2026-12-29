@@ -402,6 +402,60 @@ fn event_reports_stay_local_across_turns_and_after_reopening() {
         .unwrap();
     assert_eq!(a.inquiry(), Inquiry::Closed);
     assert!(!a.report_gap_open());
+    // Only happy and sad have supporting lessons here. Even an
+    // unfamiliar correction should invalidate the matching old feeling.
+    for topic in [
+        "arrival",
+        "departure",
+        "ceremony",
+        "visit",
+        "opening",
+        "journey",
+    ] {
+        let observation = format!("I felt happy about the morning {topic}.");
+        let question = format!("How did I feel about the morning {topic}?");
+        let different = format!("How did I feel about the evening {topic}?");
+        for unfamiliar in ["uneasy", "startled", "nostalgic", "uncertain"] {
+            let correction = format!("Correction, I felt {unfamiliar} about the morning {topic}.");
+            for between in [false, true] {
+                let mut trial = mind.presence("same");
+                trial.freeze_weights();
+                trial.bind_events();
+                mind.hear_present(&mut trial, &bank, &observation).unwrap();
+                if between {
+                    mind.hear_present(
+                        &mut trial,
+                        &bank,
+                        &format!("I felt sad about the evening {topic}."),
+                    )
+                    .unwrap();
+                }
+                mind.hear_present(&mut trial, &bank, &correction).unwrap();
+                mind.hear_present(&mut trial, &bank, &question).unwrap();
+                assert!(trial.state_report().is_none(), "{correction}");
+                mind.hear_present(&mut trial, &bank, "How did I say I felt?")
+                    .unwrap();
+                assert_ne!(
+                    trial.state_report().map(|r| r.predicate.as_str()),
+                    Some("happy")
+                );
+                if between {
+                    mind.hear_present(&mut trial, &bank, &different).unwrap();
+                    assert_eq!(trial.state_report().unwrap().predicate, "sad");
+                }
+                mind.hear_present(
+                    &mut trial,
+                    &bank,
+                    &format!("Correction, I felt not sad about the morning {topic}."),
+                )
+                .unwrap();
+                mind.hear_present(&mut trial, &bank, &question).unwrap();
+                let replaced = trial.state_report().unwrap();
+                assert_eq!(replaced.predicate, "sad");
+                assert!(replaced.negated);
+            }
+        }
+    }
     drop((a, b, plain, mind));
     assert_eq!(before, std::fs::read(&file).unwrap());
     let mut reopened = Mind::open(
