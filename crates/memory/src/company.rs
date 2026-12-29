@@ -79,7 +79,7 @@ impl Subject {
 }
 
 /// Which words have shared a talk, and how often.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Company {
     ids: HashMap<String, Id>,
     words: Vec<String>,

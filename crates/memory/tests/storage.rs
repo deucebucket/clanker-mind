@@ -353,3 +353,98 @@ fn position_trials_follow_settled_exposure_without_counting_private_openings() {
         assert_eq!(before, sample(&s));
     }
 }
+
+#[test]
+fn isolated_routes_change_only_after_confirmed_graph_updates() {
+    use clanker_memory::{IdleCycle, Origin, RouteTrial};
+    use std::time::Duration;
+    let file = fresh("settled-routes");
+    let mut store = open(&file);
+    let topics = [
+        "garden roses spring",
+        "garden flowers spring",
+        "rivers mountains stone",
+        "roads mountains stone",
+        "guitar music piano",
+        "coffee dinner bread",
+    ];
+    for _ in 0..40 {
+        for topic in topics {
+            store.overhear_talk(&mut Subject::default(), topic);
+        }
+    }
+    store.settle().unwrap();
+    drop(store);
+    let sample = |trial: &RouteTrial, isolated, recent| {
+        let mut cycle = IdleCycle::default();
+        (1..=640)
+            .map(|t| {
+                if t % 83 == 0 {
+                    cycle = IdleCycle::default();
+                }
+                trial.step(
+                    &mut cycle,
+                    t,
+                    Duration::from_secs((t % 83) * 3),
+                    recent,
+                    isolated,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut trial = RouteTrial::open(&file).unwrap();
+    let base = sample(&trial, false, false);
+    assert!(base.iter().flatten().count() > 200);
+    assert_eq!(base, sample(&trial, true, false));
+    for _ in 0..40 {
+        trial.observe("garden mountains music roads");
+    }
+    assert_ne!(base, sample(&trial, false, false));
+    assert_eq!(base, sample(&trial, true, false));
+    for i in 0..96 {
+        trial.observe(&format!(
+            "garden quorvexprivate{}{}",
+            (b'a' + i / 26) as char,
+            (b'a' + i % 26) as char
+        ));
+    }
+    assert_eq!(base, sample(&trial, true, false));
+    let dreamed = sample(&trial, true, true);
+    assert!(dreamed.iter().flatten().any(|v| v.origin == Origin::Recent));
+    for (a, b) in base.iter().zip(&dreamed) {
+        if a != b {
+            assert!(a.iter().chain(b).all(|v| v.dreaming));
+        }
+    }
+    drop(trial);
+    let mut store = open(&file);
+    for _ in 0..40 {
+        store.follow_talk(&mut Subject::default(), "garden mountains music roads");
+    }
+    store.exclude_chat_examples();
+    let read = Reading {
+        felt: Vadugwi::NEUTRAL,
+        words: vec![],
+    };
+    store
+        .hear(
+            "visitor",
+            None,
+            None,
+            "The garden is quiet.",
+            &read,
+            read.felt,
+        )
+        .unwrap();
+    drop(store);
+    assert_eq!(base, sample(&RouteTrial::open(&file).unwrap(), true, false));
+    let mut store = open(&file);
+    store.settle().unwrap();
+    drop(store);
+    let changed = RouteTrial::open(&file).unwrap();
+    assert_ne!(base, sample(&changed, true, false));
+    assert_eq!(
+        sample(&changed, false, false),
+        sample(&changed, true, false)
+    );
+}

@@ -32,7 +32,7 @@ pub use company::Subject;
 pub use passages::passages;
 pub use store::{
     Cue, Entry, Filled, IdleCycle, IdleOutput, Link, MemoryStore, OpenError, Origin, Recalled,
-    Reflection, WebEdge, WebView,
+    Reflection, RouteTrial, WebEdge, WebView,
 };
 pub use tagger::{tag, Kinds, Parsed, Part, Phrase, Tagged};
 pub use voice::{Fluency, Inquiry, Marked};

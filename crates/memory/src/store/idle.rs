@@ -1,7 +1,7 @@
 //! Transient attention between turns. Only observed weights supply evidence.
 //! A cue is one word plus metadata. No generated wording returns to the cycle.
 mod checkpoint;
-use super::{MemoryStore, Reflection};
+use super::{Company, MemoryStore, Reflection};
 use std::collections::VecDeque;
 use std::time::Duration;
 
@@ -88,6 +88,49 @@ impl MemoryStore {
     }
 }
 
+/// Offline only. Keep one confirmed graph from the exact generation loaded
+/// by the store. The trial cannot settle, mutate or save that snapshot.
+pub struct RouteTrial {
+    store: MemoryStore,
+    confirmed: Company,
+    empty: Company,
+}
+
+impl RouteTrial {
+    /// Clone the graph before the fresh overlay is absorbed, once per trial.
+    pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, super::OpenError> {
+        let mut confirmed = Company::default();
+        let store = MemoryStore::open_inner(path.as_ref(), Some(&mut confirmed))?;
+        Ok(Self {
+            store,
+            confirmed,
+            empty: Company::default(),
+        })
+    }
+
+    /// Inject a disconnected or shared cue into the in-memory overlay only.
+    pub fn observe(&mut self, text: &str) {
+        self.store.follow_talk(&mut crate::Subject::default(), text);
+    }
+
+    /// Keep deliberate recent cues independent from the graph sampling rule.
+    pub fn step(
+        &self,
+        cycle: &mut IdleCycle,
+        tick: u64,
+        quiet: Duration,
+        recent: bool,
+        isolated: bool,
+    ) -> Option<IdleOutput> {
+        let graph = if isolated {
+            (&self.confirmed, &self.empty)
+        } else {
+            (&self.store.all.company, &self.store.fresh.company)
+        };
+        cycle.step_graph(&self.store, tick, tick * 3000, quiet, recent, graph)
+    }
+}
+
 impl IdleCycle {
     /// Length of one wake and nap cycle, for resuming the quiet clock.
     pub const PERIOD: Duration = Duration::from_secs(QUIET + NAP);
@@ -107,14 +150,33 @@ impl IdleCycle {
         at: u64,
         quiet: Duration,
     ) -> Option<IdleOutput> {
+        self.step_graph(
+            store,
+            tick,
+            at,
+            quiet,
+            true,
+            (&store.all.company, &store.fresh.company),
+        )
+    }
+
+    /// Offline ablation. The regular cycle always permits a recent dream cue.
+    fn step_graph(
+        &mut self,
+        store: &MemoryStore,
+        tick: u64,
+        at: u64,
+        quiet: Duration,
+        recent: bool,
+        (graph, fresh): (&Company, &Company),
+    ) -> Option<IdleOutput> {
         let dreaming = Self::dreaming(quiet);
-        let graph = &store.all.company;
-        let fresh = &store.fresh.company;
         let (origin, seed, prior_at) = if dreaming {
             // Never consult a transcript or replay a previous fragment.
             self.tip = None;
-            if let Some(word) = graph
-                .dream_seed(fresh, tick)
+            if let Some(word) = recent
+                .then(|| store.all.company.dream_seed(&store.fresh.company, tick))
+                .flatten()
                 .filter(|w| self.last_dream.as_ref() != Some(w))
             {
                 (Origin::Recent, word, 0)

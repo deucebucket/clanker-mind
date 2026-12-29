@@ -1,5 +1,20 @@
 # Work log
 
+## 29 Dec · #113 · Separate route drift from intentional dream cues
+
+SER5, offline route_trial on a frozen 496 MiB bank and a byte-identical copy with a recent overlay. Seven conditions each ran 9,600 three-second ticks from a clean cycle. Compare route words, missing results, link counts, origin, checked and inferred counts, and exact strength bits. Discard all wording. The regular step still uses the existing graph. Only the offline RouteTrial clones the confirmed Company once, before fresh weights are absorbed. This keeps token numbering, neighborhood windows, support and meeting totals aligned, while still letting a separate switch choose a common recent dream cue.
+
+| Change from settled baseline | Waking paths changed / 7,386 | Dream paths changed / 2,214 |
+| --- | ---: | ---: |
+| Add 64 disconnected private words | 7,386 | 2,213 |
+| Same, isolated graph | 0 | 0 |
+| Recent overlay without recent seeds | 7,378 | 2,213 |
+| Same, isolated graph | 0 | 0 |
+| Isolated graph plus deliberate recent seeds | 0 | 2,200 |
+
+The isolated graph without recent cues matched every compared field on both controls. The deliberate arm returned 1,420 paths beginning from recent seeds. These results measure route isolation only. Deliberate recent topics may still appear publicly. The current live word sampler has separate drift (#105). No conclusion about privacy or conversational improvement. Setup cost, memory overhead, a second large graph, public versus private cue policy and end-to-end timing still require evaluation.
+
+The synthetic storage test adds existing-word ties, fresh-only vocabulary and shared edges, interrupts cycles, reloads the bank, and verifies a genuinely confirmed update still changes results. The synthetic marker never appeared in the simulated paths or output. SER5 release passed 47 unit, 6 recall and 6 storage tests, plus strict Clippy. No production engine changes.
 ## 29 Dec · #111 · Do the corrected counts reach idle wording?
 
 In #103 on SER5, POSITION_TRIAL=1 window_trial compared the previous eligibility count against the positional count. Both arms cache the counts for the lifetime of one immutable snapshot and use the same local window, 4,096 work budget and learned stopping score. tools/report_positions.py compares 2,000 fixed journal routes × four ticks × three walks on each bank. A byte-identical settled bank plus a temporary copy of recent weights added three voice slots. With or without corrected counts, zero of 24,000 raw walks or 8,000 winners per arm changed under that overlay. This says nothing yet about how the routes are chosen. The synthetic test varies 0/1/19/20/21/32 readings, then adds 120 private turns and reloads. It also checks the cached control against uncached selection.
