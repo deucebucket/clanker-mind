@@ -1,7 +1,8 @@
 [Unit]
-Description=Refresh Clanker README images from a clean SER5 build
+Description=Refresh Clanker README images from a clean test build
 [Service]
 Type=oneshot
+EnvironmentFile=%h/.config/clanker/readme.env
 ExecStart=%h/.local/bin/clanker-readme
 TimeoutStartSec=15min
 Nice=19

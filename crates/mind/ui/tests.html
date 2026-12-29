@@ -134,7 +134,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Each of 400 short development conversations was held out as a whole in one of five groups. We measured root mean squared error over the seven VADUGWI coordinates of later remarks. This offline experiment predicted emotional readings only. It did not simulate a response, infer a speaker’s intentions or choose what to say.</p>
       <p>Across 5,000 resamples of whole conversations, the middle 95% of error changes ranged from −0.40 to +0.04 at one turn, −0.10 to +0.27 at two and −0.30 to +0.77 at three. Each range includes zero. This predictor remains off.</p>
     </details>
-    <h3 id="idle-test">Idle thoughts &amp; dreams <small>29 Dec · simulated days on SER5</small></h3>
+    <h3 id="idle-test">Idle thoughts &amp; dreams <small>29 Dec · simulated days</small></h3>
     <div class="checks">
       <div><b>115,200</b>Paired steps with identical results across four conditions</div>
       <div><b>19,787</b>Waking steps continuing a previous path on frozen memory</div>
@@ -167,7 +167,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>1 of 1,744</b>Both ends appeared in the wording</div>
     </div>
     <p class="note">The sample covered 5,268 voiced entries with word counts. A line can express an idea in different words. Repeating both words can also be meaningless. This check measures literal overlap. <a href="https://github.com/deucebucket/clanker-mind/issues/101">Follow the investigation</a></p>
-    <h3 id="idle-restart">Does restarting replay thoughts? <small>29 Dec · SER5</small></h3>
+    <h3 id="idle-restart">Does restarting replay thoughts? <small>29 Dec · offline</small></h3>
     <p>Across seven consecutive build changes, the first 20 paths and lines repeated in the same order. The server restarted the search at zero. A separate counter now keeps its place without reading the journal.</p>
     <div class="checks">
       <div><b>293 of 9,408</b>Distinct lines with the search reset on every start</div>
@@ -206,7 +206,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>Why keep this off the site’s live voice?</summary>
       <p>Some drafts combined incompatible questions or assumed things nobody had said. The checks looked for an actor, an action, question punctuation, no repeated words and evidence that each fourth word had followed the first pair somewhere later. Three of the 106 matches appeared in the development archive. Of the 2,272 drafts, 603 exceeded twelve words. <a href="https://github.com/deucebucket/clanker-mind/pull/103">Read the comparison</a></p>
     </details>
-    <h3 id="book-gates">What survives between lessons? <small>29 Dec · SER5</small></h3>
+    <h3 id="book-gates">What survives between lessons? <small>29 Dec · offline</small></h3>
     <p>We trained separate copies on the same 239 sentences in five batches. Reviewers approved 85 whole paragraphs from 34 source files. The training cleanup removes word links seen only once.</p>
     <div class="checks">
       <div><b>94 links</b>Cleanup after each batch</div>
@@ -311,7 +311,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>The reader found both options and the correct turn in all 408 requests built from familiar patterns and ignored 288 controls. That result did not carry over to varied wording. It missed 22 requests, including alternatives described by several words.</p>
       <p>We then gave both earlier options the same weight as freshly mentioned words on 144 follow-ups. One reply changed on the larger copy. It said “I love history!” when offered history and science. Reversing the options or adding a courtesy phrase lost the effect. No replies changed on the smaller copy. All 15 control conversations on each copy kept identical drafts.</p>
       <p>A revised reader found 6 of those same 24 choices. On a fresh set with intervening turns, it fell from 2 of 24 to 1 of 24. An update about a map made it drop the earlier choice of routes. Both readers abstained on all 24 new controls.</p>
-      <p>On SER5 we varied 24 pairs, their order, the opening and whether the question repeated the names. The first three figures use the larger frozen bank. The smaller bank had no mentions in 3,456 drafts on indirect questions. With repeated names it had mentions in 58 of 144 pools and 11 replies. Removing the score for agreement between drafts lost more mentions than it gained on both banks. <a href="https://github.com/deucebucket/clanker-mind/issues/140">Choice experiments</a></p>
+      <p>We varied 24 pairs, their order, the opening and whether the question repeated the names. The first three figures use the larger frozen bank. The smaller bank had no mentions in 3,456 drafts on indirect questions. With repeated names it had mentions in 58 of 144 pools and 11 replies. Removing the score for agreement between drafts lost more mentions than it gained on both banks. <a href="https://github.com/deucebucket/clanker-mind/issues/140">Choice experiments</a></p>
     </details>
     <h3 id="predicate-transfer">Can Clanker let go of an old answer? <small class="below">29 Dec · offline</small></h3>
     <p>A speaker first described feeling happy about a concert. Later they corrected that to bored. When Clanker could not read the new feeling, the old one stayed available. The revised reader dropped the old answer, but more natural wording still fooled it.</p>
@@ -322,7 +322,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>19 → 12</b>Old feelings repeated in those 24 replies before and after another fix</div>
     </div>
     <details><summary>What changed when we tested the words separately?</summary>
-      <p>We ran 1,248 constructed histories on each of two frozen copies on SER5. The direct corrections in the larger copy yielded 88 replacement records, of which 51 had a matching draft. Sharing grammar increased that to 61. A complete correction now sets aside the matching event’s old feeling before Clanker tries to interpret its replacement. In 80 cases the replacement stayed unknown.</p>
+      <p>We ran 1,248 constructed histories on each of two frozen copies. The direct corrections in the larger copy yielded 88 replacement records, of which 51 had a matching draft. Sharing grammar increased that to 61. A complete correction now sets aside the matching event’s old feeling before Clanker tries to interpret its replacement. In 80 cases the replacement stayed unknown.</p>
       <p>The wording test asks whether words that follow one form of a verb can follow another. Clanker had no recorded statement link from “were” or “felt” to “sad”. Other forms of the verb shared enough endings to suggest “were sad”. The inferred link stays out of the stored counts and the live reply.</p>
       <p>All ten gains came from familiar test words. None involved a denial or any of the 36 new words. On the smaller copy, stale drafts fell from 92 to zero and matching drafts rose from 34 to 44. The tests reused sentence structures. Each copy reproduced its own draft results on a second run.</p>
       <p>Then we tried 48 independently written histories. In all 24 corrections, the old feeling came back. Clanker said it explicitly 19 times. After a further change to recognize direct rejections, replaying those 24 kept the old feeling out of memory lookup 10 times. Clanker still repeated it 12 times and recovered none of the replacements. All 24 unchanged reports remained available.</p>
@@ -340,7 +340,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Earlier tests reused sentence patterns. In 2,448 checks covering 2,088 distinct histories and questions, the original reader retrieved 1,296 declined reports. The revision retrieved none. It also passed 160 checks on timing, mixed permissions and reopening a subject.</p>
       <p>On 48 separately written conversations it recognized 12 of 24 refusals at first and 23 on replay after revisions. Even when recall was blocked, a draft invented a shared wedding. We then tried the fresh set shown above. It included indirect references such as calling an argument a disagreement.</p>
       <p>Every declined feeling in the fresh set was sad and every permitted one was happy. Swapping just those two words left retrieval unchanged. The number of explicit replies repeating a declined feeling jumped from 0 to 22. Correct explicit replies on the 24 permitted questions fell from 24 to 0. The first result depended on which feeling the speaker named. This version stays offline.</p>
-      <p>These tests used a frozen copy on SER5. We counted explicit reports separately from memory access. Other wording can still disclose or invent details. <a href="https://github.com/deucebucket/clanker-mind/issues/130">Review the failures and test design</a></p>
+      <p>These tests used a frozen copy. We counted explicit reports separately from memory access. Other wording can still disclose or invent details. <a href="https://github.com/deucebucket/clanker-mind/issues/130">Review the failures and test design</a></p>
     </details>
     <h3 id="event-recall">Which event did the speaker mean? <small class="below">29 Dec · offline</small></h3>
     <p>Someone felt confident about an interview and worried about the train. Asking about the interview should bring back the right feeling even if the train came up more recently.</p>
@@ -577,7 +577,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>48 speakers</b>Names, family facts and shared names checked before and after restart</div>
       <div><b>10 / 12</b>Pairs where the lighter situation scored higher</div>
       <div><b>16 / 18</b>Pairs where sincere praise scored higher than sarcasm</div>
-      <div><b>0.87–0.88 s</b>128 generated turns read from both viewpoints on SER5</div>
+      <div><b>0.87–0.88 s</b>128 generated turns read from both viewpoints</div>
     </div>
     <p class="note">Four uses of “death” retained the same learned links while the displayed weights changed. The engine still misread a recovery compared with a loss. A higher score for sincerity does not prove that sarcasm was identified.</p>
     <details><summary>How much is carried between turns?</summary>
@@ -609,12 +609,12 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     </div>
     <p class="note">Adding waking associations also changed one choice between two distractors. Shuffled links lost one correct choice. The smaller copy produced no eligible links. This compares ten supplied options per case. No dream weight was installed on the site. <a href="https://github.com/deucebucket/clanker-mind/issues/76">Correction trials</a></p>
     <details><summary>Did longer prompts or repeated words change the result?</summary>
-      <p>We ran the larger copy for eight real hours on SER5. All five sets of totals matched the accelerated run, including the shuffled control. The larger copy chose the recorded reply in 1,996 of 5,362 cases before adding links.</p>
+      <p>We ran the larger copy for eight real hours. All five sets of totals matched the accelerated run, including the shuffled control. The larger copy chose the recorded reply in 1,996 of 5,362 cases before adding links.</p>
       <p>In the accelerated run, dream links affected scores for 4 of 3,023 prompts up to 12 words and 8 of 2,339 longer prompts. We counted every word. These groups describe input length only. The one change from waking links selected a distractor four words longer on a longer prompt.</p>
       <p>Before and after adding dream links, the selected option exactly repeated the prompt four times on the larger bank and three times on the smaller one. This checks supplied choices only. It cannot measure how often Clanker copies text when writing its own replies.</p>
       <p>After scoring, we tested 256 invented corrections on a separate copy. A negative vote weakened the link. Repeating the vote did nothing. Changing that same vote to positive strengthened it. This shows the arithmetic works. It does not show that real feedback improves conversation.</p>
     </details>
-    <h3 id="flow-test">Flow and the local editor <small>29 Dec · Chromium on SER5</small></h3>
+    <h3 id="flow-test">Flow and the local editor <small>29 Dec · Chromium</small></h3>
     <div class="checks">
       <div><b>72 views</b>12 sizes, three views and both motion settings</div>
       <div><b>8 stages</b>Observed on a composed reply</div>
@@ -622,13 +622,13 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>14 terms</b>Starter scores matched the server on the tested draft pools</div>
     </div>
     <p class="note">Changing a weight changed the local winner without a new server submission. Checks covered wiring, cycles, invalid files, moving nodes, undo, reset, import and reload. Fast stages can finish between samples. The returned timings include intervening work. Mood labels are approximate descriptions of the numerical state. <a href="https://github.com/deucebucket/clanker-mind/issues/80">Flow evidence</a></p>
-    <h3 id="layout">Conversation layout <small>29 Dec · Chromium on SER5</small></h3>
+    <h3 id="layout">Conversation layout <small>29 Dec · Chromium</small></h3>
     <div class="checks">
       <div><b>18 sizes</b>320 × 568 through 2,560 × 1,440, including landscape</div>
       <div><b>72 views</b>Empty chat, large readings, word web and expanded graph</div>
     </div>
     <p class="note">The first pass found 17 views with overlapping controls or graph labels outside their bounds. The corrected views passed the same checks. Long labels shorten inside circles. Select a node to see the full word. Physical devices and other browser engines remain untested. <a href="https://github.com/deucebucket/clanker-mind/issues/74">Layout checks</a></p>
-    <h3 id="archive">Decision history <small>29 Dec · isolated SER5 tests</small></h3>
+    <h3 id="archive">Decision history <small>29 Dec · isolated tests</small></h3>
     <div class="checks">
       <div><b>125 records</b>Three days of test data, up to 40 per page</div>
       <div><b>2 screen sizes</b>Private review on phone and desktop</div>
@@ -644,7 +644,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>110 losses</b>Moved it out of first place</div>
     </div>
     <p class="note">Each trial ranked one recorded reply alongside nine alternatives. The larger memory lost 90 correct choices overall and three among 116 greetings with questions. The smaller memory stayed at 1,038 correct. This measures recognition. A reader still needs to judge the drafts Clanker writes. <a href="https://github.com/deucebucket/clanker-mind/issues/62">Ranking experiment</a></p>
-    <h3 id="lanes">Parallel trials <small>29 Dec · SER5</small></h3>
+    <h3 id="lanes">Parallel trials <small>29 Dec · offline</small></h3>
     <div class="checks">
       <div><b>40.25 s</b>Two runs in sequence</div>
       <div><b>21.60 s</b>Two runs side by side</div>
