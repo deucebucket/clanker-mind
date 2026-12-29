@@ -2,6 +2,29 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## Conditional forecasts with reviewed outcomes · SER5 · draft #82
+
+A previous failure is an observation only when a reviewer says so. A prediction about another attempt is never an observation. Experimental presence keeps per-task transitions, distinct intervening word counts and a decaying comparison of their squared prediction errors. The stricter candidate accepts context only when its recent gain is positive. This is supervised and chat-local. It does not interpret tense, establish causation or change production replies.
+
+The initial six-device run was a mechanics check. On a fresh set of 1,024 histories per condition, 192 transitions each, score the last 96 in two halves, using whole histories as the independent units. Ten simulated conditions share seed indices. Intervals below are approximate normal paired margins with Bonferroni adjustment for 40 comparisons. Negative favors the strict candidate over predicting from the last result alone. First scored half Brier differences follow.
+
+|Condition|Difference|± margin|
+|---|---:|---:|
+|Helpful|−.01578|.00263|
+|Harmful|−.01696|.00273|
+|Rare|−.00097|.00036|
+|Weak|+.00018|.00015|
+|Random|+.00020|.00012|
+|Shuffled|+.00018|.00012|
+|Reversal|+.00160|.00076|
+|Distractors|−.00278|.00093|
+|New label|−.01029|.00218|
+|Alternating|−.00258|.00068|
+
+After reversal the second half improves by .00386 ± .00117. Against the softer mixer, strict reduces early reversal loss by .00391 ± .00052 but sacrifices .00468 ± .00044 in the stable helpful case. This fails a broad no-regression gate. New labels can recur during scoring, so that row measures relearning. These numerical experiments bypass parsing. They cannot establish language transfer or conversation quality.
+
+Reproduce with `cargo test --release -p clanker-mind --lib --features experimental-presence stress_forecast -- --ignored --nocapture`. The separate attempt_trial example runs actual hearing with speech off. Integration suite passed 5/5 with and without experimental deliberation, all-feature Clippy clean.
+
 ## Check it yourself
 
 `python3 prove.py` checks most of this by itself, with words made up on the spot. It is one file and needs git, Rust and Python 3.12.

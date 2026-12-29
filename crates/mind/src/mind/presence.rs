@@ -7,6 +7,7 @@ use std::mem::swap;
 /// In-memory conversational state for an isolated trial. Dropping this ends
 /// the conversation. No transcript is copied into the long-term weights.
 pub struct Presence {
+    attempts: expectation::Attempts,
     source: String,
     local: Option<Box<Local>>,
     own: Vadugwi,
@@ -41,6 +42,7 @@ impl<R: Reader> Mind<R> {
     /// prior. Supply an independent source identifier, never a display name.
     pub fn presence(&self, source: &str) -> Presence {
         Presence {
+            attempts: expectation::Attempts::default(),
             source: source.into(),
             local: Some(Box::default()),
             own: self.own,
@@ -91,3 +93,6 @@ impl<R: Reader> Mind<R> {
         result.unwrap_or_else(|payload| std::panic::resume_unwind(payload))
     }
 }
+
+mod expectation;
+pub use expectation::Forecast;

@@ -1,7 +1,7 @@
 #[cfg(feature = "experimental-presence")]
 mod presence;
 #[cfg(feature = "experimental-presence")]
-pub use presence::Presence;
+pub use presence::{Forecast, Presence};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};

@@ -330,3 +330,85 @@ fn only_independent_reviews_dream_and_withdrawal_blocks_stale_replay() {
         .unwrap();
     assert!(recalled(&withdrawn, "lantern").is_none());
 }
+
+#[test]
+fn forecasts_are_conditional_and_never_become_observations() {
+    let mut mind = open(&path("conditional"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut chat = mind.presence("garage");
+    let mut other = mind.presence("garage");
+    let attempt = |mind: &mut Mind<Fixture>,
+                   chat: &mut Presence,
+                   topic: &str,
+                   line: &str,
+                   outcome: Option<bool>| {
+        mind.hear_present(chat, &bank, line).unwrap();
+        assert!(mind.review_attempt(chat, topic, outcome), "{line}");
+        assert!(!mind.review_attempt(chat, topic, outcome));
+    };
+    let failed = "The engine won't start.";
+    let worked = "The engine started.";
+    attempt(&mut mind, &mut chat, "engine", failed, Some(false));
+    assert_eq!(chat.forecast("engine").unwrap().next, 0.5);
+    for _ in 0..12 {
+        attempt(&mut mind, &mut chat, "engine", failed, Some(false));
+        attempt(
+            &mut mind,
+            &mut chat,
+            "engine",
+            "I replaced the engine battery.",
+            None,
+        );
+        attempt(&mut mind, &mut chat, "engine", worked, Some(true));
+        attempt(&mut mind, &mut chat, "engine", failed, Some(false));
+    }
+    let before = chat.forecast("engine").unwrap();
+    assert!(!before.observed && before.next < 0.1);
+    for text in [
+        "Will the engine start?",
+        "I replaced the engine",
+        "I never replaced the engine battery.",
+        "I will replace the engine battery.",
+    ] {
+        mind.hear_present(&mut chat, &bank, text).unwrap();
+        assert!(!mind.review_attempt(&mut chat, "engine", None));
+        assert_eq!(chat.forecast("engine").unwrap(), before);
+    }
+    attempt(
+        &mut mind,
+        &mut chat,
+        "radio",
+        "The radio stopped.",
+        Some(false),
+    );
+    assert_eq!(chat.forecast("engine").unwrap(), before);
+    attempt(
+        &mut mind,
+        &mut chat,
+        "engine",
+        "The mechanic replaced the engine battery.",
+        None,
+    );
+    let after = chat.forecast("engine").unwrap();
+    assert!(!after.observed && after.next > 0.9);
+    assert_eq!(after.transitions, before.transitions);
+    assert_eq!(after, chat.forecast("engine").unwrap());
+    assert!(other.forecast("engine").is_none());
+    attempt(&mut mind, &mut other, "engine", worked, Some(true));
+    assert_eq!(after, chat.forecast("engine").unwrap());
+    attempt(&mut mind, &mut chat, "engine", failed, Some(false));
+    attempt(
+        &mut mind,
+        &mut chat,
+        "engine",
+        "The mechanic replaced the engine battery.",
+        None,
+    );
+    let corrected = chat.forecast("engine").unwrap();
+    assert!(!corrected.observed && corrected.next < after.next);
+    assert!(after.context_trust > 0.9);
+    assert!(corrected.context_trust < after.context_trust);
+    assert!(corrected.adapted < after.adapted);
+    assert_eq!(corrected.transitions, after.transitions + 1);
+}
