@@ -1,6 +1,7 @@
 //! What the participant explicitly reported, independent of the mind's mood.
 //! One participant per Local. Never infer a cause from another turn.
 use super::*;
+mod scope;
 
 /// A single reported predicate and its source. A denial does not imply the opposite.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -175,11 +176,10 @@ impl Reports {
             self.clause(&raw, reading, base, closed);
             return;
         }
-        // A quote may span multiple sentence boundaries. Never attribute
-        // material from inside it to the participant.
-        if raw.contains(['“', '”', '"', '‘']) || raw.starts_with('\'') || raw.contains(" '") {
+        let Some(visible) = scope::outside(text) else {
             return;
-        }
+        };
+        let raw = visible.to_lowercase();
         // Preserve source order and the one turn number. A final question
         // cannot erase an earlier statement. A later withdrawal can.
         for sentence in raw.split_inclusive(['.', '!', '?']) {
@@ -191,7 +191,9 @@ impl Reports {
                 .trim_end_matches(['.', '!', '?', ':'])
                 .split_whitespace()
                 .collect::<Vec<_>>();
-            if introduces_other_frame(&frame) {
+            if !sentence.contains(scope::OBJECT)
+                && (introduces_other_frame(&frame) || scope::attributed(&frame))
+            {
                 return;
             }
             let sentence = detached(sentence);
@@ -201,9 +203,10 @@ impl Reports {
                     .split_whitespace()
                     .collect::<Vec<_>>();
                 let denied_source = matches!(frame.first(), Some(&"no," | &"correction,"));
-                if (denied_source
-                    || matches!(parts.first(), Some(&"or" | &"maybe" | &"perhaps" | &"not")))
-                    && casts_doubt(&parts)
+                if scope::denies_experience(&parts)
+                    || (denied_source
+                        || matches!(parts.first(), Some(&"or" | &"maybe" | &"perhaps" | &"not")))
+                        && casts_doubt(&parts)
                 {
                     self.last = None;
                     continue;
@@ -212,6 +215,24 @@ impl Reports {
             if sentence.ends_with('?') {
                 continue;
             }
+            let sentence = match sentence.split_once(',') {
+                Some((time, body))
+                    if matches!(
+                        time.split_whitespace().next(),
+                        Some("when" | "after" | "before" | "while" | "once")
+                    ) && !time.contains(scope::OBJECT)
+                        && !time.split_whitespace().any(|w| {
+                            matches!(
+                                w,
+                                "if" | "would" | "said" | "told" | "asked" | "imagine" | "pretend"
+                            )
+                        })
+                        && tag(time, &base.kinds).actor.is_some() =>
+                {
+                    body.trim()
+                }
+                _ => sentence,
+            };
             if let Some((left, right)) = sentence.split_once(", but ") {
                 let rhs = tag(right, &base.kinds);
                 // A determiner may start a whole clause. The first parse
