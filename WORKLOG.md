@@ -1,5 +1,106 @@
 # Work log
 
+## 29 Dec · #113 and #58 · Compare every public association journal page
+
+### 29 Dec · #101 · Compare repeated routes in the live output journal
+
+SER5, tools/idle_windows.py with cutoff 1798567521113 and the first and last 1,000 of 8,485 eligible association lines (three or more words, complete triple counts). A gap is a zero observed count for a consecutive three-word sequence. Across all lines in each window the gap count fell from 265 to 256. Distinct wording rose from 911 to 982.
+
+Matching each three-word path once by its first appearance in each window left only 59 shared routes. Three repeated exactly the same wording. Six had gaps both times, 13 gained one, six lost one, 34 had none either time. Restricting to equal lengths and matching cue source left 21 routes, four gained gaps and one lost a gap. These samples cannot separate restart behavior, path selection, changed builds or exposure. A new join can work. The numbers establish neither improvement nor deterioration in coherence.
+
+SER5 tools/check_idle_windows.py passed generated comparisons through 1,000 records, reverse time order, malformed and review rows, cutoff, duplicate routes, cue changes and invalid windows. Read-only aggregates. No ranking or training changes.
+Offline on SER5, draft #103. Combine the frozen confirmed graph with settled local follower sampling and no recent dream seed on the public path. Ordinary sampling is unchanged. An attention checkpoint identifies its lane. Switching lanes discards any pending tip, queue, visited words and last dream. The new simulation runs the journal writer and reader with fixed timestamps, 9,600 ticks, 24 simulated turn interruptions and a bank reload at tick 4,820 during a dream. It saves the cursor, writes the attention checkpoint, reopens the weights and restores attention before continuing. It checks every returned page including evidence, times, order and pagination. The reload is in-process. No live process or chat history is needed.
+
+| Comparison | Events | Dream events | Matched pages |
+| --- | ---: | ---: | ---: |
+| Large bank alone vs recent overlay plus reload | 9,524 each | 2,193 each | 318 / 318 |
+| Controlled topic graph vs 192 synthetic private turns plus reload | 9,600 each | 2,219 each | 320 / 320 |
+
+Both ordinary-search controls differed even without a reload. Counts fell from 9,524 to 9,463 and from 9,600 to 9,176. Large bank median / p99 for an idle step in microseconds was 518 / 855 clean and 945 / 1463 with overlay in the trial, 394 / 613 and 790 / 1710 for the controls. These exclude setup, file I/O and chat contention. All output files and temporary weight overlays were removed.
+
+The raw smaller bank had zero topic links and generated zero records. This failed the nonempty activity check. For the second comparison, only a disposable copy received topic links from 12 authored two-turn exchanges repeated 32 times. No new word order came from this setup. It is a controlled fixture, not independent conversational evidence. An early page counter also counted 133 occurrences of the word “at”. It now counts timestamp fields and verifies the total against actual events.
+
+Reproduce with a fresh private temporary directory in PUBLIC_TRIAL. For the large case supply baseline.words and overlay.words referring to identical settled data and a matched overlay.fresh. For the smaller test use a disposable regular copy of small.words named baseline.words, no overlay files, and set SYNTHETIC=1 TOPIC_FIXTURE=1. Run MIXED_CONTROL=1 cargo test --release -p clanker-mind --bin clanker-mind compare_public_journal -- --ignored --nocapture. Remove the temporary directory after evaluation. The ordinary release suite passed 47 memory unit, 6 recall, 6 storage and 19 binary tests. The ignored fixture ran explicitly above. Strict Clippy passed. Storage checks exercise both handoff directions across 640 steps.
+
+This only covers association outputs on matched schedules. It does not establish privacy for review entries, archives, timing, live worker races, checkpoint changes during a conversation or permanent promotion of private evidence. It does not demonstrate improved conversation. Keep the experiment offline. Dashboard and changelog in #115.
+## 29 Dec · #113 · Separate route drift from intentional dream cues
+
+SER5, offline route_trial on a frozen 496 MiB bank and a byte-identical copy with a recent overlay. Seven conditions each ran 9,600 three-second ticks from a clean cycle. Compare route words, missing results, link counts, origin, checked and inferred counts, and exact strength bits. Discard all wording. The regular step still uses the existing graph. Only the offline RouteTrial clones the confirmed Company once, before fresh weights are absorbed. This keeps token numbering, neighborhood windows, support and meeting totals aligned, while still letting a separate switch choose a common recent dream cue.
+
+| Change from settled baseline | Waking paths changed / 7,386 | Dream paths changed / 2,214 |
+| --- | ---: | ---: |
+| Add 64 disconnected private words | 7,386 | 2,213 |
+| Same, isolated graph | 0 | 0 |
+| Recent overlay without recent seeds | 7,378 | 2,213 |
+| Same, isolated graph | 0 | 0 |
+| Isolated graph plus deliberate recent seeds | 0 | 2,200 |
+
+The isolated graph without recent cues matched every compared field on both controls. The deliberate arm returned 1,420 paths beginning from recent seeds. These results measure route isolation only. Deliberate recent topics may still appear publicly. The current live word sampler has separate drift (#105). No conclusion about privacy or conversational improvement. Setup cost, memory overhead, a second large graph, public versus private cue policy and end-to-end timing still require evaluation.
+
+The synthetic storage test adds existing-word ties, fresh-only vocabulary and shared edges, interrupts cycles, reloads the bank, and verifies a genuinely confirmed update still changes results. The synthetic marker never appeared in the simulated paths or output. SER5 release passed 47 unit, 6 recall and 6 storage tests, plus strict Clippy. No production engine changes.
+## 29 Dec · #111 · Do the corrected counts reach idle wording?
+
+In #103 on SER5, POSITION_TRIAL=1 window_trial compared the previous eligibility count against the positional count. Both arms cache the counts for the lifetime of one immutable snapshot and use the same local window, 4,096 work budget and learned stopping score. tools/report_positions.py compares 2,000 fixed journal routes × four ticks × three walks on each bank. A byte-identical settled bank plus a temporary copy of recent weights added three voice slots. With or without corrected counts, zero of 24,000 raw walks or 8,000 winners per arm changed under that overlay. This says nothing yet about how the routes are chosen. The synthetic test varies 0/1/19/20/21/32 readings, then adds 120 private turns and reloads. It also checks the cached control against uncached selection.
+
+Counting openings changed 3,269 walks and 368 winners on the larger bank, 3,710 walks and 435 winners on the smaller. Both endpoint words were still present in only 3 and 6 winners respectively, unchanged. Swapped sources scored 5 and 4. No silence was recovered on those routes. Contiguous matches against comparison dialogue and 15 books changed from 2,749 to 2,747 and 2,646 to 2,634. A longer output on the small bank matched the comparison material in both arms. Larger bank median search time was 1.312 vs 1.314 ms without recent weights, 2.610 vs 2.611 ms with them, excluding table setup.
+
+PROBE_OPENINGS=1 tried every newly eligible token alone for 32 seeds. On the larger bank, 42 of 55 tokens generated wording. Of 1,760 attempts, 1,344 yielded a supported ending, 455 had all three-word sequences and only 281 had a parsed actor and action. Small bank results were 33 of 40, 1,056 of 1,280, 435 and 292 respectively. Actor and action are weak diagnostics. This is a change in opportunity, with no demonstrated gain in relevance. Do not promote. Release suite passed 47 unit, 6 recall and 5 storage tests and strict Clippy passed.
+## 29 Dec · #111 · Include openings inside replies in the exposure audit
+
+The first diagnostic used START and TURN. Looking past those two markers changed the result. Reply sentences after the first start from the preceding punctuation token. The expanded audit counts retained transitions from START, TURN, period, question mark and exclamation point. It subtracts fresh evidence by lexical identity before combining the disjoint opening and interior counts. Reply use overlaps these events, so it takes the maximum rather than adding it. No new sentence storage, format migration, threshold or ranking change.
+
+On SER5 the large bank now shows 55 additional tokens reaching the 20-use threshold (45 in the narrower check). The small bank shows 40 (previously 27). Five on each bank have 20 retained openings alone. These figures only test the frequency condition. Pruning can discard rare opening transitions and reduce the totals. This cannot reconstruct lost observations.
+
+The regression matrix checks all three terminal marks, 1/19/20/21/32 exposures, a repeated word across sentences, first and later openings, interior counts, different token numbers in a fresh overlay, reading alongside replies and a packed/reloaded bank. Next compare actual candidates against unrelated private changes and measure relevance before using this counter in selection.
+SER5 release passed 47 unit, 6 recall and 4 storage tests. Strict Clippy passed.
+## 29 Dec · #101 and #111 · What happens past seven words?
+
+SER5, isolated #103 trial. Keep the same local rotation, three seeds and learned end scoring. Replace six extensions with a soft budget of 4,096 candidate/context evaluations per walk and stop before repeating a pair. The trial compares whole prefixes with at least two settled endings. It never publishes or trains on generated text. The control is the local rotation trial, not the live generator.
+
+Use WORK_BUDGET=4096 with the window_trial release example. Supply the same 2,000 output journal metadata rows (first four columns only), four ticks per route per bank. Save temporary results as full and small next to cues, run tools/report_budget.py with that directory, both.txt and the 15 comparison books. The overlap check now follows the entire target beyond seven words. Rotated controls replace the first cue within inference strata and keep wording fixed.
+
+| Measure / 8,000 | Full short | Full budget | Small short | Small budget |
+| --- | ---: | ---: | ---: | ---: |
+| Voiced | 7,999 | 8,000 | 8,000 | 8,000 |
+| Mean words voiced | 4.20 | 4.57 | 4.45 | 5.11 |
+| Distinct | 6,896 | 6,913 | 6,898 | 6,929 |
+| Any unseen triple | 2,135 | 2,197 | 2,323 | 2,389 |
+| Both endpoints | 2 | 2 | 3 | 7 |
+| Rotated source with endpoint | 5 | 5 | 6 | 6 |
+| Exact normalized contiguous matches | 2,774 | 2,723 | 2,709 | 2,617 |
+| Median / p99 microseconds | 430 / 675 | 1391 / 1988 | 378 / 613 | 1257 / 1925 |
+
+Full bank produced 658 longer than seven (maximum 15), 447 with an unseen triple, none containing both endpoints. Smaller bank produced 1,176 (maximum 16), 733 with unseen triples and five containing both endpoints. No long output matched the comparison texts in full. This does not establish originality. Inspection found unfinished clauses even at learned endings. No reliable separation from rotated cues. Keep offline. Next, test whether a candidate can carry the relation through a full clause before ranking it.
+
+The first unit run also revealed that a word seen only at the beginning of reading material can have 32 opening transitions but zero eligible uses. The regression test keeps that failure visible before supplying interior evidence. OPENING_AUDIT=1 identified 45 and 27 tokens below threshold despite at least 20 combined observations. See #111 for limitations. Release memory suite and strict Clippy passed after separating the two checks.
+### 29 Dec · #101 · More variety, still little relationship coverage
+
+SER5 read-only snapshot. Run python3 tools/idle_windows.py PATH_TO_OUTPUT_JOURNAL 1798561658211. The first and last 1,000 complete triple records had 911 and 982 distinct wordings. Distinct routes also rose from 922 to 987. Across the 6,585 eligible records there were 2,818 wordings, 453 seven-word results and just one containing both endpoints. That one was “colors and see”, which still leaves the relationship unclear. Exact word overlap is only a diagnostic.
+
+Taking the earliest occurrence per common route in each window gave 83 pairs. Five kept identical wording. Zero expressed both endpoint tokens in either window. Unseen triples occurred in 14 early and 19 late records on those routes, versus 265 and 252 in the unmatched windows. Ticks, builds and bank state vary. This cannot isolate a weight change or establish improved grammar.
+
+For the rustling example, the path had zero inferred links. The three-word supports were 16, 2, 0 and 7. A strong final pair (364 endings) coexists with a weak join. Live generation tries six extensions after its anchor and the store and decoder both reject longer fragments. This particular output stopped at six words. Test completion against whole-clause obligations and route evidence, including short controls, under bounded work. Do not treat longer or more familiar output as a success by itself.
+
+## 29 Dec · #105 · Does the thought change for a reason?
+
+SER5, offline on #103. The same 490 public paths and estimated ticks reproduced all 490 winners with recent weights, only 50 without them. Changing only the token table range used for sampling from 45,517 to 45,514 kept 50 matches. The reverse control recovered 484. The first local implementation kept fresh counts out but failed after an unrelated lesson renumbered the vocabulary. The revised experiment rotates by rank among settled followers, excluding fresh edges before applying each search window. The production code path still uses the original range.
+
+Run the release window_trial example with four columns of public journal metadata on stdin, including the path in column four. Supply 2,000 valid paths separately to the same settled bank with and without recent counts and a smaller independent bank. Keep the outputs in temporary storage as recent, baseline and small. Run tools/report_windows.py with that folder, the comparison dialogue and fifteen comparison books. CHECK_WALKS=1 enables the second schedule and raw walk comparison. These are simulations conditional on a fixed route. Neither candidate selection nor the source comparisons establish intent or comprehension.
+
+| SER5 measure | Live rule | Trial |
+|---|---:|---:|
+| Winners changed by recent weights, 8,000 trials | 7,127 | 0 |
+| Distinct winners with recent weights | 6,537 | 6,635 |
+| Both endpoints present | 1 | 5 |
+| Unseen triple present | 2,156 | 2,258 |
+| Contiguous match of at least five words | 58 / 2,618 | 66 / 2,656 |
+| Earlier window, changed walks out of 24,000 | 23,992 | 0 |
+| Earlier window, changed winners out of 8,000 | 7,153 | 0 |
+| Earlier window, both endpoints present | 5 | 3 |
+| Earlier window, contiguous match of at least five words | 53 / 2,639 | 60 / 2,624 |
+| Earlier window, recent bank median / p99 microseconds | 682 / 1,256 | 897 / 1,631 |
+
+The smaller bank had more unseen triples with the trial on both windows (1,945 to 2,293 and 2,009 to 2,488). One trial winner on the earlier full bank lacked two recorded endings. The trial walks longer follower lists and has no latency guarantee. Keep it offline. Release tests passed 43 unit, 6 recall and 4 storage tests, including same-size crowding, added vocabulary, restart, confirmed relevant learning and unrelated confirmed growth. No stored phrases or live bank writes.
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
 ## Check it yourself
@@ -332,3 +433,35 @@ The dashboard links [Joachim Lambek's 1958 paper and the scope of the experiment
 - In 9,600 simulated ticks on full development weights, 632 seven-word outputs included one contiguous match against nine/heard and five novels. Compare normalized words within a turn or source paragraph. The archive is incomplete. Of 331 outputs with every triple present, 330 had no whole match. Small weights produced no eligible graph activity. INCONCLUSIVE on meaning.
 - The source audit read 136 distinct EPUB paths without keeping book text. 103 distinct prose streams reached the paragraph comparison. 120,444 candidate paragraphs, 220,065 held. NOT RUN for learning or independent source review.
 - PASS for formatting, strict workspace Clippy, 84 release unit and example tests and 16 Chromium page views from 320 to 1920 pixels. Visually inspected 390 and 1280 pixels. Reproduce with tools/check_structure_dashboard.py. No sealed sets were opened.
+
+## 29 Dec 2026 · Where the idle voice loses the path (#101)
+
+**FAIL for selection alone.** On SER5, build the release example idle_focus and pass each frozen .words path separately. At 9,600 simulated steps the 496 MiB development copy produced 9,519 paths. The smaller baseline and mixed book copy each yielded zero paths, so generalization remains unmeasured. No change to live generation, weights or rankings.
+
+| Both endpoint words appear | Selected | Any of three | Before learned stops | Nine candidates across rotations |
+|---|---:|---:|---:|---:|
+| Awake, fallback (2,508) | 2 | 3 | 8 | 6 |
+| Awake, inferred (4,827) | 0 | 1 | 1 | 7 |
+| Dream, fallback (1,107) | 0 | 2 | 4 | 3 |
+| Dream, inferred (1,077) | 0 | 1 | 1 | 1 |
+| All (9,519) | 2 | 7 | 14 | 17 |
+
+Shifting the first word by half the rows within each stratum, keeping the last word and drafts fixed, yielded 2 selected and 11 available matches. These sparse observations give no evidence that the generator expresses the relationship. The alternate rotations change the starting cue and preserve the original evaluation targets. All 17 matches there had at least one observed ending. This does not establish grammatical closure. The raw walks include incomplete text and serve only to locate losses. Test how full-path evidence can guide draft construction and compare against unrelated routes before considering ranking changes.
+
+## 29 Dec 2026 · Questions built from settled transitions (#101)
+
+**FAIL for production.** In an isolated run on SER5, idle_inquiry built a question graph from observed, settled transitions. It searched from both ends using observed opening and question-mark costs. The guided condition discounted transitions involving the middle word or an earlier word pair associated with it. A work budget bounds expanded states. The experiment does not truncate questions or add missing words. Rerun the release example with the frozen full bank, 9600 ticks, the development conversation file and the five source novels. The final source comparison uses normalized contiguous words within a turn or paragraph and never updates the graph.
+
+| Condition | Drafts over 9,519 paths | Structural checks passed | Contiguous archive matches among passes |
+|---|---:|---:|---:|
+| Both endpoints | 2,416 | 112 | 3 |
+| Both endpoints with bridge guidance | 2,272 | 106 | 3 |
+| Shifted starting cue with guidance | 2,206 | 94 | 8 |
+| First edge | 2,884 | 168 | 20 |
+| Second edge | 2,831 | 159 | 17 |
+| Shifted first edge | 2,792 | 127 | 11 |
+| Shifted second edge | 2,795 | 139 | 6 |
+
+Checks required a detected actor and action, question and closed boundary, no duplicate word and evidence for every fourth word somewhere later than the first pair of each four-token window. The latter includes boundaries and allows intervening words. These are weak proxies. Of 2,272 guided drafts, 603 exceeded twelve words. Only five contained the middle cue. Four paths passed both edge checks compared with one shifted control. The archive can miss matches from other sources.
+
+Inspection exposed incompatible actions, bad agreement and invented premises even after screening. A preliminary run failed a triplet assertion when revisiting a joining node. Reconstruction now skips only the initial overlap. The full rerun checked every generated pair, triple and terminal mark. Overlap alone cannot justify scoring or learning changes. Next compare predicate and quantity roles across entire questions and test credit on corrected contrasts (#4).

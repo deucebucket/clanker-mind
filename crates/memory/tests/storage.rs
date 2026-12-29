@@ -185,3 +185,293 @@ fn damage_is_refused() {
     }
     MemoryStore::open(&path).unwrap();
 }
+
+#[test]
+fn local_idle_windows_ignore_unsettled_edges_and_follow_confirmed_changes() {
+    let file = fresh("local-idle-window");
+    let mut store = open(&file);
+    let read = Reading {
+        felt: Vadugwi::from_bytes([128; 7]),
+        words: vec![],
+    };
+    let word = |i: usize| {
+        format!(
+            "leaf{}{}",
+            (b'a' + (i / 26) as u8) as char,
+            (b'a' + (i % 26) as u8) as char
+        )
+    };
+    // Existing, low-ID alternatives exercise crowding at constant vocabulary.
+    for i in 0..96 {
+        for _ in 0..24 {
+            store.read(&format!("We found {} nearby.", word(i)), &read);
+        }
+    }
+    for i in 48..96 {
+        for _ in 0..24 {
+            store.read(&format!("Water carries {} downstream.", word(i)), &read);
+        }
+    }
+    store.settle().unwrap();
+    let paths = [
+        ["water", "carries"],
+        ["unknown", "carries"],
+        ["water", "unknown"],
+    ]
+    .map(|p| p.map(String::from));
+    let sample = |s: &MemoryStore| {
+        paths
+            .iter()
+            .flat_map(|p| (0..256).map(move |tick| s.local_winner(p, tick)))
+            .collect::<Vec<_>>()
+    };
+    let before = sample(&store);
+    assert!(
+        before
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            > 12
+    );
+    let size = store.idle_slots();
+    for i in 0..48 {
+        store
+            .hear(
+                "speaker",
+                None,
+                None,
+                &format!("Water carries {} downstream.", word(i)),
+                &read,
+                read.felt,
+            )
+            .unwrap();
+    }
+    assert_eq!(size, store.idle_slots());
+    assert_eq!(before, sample(&store));
+    for i in 96..160 {
+        store
+            .hear(
+                "speaker",
+                None,
+                None,
+                &format!("Water carries {} downstream.", word(i)),
+                &read,
+                read.felt,
+            )
+            .unwrap();
+    }
+    for _ in 0..96 {
+        store
+            .hear(
+                "speaker",
+                None,
+                None,
+                "Water carries unknown debris downstream.",
+                &read,
+                read.felt,
+            )
+            .unwrap();
+    }
+    assert!(store.idle_slots() > size + 60);
+    assert_eq!(before, sample(&store));
+    drop(store);
+    let mut store = open(&file);
+    assert_eq!(before, sample(&store));
+    store.settle().unwrap();
+    let promoted = sample(&store);
+    assert!(promoted[..256]
+        .iter()
+        .any(|w| w.iter().any(|t| t == "unknown")));
+    assert_ne!(before, promoted);
+    drop(store);
+    let mut store = open(&file);
+    assert_eq!(promoted, sample(&store));
+    store.read("Unrelated stars sparkle brightly.", &read);
+    store.settle().unwrap();
+    assert_eq!(promoted, sample(&store));
+}
+
+#[test]
+fn position_trials_follow_settled_exposure_without_counting_private_openings() {
+    let read = Reading {
+        felt: Vadugwi::NEUTRAL,
+        words: vec![],
+    };
+    let paths = [
+        "clouds", "birds", "trains", "sparrows", "oranges", "someone",
+    ]
+    .map(|w| [w.to_owned()]);
+    let sample = |s: &MemoryStore| {
+        let control = s.position_trial(false, 4096);
+        let trial = s.position_trial(true, 4096);
+        let mut rows = Vec::new();
+        for path in &paths {
+            for tick in 0..64 {
+                let old = control(path, tick);
+                assert_eq!(old.0, s.budget_winner(path, tick, 4096));
+                rows.push((old, trial(path, tick)));
+            }
+        }
+        rows
+    };
+    for exposures in [0, 1, 19, 20, 21, 32] {
+        let file = fresh(&format!("position-{exposures}"));
+        let mut s = open(&file);
+        for _ in 0..32 {
+            s.read("We gather nearby.", &read);
+        }
+        for _ in 0..exposures {
+            for w in ["Clouds", "Birds", "Trains", "Sparrows"] {
+                s.read(&format!("{w} gather nearby."), &read);
+            }
+        }
+        s.settle().unwrap();
+        let before = sample(&s);
+        for (i, (old, new)) in before.iter().enumerate() {
+            assert!(old.0.is_empty());
+            if exposures >= 20 && i < 4 * 64 {
+                assert_eq!(new.0, [paths[i / 64][0].as_str(), "gather", "nearby"]);
+            } else {
+                assert!(new.0.is_empty());
+            }
+        }
+        for _ in 0..24 {
+            for msg in [
+                "Clouds gather nearby.",
+                "Birds gather nearby.",
+                "Oranges gather nearby.",
+                "Someone gathers oranges.",
+                "Trains gather elsewhere. Sparrows gather here.",
+            ] {
+                s.hear("visitor", None, None, msg, &read, read.felt)
+                    .unwrap();
+            }
+        }
+        assert_eq!(before, sample(&s));
+        drop(s);
+        let s = open(&file);
+        assert_eq!(before, sample(&s));
+    }
+}
+
+#[test]
+fn isolated_routes_change_only_after_confirmed_graph_updates() {
+    use clanker_memory::{IdleCycle, Origin, RouteTrial};
+    use std::time::Duration;
+    let file = fresh("settled-routes");
+    let mut store = open(&file);
+    let topics = [
+        "garden roses spring",
+        "garden flowers spring",
+        "rivers mountains stone",
+        "roads mountains stone",
+        "guitar music piano",
+        "coffee dinner bread",
+    ];
+    for _ in 0..40 {
+        for topic in topics {
+            store.overhear_talk(&mut Subject::default(), topic);
+        }
+    }
+    store.settle().unwrap();
+    drop(store);
+    let sample = |trial: &RouteTrial, isolated, recent| {
+        let mut cycle = IdleCycle::default();
+        (1..=640)
+            .map(|t| {
+                if t % 83 == 0 {
+                    cycle = IdleCycle::default();
+                }
+                trial.step(
+                    &mut cycle,
+                    t,
+                    Duration::from_secs((t % 83) * 3),
+                    recent,
+                    isolated,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut trial = RouteTrial::open(&file).unwrap();
+    let base = sample(&trial, false, false);
+    assert!(base.iter().flatten().count() > 200);
+    assert_eq!(base, sample(&trial, true, false));
+    for _ in 0..40 {
+        trial.observe("garden mountains music roads");
+    }
+    assert_ne!(base, sample(&trial, false, false));
+    assert_eq!(base, sample(&trial, true, false));
+    for i in 0..96 {
+        trial.observe(&format!(
+            "garden quorvexprivate{}{}",
+            (b'a' + i / 26) as char,
+            (b'a' + i % 26) as char
+        ));
+    }
+    assert_eq!(base, sample(&trial, true, false));
+    let dreamed = sample(&trial, true, true);
+    assert!(dreamed.iter().flatten().any(|v| v.origin == Origin::Recent));
+    for (a, b) in base.iter().zip(&dreamed) {
+        if a != b {
+            assert!(a.iter().chain(b).all(|v| v.dreaming));
+        }
+    }
+    // Handoffs must preserve public continuity but never import attention
+    // from another lane. Exercise interruptions in both waking and nap phases.
+    let mut private = IdleCycle::default();
+    let mut public = IdleCycle::default();
+    let mut resumed = IdleCycle::default();
+    for tick in 1..=640 {
+        let at = tick * 3000;
+        let quiet = Duration::from_millis(at);
+        trial.step(&mut private, tick, quiet, true, false);
+        let checkpoint = private.attention(trial.memory()).unwrap();
+        assert_eq!(checkpoint[0], 1);
+        let mut switched = IdleCycle::resume_attention(trial.memory(), &checkpoint, at).unwrap();
+        assert_eq!(
+            trial.public_step(&mut switched, tick, at, quiet),
+            trial.public_step(&mut IdleCycle::default(), tick, at, quiet)
+        );
+        let event = trial.public_step(&mut public, tick, at, quiet);
+        assert_eq!(event, trial.public_step(&mut resumed, tick, at, quiet));
+        let checkpoint = public.attention(trial.memory()).unwrap();
+        assert_eq!(checkpoint[0], 2);
+        resumed = IdleCycle::resume_attention(trial.memory(), &checkpoint, at).unwrap();
+        let mut switched = IdleCycle::resume_attention(trial.memory(), &checkpoint, at).unwrap();
+        assert_eq!(
+            trial.step(&mut switched, tick, quiet, true, false),
+            trial.step(&mut IdleCycle::default(), tick, quiet, true, false)
+        );
+    }
+    drop(trial);
+    let mut store = open(&file);
+    for _ in 0..40 {
+        store.follow_talk(&mut Subject::default(), "garden mountains music roads");
+    }
+    store.exclude_chat_examples();
+    let read = Reading {
+        felt: Vadugwi::NEUTRAL,
+        words: vec![],
+    };
+    store
+        .hear(
+            "visitor",
+            None,
+            None,
+            "The garden is quiet.",
+            &read,
+            read.felt,
+        )
+        .unwrap();
+    drop(store);
+    assert_eq!(base, sample(&RouteTrial::open(&file).unwrap(), true, false));
+    let mut store = open(&file);
+    store.settle().unwrap();
+    drop(store);
+    let changed = RouteTrial::open(&file).unwrap();
+    assert_ne!(base, sample(&changed, true, false));
+    assert_eq!(
+        sample(&changed, false, false),
+        sample(&changed, true, false)
+    );
+}

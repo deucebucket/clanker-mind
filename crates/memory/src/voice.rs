@@ -13,6 +13,9 @@
 //! Speaking goes in that order: pick the words worth saying, order a sentence
 //! toward each of them, then weigh the whole.
 
+mod inquiry;
+pub use inquiry::Inquiry;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use clanker_vadugwi::Vadugwi;
@@ -582,7 +585,7 @@ impl Voice {
 
     // Compare all supported stopping points on the generated chain. Reward
     // evidence for the whole sequence, including each three-word transition.
-    fn finish_idle(&self, words: &mut Vec<String>, fresh: &Self) -> f64 {
+    pub(crate) fn finish_idle(&self, words: &mut Vec<String>, fresh: &Self) -> f64 {
         let mut best = None;
         let mut support = 0.;
         for n in 2..=words.len() {
@@ -646,6 +649,42 @@ impl Voice {
             .collect()
     }
 
+    // Retained evidence only. Reading starts at START, a reply at TURN,
+    // subsequent reply sentences at the last punctuation mark. These counts
+    // and interior case observations are disjoint. Reply uses overlap both.
+    fn position_counts(&self, t: Token, fresh: &Self) -> (u32, u32) {
+        let inside = self.cases[t as usize].seen.saturating_sub(
+            fresh
+                .cases
+                .get(fresh_token(fresh, self, t) as usize)
+                .map_or(0, |c| c.seen),
+        );
+        let opening = (START..STOP).chain([TURN]).fold(0_u32, |sum, prior| {
+            sum.saturating_add(self.settled_transition(prior, t, fresh))
+        });
+        (
+            opening,
+            opening
+                .saturating_add(inside)
+                .max(self.settled_uses(t, fresh)),
+        )
+    }
+
+    /// Offline aggregate comparison only. No change to public eligibility.
+    pub(crate) fn opening_audit(&self, fresh: &Self) -> [usize; 5] {
+        let mut counts = [0; 5];
+        for t in FIRST_WORD..self.words.len() as Token {
+            let (initial, exposure) = self.position_counts(t, fresh);
+            let used = self.settled_uses(t, fresh);
+            counts[0] += 1;
+            counts[1] += usize::from(used >= 20);
+            counts[2] += usize::from(used < 20 && initial >= 20);
+            counts[3] += usize::from(used < 20 && exposure >= 20);
+            counts[4] += usize::from(used == 0 && initial > 0);
+        }
+        counts
+    }
+
     fn settled_uses(&self, token: Token, fresh: &Self) -> u32 {
         let uses = self.used.get(token as usize).copied().unwrap_or(0);
         let inside = self.cases.get(token as usize).map_or(0, |case| case.seen);
@@ -694,11 +733,26 @@ impl Voice {
     pub(crate) fn reflect_grounded(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
         // The same path can support different continuations. Compare three
         // bounded walks by the evidence for each full prefix and its end.
+        self.reflect_span(path, tick, fresh, Some(self.words.len()))
+    }
+
+    pub(crate) fn reflect_span(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: Option<usize>,
+    ) -> Vec<String> {
         let mut best = Vec::new();
         let mut best_score = f64::NEG_INFINITY;
         for salt in [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53] {
-            let mut words = self.idle_walk(path, tick ^ salt, fresh);
+            let mut words = self.idle_walk_span(path, tick ^ salt, fresh, slots);
             let score = self.finish_idle(&mut words, fresh);
+            // A walk can run out of search budget without finding any
+            // supported end. In the trial leave the association unvoiced.
+            if slots.is_none() && !score.is_finite() {
+                continue;
+            }
             if best.is_empty() || score > best_score {
                 best = words;
                 best_score = score;
@@ -708,12 +762,71 @@ impl Voice {
     }
 
     pub(crate) fn idle_walk(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
+        self.idle_walk_span(path, tick, fresh, Some(self.words.len()))
+    }
+
+    pub(crate) fn idle_slots(&self) -> usize {
+        self.words.len()
+    }
+
+    pub(crate) fn idle_walk_span(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: Option<usize>,
+    ) -> Vec<String> {
+        self.walk_budget(path, tick, fresh, slots, None)
+    }
+
+    /// Offline only. Charge one unit per candidate and context pair evaluated.
+    /// Finish a whole sampling decision before testing the soft work budget.
+    pub(crate) fn walk_budget(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: Option<usize>,
+        budget: Option<usize>,
+    ) -> Vec<String> {
+        self.walk_counts(path, tick, fresh, slots, budget, None)
+    }
+
+    pub(crate) fn trial_counts(&self, fresh: &Self, openings: bool) -> Vec<u32> {
+        (0..self.words.len() as Token)
+            .map(|t| {
+                if t < FIRST_WORD {
+                    0
+                } else if openings {
+                    self.position_counts(t, fresh).1
+                } else {
+                    self.settled_uses(t, fresh)
+                }
+            })
+            .collect()
+    }
+
+    pub(crate) fn walk_counts(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: Option<usize>,
+        budget: Option<usize>,
+        counts: Option<&[u32]>,
+    ) -> Vec<String> {
+        let uses = |t| counts.map_or_else(|| self.settled_uses(t, fresh), |c| c[t as usize]);
         let mut path_tokens: Vec<Token> = path
             .iter()
             .rev()
             .take(12)
             .filter_map(|word| self.ids.get(&word.to_lowercase()).copied())
             .collect();
+        // A previously unknown cue can become interned by a private turn.
+        // It must still be absent from the public scoring context.
+        if slots.is_none() {
+            path_tokens.retain(|&t| uses(t) > 0);
+        }
         path_tokens.reverse();
         if path_tokens.is_empty() {
             return Vec::new();
@@ -724,7 +837,7 @@ impl Voice {
             let anchor_index = path_tokens.len() - 1 - anchor_at;
             let anchor = path_tokens[anchor_index];
             let anchor_word = &self.words[anchor as usize];
-            if self.settled_uses(anchor, fresh) < 20
+            if uses(anchor) < 20
                 || anchor_word.is_empty()
                 || !anchor_word.bytes().all(|c| c.is_ascii_alphabetic())
             {
@@ -732,13 +845,50 @@ impl Voice {
             }
             let mut context: Vec<Token> = path_tokens[..=anchor_index].to_vec();
             let mut out = vec![anchor_word.clone()];
-            for _ in 0..6 {
+            let mut work = 0usize;
+            while budget.map_or(out.len() < 7, |limit| work < limit) {
                 let Some(&last) = context.last() else { break };
                 let Some(followers) = self.one.get(&last) else {
                     break;
                 };
-                let span = self.words.len().saturating_sub(FIRST_WORD as usize).max(1) as u64;
-                let start = FIRST_WORD + ((state ^ u64::from(last)) % span) as Token;
+                // In the trial only, take the rotation range from this
+                // word's settled followers. Neither the vocabulary size
+                // nor a fresh edge should shift a settled sampling window.
+                let local = slots.is_none();
+                let eligible = |&t: &Token| !local || self.settled_transition(last, t, fresh) > 0;
+                let start = if let Some(width) = slots {
+                    let span = width.saturating_sub(FIRST_WORD as usize).max(1) as u64;
+                    FIRST_WORD + ((state ^ u64::from(last)) % span) as Token
+                } else {
+                    // Settling sorts the token table. Absolute IDs drift, but
+                    // the order among this word's old followers stays fixed.
+                    // Remove newly introduced edges before counting ranks.
+                    let mut excluded = Vec::new();
+                    if let Some(inside) = fresh.one.get(&fresh_token(fresh, self, last)) {
+                        for &id in inside.next.range(FIRST_WORD..).map(|(t, _)| t) {
+                            if let Some(&t) = self.ids.get(&fresh.words[id as usize]) {
+                                if followers.next.contains_key(&t) && !eligible(&t) {
+                                    excluded.push(t);
+                                }
+                            }
+                        }
+                    }
+                    let reserved = followers.next.range(..FIRST_WORD).count();
+                    let span = followers.next.len() - reserved - excluded.len();
+                    if span == 0 {
+                        break;
+                    }
+                    let rank = (state % span as u64) as usize;
+                    let mut iter = followers.next.range(FIRST_WORD..).map(|(&t, _)| t);
+                    if excluded.is_empty() {
+                        iter.nth(rank).unwrap()
+                    } else {
+                        excluded.sort_unstable();
+                        iter.filter(|t| excluded.binary_search(t).is_err())
+                            .nth(rank)
+                            .unwrap()
+                    }
+                };
                 let mut weights: BTreeMap<Token, u64> = BTreeMap::new();
                 let pair = if context.len() > 1 {
                     (context[context.len() - 2], last)
@@ -750,13 +900,23 @@ impl Voice {
                     .get(&pair)
                     .into_iter()
                     .flat_map(|f| f.next.keys().copied())
+                    .filter(|&t| !local || self.settled_after(pair, t, fresh) > 0)
                     .take(24);
                 let adjacent = followers
                     .next
                     .range(start..)
+                    .map(|(&t, _)| t)
+                    .filter(eligible)
                     .take(16)
-                    .chain(followers.next.range(FIRST_WORD..start).rev().take(16))
-                    .map(|(&t, _)| t);
+                    .chain(
+                        followers
+                            .next
+                            .range(FIRST_WORD..start)
+                            .rev()
+                            .map(|(&t, _)| t)
+                            .filter(eligible)
+                            .take(16),
+                    );
                 for next in ordered.chain(adjacent) {
                     if weights.contains_key(&next) {
                         continue;
@@ -769,7 +929,7 @@ impl Voice {
                         || word.len() > 48
                         || !word.bytes().all(|c| c.is_ascii_alphabetic())
                         || out.last().is_some_and(|previous| previous == word)
-                        || self.settled_uses(next, fresh) < 20
+                        || uses(next) < 20
                     {
                         continue;
                     }
@@ -778,6 +938,7 @@ impl Voice {
                         continue;
                     }
                     let pair_support = self.settled_after(pair, next, fresh);
+                    work += context.len();
                     let far_support: u32 = context
                         .windows(2)
                         .map(|pair| {
@@ -821,6 +982,13 @@ impl Voice {
                         }
                     })
                     .unwrap();
+                if budget.is_some()
+                    && out.windows(2).any(|w| {
+                        w[0] == self.words[last as usize] && w[1] == self.words[chosen as usize]
+                    })
+                {
+                    break;
+                }
                 out.push(self.words[chosen as usize].clone());
                 context.push(chosen);
             }
@@ -2567,6 +2735,121 @@ mod tests {
             vec![0; fragment.len() - 1]
         );
         assert!(voice.reflect_grounded(&path, 7, &voice).is_empty());
+    }
+
+    #[test]
+    fn trial_never_treats_the_search_limit_as_a_learned_ending() {
+        let mut voice = Voice::default();
+        let fresh = Voice::default();
+        let path = ["bright".to_owned()];
+        for _ in 0..32 {
+            voice.read("The bright stars shine over distant mountains before dawn arrives.");
+        }
+        for tick in 0..128 {
+            assert_eq!(voice.reflect_grounded(&path, tick, &fresh).len(), 7);
+            assert!(voice.reflect_span(&path, tick, &fresh, None).is_empty());
+        }
+        voice.read("Bright stars shine.");
+        assert!(voice.reflect_span(&path, 1, &fresh, None).is_empty());
+        voice.read("Bright stars shine.");
+        for tick in 0..128 {
+            assert_eq!(
+                voice.reflect_span(&path, tick, &fresh, None),
+                ["bright", "stars", "shine"]
+            );
+        }
+    }
+
+    #[test]
+    fn exposure_tracks_positions_without_adding_reply_uses_twice() {
+        let names = Names::new();
+        for n in [1_u32, 19, 20, 21, 32] {
+            for punctuation in ENDS {
+                let line = format!("Clouds gather{punctuation} Birds fly past clouds.");
+                let mut total = Voice::default();
+                let mut fresh = Voice::default();
+                fresh.read("Unrelated tokens change numbering.");
+                for bank in [&mut total, &mut fresh] {
+                    for _ in 0..n {
+                        bank.reply(
+                            None,
+                            "What happened?",
+                            Vadugwi::NEUTRAL,
+                            &line,
+                            Vadugwi::NEUTRAL,
+                            &names,
+                        );
+                    }
+                }
+                let blank = Voice::default();
+                for (word, expected) in [("clouds", (n, 2 * n)), ("birds", (n, n)), ("fly", (0, n))]
+                {
+                    let id = total.ids[word];
+                    assert_eq!(total.position_counts(id, &blank), expected);
+                    assert_eq!(total.position_counts(id, &fresh), (0, 0));
+                }
+                for _ in 0..n {
+                    total.read("Birds fly past clouds.");
+                }
+                let mut packed = Pack::default();
+                total.pack(&mut packed);
+                let loaded = Voice::unpack(&mut Unpack(&packed.0), 8).unwrap();
+                for bank in [&total, &loaded] {
+                    assert_eq!(bank.position_counts(bank.ids["birds"], &fresh), (n, n));
+                    assert_eq!(bank.position_counts(bank.ids["clouds"], &fresh), (0, n));
+                    assert_eq!(bank.position_counts(bank.ids["fly"], &fresh), (0, n));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn work_budget_preserves_short_ends_and_can_reach_long_ones() {
+        let fresh = Voice::default();
+        for line in [
+            "Bright stars shine.",
+            "Clouds move slowly across the sky before dawn arrives.",
+            "Sparrows carry small branches across open fields until every nest has enough shelter against winter storms.",
+        ] {
+            let mut voice = Voice::default();
+            for _ in 0..32 {
+                voice.read(line);
+            }
+            let words: Vec<_> = line.trim_end_matches('.').to_lowercase()
+                .split_whitespace().map(str::to_owned).collect();
+            // Reading evidence at the opening currently only affects the
+            // transition table. Characterize that separate gate explicitly.
+            let id = voice.ids[&words[0]];
+            assert_eq!(voice.settled_uses(id, &fresh), 0);
+            assert_eq!(voice.settled_transition(START, id, &fresh), 32);
+            assert!(voice.walk_budget(&words[..1], 0, &fresh, None, Some(4096)).is_empty());
+            for _ in 0..32 {
+                voice.read(&format!("Today {line}"));
+            }
+            for tick in 0..64 {
+                let walk = |bank, limit| voice.walk_budget(&words[..1], tick, bank, None, Some(limit));
+                assert!(walk(&fresh, 0).is_empty());
+                assert!(walk(&voice, 4096).is_empty());
+                let mut out = walk(&fresh, 4096);
+                assert!(voice.finish_idle(&mut out, &fresh).is_finite(), "{tick} {line} {out:?}");
+                assert_eq!(out, words);
+                let mut short = walk(&fresh, 1);
+                assert!(!voice.finish_idle(&mut short, &fresh).is_finite());
+            }
+        }
+    }
+
+    #[test]
+    fn work_budget_breaks_cycles_even_when_work_remains() {
+        let mut voice = Voice::default();
+        for _ in 0..32 {
+            voice.read("Round and round and round and round.");
+        }
+        for tick in 0..64 {
+            let out =
+                voice.walk_budget(&["round".into()], tick, &Voice::default(), None, Some(4096));
+            assert_eq!(out, ["round", "and", "round"]);
+        }
     }
 
     #[test]

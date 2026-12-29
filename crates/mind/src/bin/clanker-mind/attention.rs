@@ -77,6 +77,17 @@ pub(super) fn save(
     cues: Vec<u64>,
 ) -> io::Result<()> {
     let path = shared.journal.with_extension("attention");
+    let tmp = write_checkpoint(&path, bank, tick, quiet, cues)?;
+    publish(&shared.last_turn, epoch, &tmp, &path)
+}
+
+pub(super) fn write_checkpoint(
+    path: &Path,
+    bank: u64,
+    tick: u64,
+    quiet: Duration,
+    cues: Vec<u64>,
+) -> io::Result<std::path::PathBuf> {
     let tmp = path.with_extension("attention.tmp");
     let mut data = vec![
         1,
@@ -99,7 +110,7 @@ pub(super) fn save(
             .collect::<Vec<_>>(),
     )?;
     drop(out);
-    publish(&shared.last_turn, epoch, &tmp, &path)
+    Ok(tmp)
 }
 
 fn publish(

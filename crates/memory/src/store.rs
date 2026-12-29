@@ -1,7 +1,7 @@
 mod projection;
 pub use projection::{WebEdge, WebView};
 mod idle;
-pub use idle::{IdleCycle, IdleOutput, Origin};
+pub use idle::{IdleCycle, IdleOutput, Origin, RouteTrial};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{self, Write};
@@ -396,8 +396,15 @@ impl MemoryStore {
 
     /// Open the weights at `path`, or start with none if absent.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, OpenError> {
-        let path = path.as_ref().to_owned();
+        Self::open_inner(path.as_ref(), None)
+    }
+
+    fn open_inner(path: &Path, snapshot: Option<&mut Company>) -> Result<Self, OpenError> {
+        let path = path.to_owned();
         let (settled, mut all) = load(&path)?.unwrap_or_default();
+        if let Some(graph) = snapshot {
+            *graph = all.company.clone();
+        }
         let mut fresh = Weights::default();
         if let Some((after, newer)) = load(&fresh_path(&path))? {
             if after == settled {
