@@ -196,6 +196,14 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>0 / 23</b>Chosen replies containing those words on either mind</div>
     </div>
     <p class="note">Each copy received the same 94 synthetic turns. On 23 questions the earlier conversation contained specific answer words. A match can miss a paraphrase or reward a wrong answer that mentions the word. The check helps locate where information drops out. <a href="https://github.com/deucebucket/clanker-mind/issues/62">Question coverage</a></p>
+    <h3 id="full-recall">Wider recall and a second draft pass <small class="below">29 Dec · held back</small></h3>
+    <div class="checks">
+      <div><b>68 / 71 · 67 / 71</b>Baseline recall on larger and smaller copies</div>
+      <div><b>71 / 71 · 71 / 71</b>Recall with expanded search</div>
+      <div><b>1 / 71 · 4 / 71</b>Expected words together in an experimental draft</div>
+      <div><b>0 / 71 · 0 / 71</b>Experimental winners with all expected words</div>
+    </div>
+    <p class="note">Each run used 238 turns including 24 new matched dialogues. On their 48 questions the wider search reached 48/48 in recall for both copies. The larger copy produced zero drafts with the complete set of expected words on those questions, the smaller copy two. No winner passed this word check. Word presence alone cannot prove an answer. The experiment changes several parts of search together and stays off the live site.</p>
     <h3 id="dream-trial">Can a dream improve a choice? <small class="below">29 Dec · no gain</small></h3>
     <div class="checks">
       <div><b>9,600 steps</b>Eight simulated quiet hours per copy</div>
@@ -204,6 +212,14 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>0 changes</b>Winners changed by dream links alone</div>
     </div>
     <p class="note">Adding waking associations also changed one choice between two distractors. Shuffled links lost one correct choice. The smaller copy produced no eligible links. This compares ten supplied options per case. No dream weight was installed on the site. <a href="https://github.com/deucebucket/clanker-mind/issues/76">Correction trials</a></p>
+    <h3 id="flow-test">Flow and the local editor <small>29 Dec · Chromium on SER5</small></h3>
+    <div class="checks">
+      <div><b>72 views</b>12 sizes, three views and both motion settings</div>
+      <div><b>8 stages</b>Observed on a composed reply</div>
+      <div><b>7 stages</b>Observed when a known fact skipped drafting</div>
+      <div><b>14 terms</b>Starter scores matched the server on the tested draft pools</div>
+    </div>
+    <p class="note">Changing a weight changed the local winner without a new server submission. Checks covered wiring, cycles, invalid files, moving nodes, undo, reset, import and reload. Fast stages can finish between samples. The returned timings include intervening work. Mood labels are approximate descriptions of the numerical state. <a href="https://github.com/deucebucket/clanker-mind/issues/80">Flow evidence</a></p>
     <h3 id="layout">Conversation layout <small>29 Dec · Chromium on SER5</small></h3>
     <div class="checks">
       <div><b>18 sizes</b>320 × 568 through 2,560 × 1,440, including landscape</div>
