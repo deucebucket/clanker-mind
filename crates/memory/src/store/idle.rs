@@ -36,6 +36,7 @@ impl Origin {
 #[derive(Default)]
 /// A short-lived trail of individual cues. Reset it on a real conversation.
 pub struct IdleCycle {
+    public_trial: bool,
     tip: Option<(String, u64)>,
     bridges: VecDeque<(String, u64)>,
     visited: VecDeque<String>,
@@ -96,7 +97,37 @@ pub struct RouteTrial {
     empty: Company,
 }
 
+enum Sampling {
+    Mixed,
+    NoRecent,
+    PublicTrial,
+}
+
 impl RouteTrial {
+    /// Read-only access for journal evidence and attention checkpoints.
+    pub fn memory(&self) -> &MemoryStore {
+        &self.store
+    }
+
+    /// Offline only. Each public simulation starts with a dedicated cycle.
+    /// Switching between simulations discards the previous attention state.
+    pub fn public_step(
+        &self,
+        cycle: &mut IdleCycle,
+        tick: u64,
+        at: u64,
+        quiet: Duration,
+    ) -> Option<IdleOutput> {
+        cycle.step_graph(
+            &self.store,
+            tick,
+            at,
+            quiet,
+            Sampling::PublicTrial,
+            (&self.confirmed, &self.empty),
+        )
+    }
+
     /// Clone the graph before the fresh overlay is absorbed, once per trial.
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, super::OpenError> {
         let mut confirmed = Company::default();
@@ -127,7 +158,18 @@ impl RouteTrial {
         } else {
             (&self.store.all.company, &self.store.fresh.company)
         };
-        cycle.step_graph(&self.store, tick, tick * 3000, quiet, recent, graph)
+        cycle.step_graph(
+            &self.store,
+            tick,
+            tick * 3000,
+            quiet,
+            if recent {
+                Sampling::Mixed
+            } else {
+                Sampling::NoRecent
+            },
+            graph,
+        )
     }
 }
 
@@ -155,7 +197,7 @@ impl IdleCycle {
             tick,
             at,
             quiet,
-            true,
+            Sampling::Mixed,
             (&store.all.company, &store.fresh.company),
         )
     }
@@ -167,14 +209,23 @@ impl IdleCycle {
         tick: u64,
         at: u64,
         quiet: Duration,
-        recent: bool,
+        sampling: Sampling,
         (graph, fresh): (&Company, &Company),
     ) -> Option<IdleOutput> {
+        // A private tip, visit or queued bridge must never seed the public
+        // simulation, including after restoring an older handoff.
+        let public_trial = matches!(sampling, Sampling::PublicTrial);
+        if self.public_trial != public_trial {
+            *self = Self {
+                public_trial,
+                ..Self::default()
+            };
+        }
         let dreaming = Self::dreaming(quiet);
         let (origin, seed, prior_at) = if dreaming {
             // Never consult a transcript or replay a previous fragment.
             self.tip = None;
-            if let Some(word) = recent
+            if let Some(word) = matches!(sampling, Sampling::Mixed)
                 .then(|| store.all.company.dream_seed(&store.fresh.company, tick))
                 .flatten()
                 .filter(|w| self.last_dream.as_ref() != Some(w))
@@ -223,7 +274,10 @@ impl IdleCycle {
             self.bridges.push_back((bridge.clone(), at));
         }
         let voice = &store.all.voice;
-        let mut fragment = voice.reflect_grounded(&path, tick, &store.fresh.voice);
+        let mut fragment = match sampling {
+            Sampling::PublicTrial => voice.reflect_span(&path, tick, &store.fresh.voice, None),
+            _ => voice.reflect_grounded(&path, tick, &store.fresh.voice),
+        };
         let mut orders = voice.settled_orders(&fragment, &store.fresh.voice);
         if fragment.len() < 2
             || fragment.len() > 7

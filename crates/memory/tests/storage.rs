@@ -416,6 +416,33 @@ fn isolated_routes_change_only_after_confirmed_graph_updates() {
             assert!(a.iter().chain(b).all(|v| v.dreaming));
         }
     }
+    // Handoffs must preserve public continuity but never import attention
+    // from another lane. Exercise interruptions in both waking and nap phases.
+    let mut private = IdleCycle::default();
+    let mut public = IdleCycle::default();
+    let mut resumed = IdleCycle::default();
+    for tick in 1..=640 {
+        let at = tick * 3000;
+        let quiet = Duration::from_millis(at);
+        trial.step(&mut private, tick, quiet, true, false);
+        let checkpoint = private.attention(trial.memory()).unwrap();
+        assert_eq!(checkpoint[0], 1);
+        let mut switched = IdleCycle::resume_attention(trial.memory(), &checkpoint, at).unwrap();
+        assert_eq!(
+            trial.public_step(&mut switched, tick, at, quiet),
+            trial.public_step(&mut IdleCycle::default(), tick, at, quiet)
+        );
+        let event = trial.public_step(&mut public, tick, at, quiet);
+        assert_eq!(event, trial.public_step(&mut resumed, tick, at, quiet));
+        let checkpoint = public.attention(trial.memory()).unwrap();
+        assert_eq!(checkpoint[0], 2);
+        resumed = IdleCycle::resume_attention(trial.memory(), &checkpoint, at).unwrap();
+        let mut switched = IdleCycle::resume_attention(trial.memory(), &checkpoint, at).unwrap();
+        assert_eq!(
+            trial.step(&mut switched, tick, quiet, true, false),
+            trial.step(&mut IdleCycle::default(), tick, quiet, true, false)
+        );
+    }
     drop(trial);
     let mut store = open(&file);
     for _ in 0..40 {

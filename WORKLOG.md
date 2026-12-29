@@ -1,5 +1,21 @@
 # Work log
 
+## 29 Dec · #113 and #58 · Compare every public association journal page
+
+Offline on SER5, draft #103. Combine the frozen confirmed graph with settled local follower sampling and no recent dream seed on the public path. Ordinary sampling is unchanged. An attention checkpoint identifies its lane. Switching lanes discards any pending tip, queue, visited words and last dream. The new simulation runs the journal writer and reader with fixed timestamps, 9,600 ticks, 24 simulated turn interruptions and a bank reload at tick 4,820 during a dream. It saves the cursor, writes the attention checkpoint, reopens the weights and restores attention before continuing. It checks every returned page including evidence, times, order and pagination. The reload is in-process. No live process or chat history is needed.
+
+| Comparison | Events | Dream events | Matched pages |
+| --- | ---: | ---: | ---: |
+| Large bank alone vs recent overlay plus reload | 9,524 each | 2,193 each | 318 / 318 |
+| Controlled topic graph vs 192 synthetic private turns plus reload | 9,600 each | 2,219 each | 320 / 320 |
+
+Both ordinary-search controls differed even without a reload. Counts fell from 9,524 to 9,463 and from 9,600 to 9,176. Large bank median / p99 for an idle step in microseconds was 518 / 855 clean and 945 / 1463 with overlay in the trial, 394 / 613 and 790 / 1710 for the controls. These exclude setup, file I/O and chat contention. All output files and temporary weight overlays were removed.
+
+The raw smaller bank had zero topic links and generated zero records. This failed the nonempty activity check. For the second comparison, only a disposable copy received topic links from 12 authored two-turn exchanges repeated 32 times. No new word order came from this setup. It is a controlled fixture, not independent conversational evidence. An early page counter also counted 133 occurrences of the word “at”. It now counts timestamp fields and verifies the total against actual events.
+
+Reproduce with a fresh private temporary directory in PUBLIC_TRIAL. For the large case supply baseline.words and overlay.words referring to identical settled data and a matched overlay.fresh. For the smaller test use a disposable regular copy of small.words named baseline.words, no overlay files, and set SYNTHETIC=1 TOPIC_FIXTURE=1. Run MIXED_CONTROL=1 cargo test --release -p clanker-mind --bin clanker-mind compare_public_journal -- --ignored --nocapture. Remove the temporary directory after evaluation. The ordinary release suite passed 47 memory unit, 6 recall, 6 storage and 19 binary tests. The ignored fixture ran explicitly above. Strict Clippy passed. Storage checks exercise both handoff directions across 640 steps.
+
+This only covers association outputs on matched schedules. It does not establish privacy for review entries, archives, timing, live worker races, checkpoint changes during a conversation or permanent promotion of private evidence. It does not demonstrate improved conversation. Keep the experiment offline. Dashboard and changelog in #115.
 ## 29 Dec · #113 · Separate route drift from intentional dream cues
 
 SER5, offline route_trial on a frozen 496 MiB bank and a byte-identical copy with a recent overlay. Seven conditions each ran 9,600 three-second ticks from a clean cycle. Compare route words, missing results, link counts, origin, checked and inferred counts, and exact strength bits. Discard all wording. The regular step still uses the existing graph. Only the offline RouteTrial clones the confirmed Company once, before fresh weights are absorbed. This keeps token numbering, neighborhood windows, support and meeting totals aligned, while still letting a separate switch choose a common recent dream cue.

@@ -8,7 +8,7 @@ impl IdleCycle {
     pub fn attention(&self, store: &MemoryStore) -> Option<Vec<u64>> {
         let graph = &store.all.company;
         let mut data = vec![
-            1,
+            if self.public_trial { 2 } else { 1 },
             self.visited.len() as u64,
             self.bridges.len() as u64,
             self.tip.is_some() as u64,
@@ -28,7 +28,7 @@ impl IdleCycle {
 
     /// Reject a partial or incompatible handoff as a unit.
     pub fn resume_attention(store: &MemoryStore, data: &[u64], now: u64) -> Option<Self> {
-        let &[1, visits, bridges, tip, dream, ref tail @ ..] = data else {
+        let &[version @ (1 | 2), visits, bridges, tip, dream, ref tail @ ..] = data else {
             return None;
         };
         if visits > CUES as u64
@@ -41,7 +41,10 @@ impl IdleCycle {
         }
         let mut it = tail.iter().copied();
         let word = |key| store.all.company.cue_word(key, &store.fresh.company);
-        let mut cycle = Self::default();
+        let mut cycle = Self {
+            public_trial: version == 2,
+            ..Self::default()
+        };
         for _ in 0..visits {
             let visited = word(it.next()?)?;
             if cycle.visited.contains(&visited) {

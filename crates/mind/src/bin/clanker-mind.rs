@@ -47,6 +47,9 @@ mod cursor;
 mod review;
 #[path = "clanker-mind/thoughts.rs"]
 mod thoughts;
+#[cfg(test)]
+#[path = "clanker-mind/public_trial.rs"]
+mod public_trial;
 use review::{Review, Reviews};
 
 use std::collections::HashMap;
