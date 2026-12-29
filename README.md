@@ -148,6 +148,8 @@ It does not test the mind's own drafts. Those are read blind.
 
 Fluent wording can hide a missed question. Clanker can invent details, copy a familiar phrase or respond cheerfully to bad news. An idle thought is generated output and does not establish subjective experience.
 
+The ordinary live search allows up to 22 words and closing marks. In a [longer search trial](https://clanker.deucebucket.com/tests#search-depth), one of 48 final answers changed and still missed the request. The archived dialogue included 14,589 replies of at least 50 words.
+
 Clanker can still invent possessions. An [offline check](https://clanker.deucebucket.com/tests#self-source) recognized only 7 of 24 unfamiliar questions about ownership.
 
 [Relationship tests](https://clanker.deucebucket.com/tests#profile-recall) check whether names stay attached to the right person after a correction and restart. The [draft review experiment](https://clanker.deucebucket.com/tests#choice-review) measures how much a few votes can change future decisions.

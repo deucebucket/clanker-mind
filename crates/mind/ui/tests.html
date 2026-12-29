@@ -298,6 +298,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="search-depth">Does a longer search help? <small class="below">29 Dec · offline only</small></h3>
+    <p>We gave two frozen copies the same 24 conversations. Each ran twice, first with one search setting and then the other. We let Clanker explore farther without changing how it scored replies.</p>
+    <div class="checks">
+      <div><b>90 turns</b>Each run included explanations, comparisons, plans and brief requests</div>
+      <div><b>4 and 0</b>Winners that changed on the larger and smaller copies</div>
+      <div><b>1 of 48</b>Final answers that changed across both copies. It still missed the question.</div>
+      <div><b>574 → 1,271 ms</b>Median time per turn on the larger copy</div>
+    </div>
+    <details><summary>Where did the longer replies go?</summary>
+      <p>The live composer searches up to 22 words and closing marks. We replaced that limit with a budget of 7,800 paths to expand per search. Only finished replies could compete. The larger copy found 102,087 endings, up from 35,767. Many paths led to similar wording. Only 30 drafts longer than 22 words reached final scoring, and one won on an earlier turn.</p>
+      <p>The smaller copy went from 305 to 790 ms. One long draft reached scoring and lost. Neither copy gave a useful answer to any of the 24 final requests in either setting. The times include the whole turn on shared test hardware.</p>
+      <p>Where did the subject go? Before the trial, a reviewer listed topic words for each conversation. With the original limit, both copies had a familiar topic word in memory for all 24 final requests. Only four requests had one in a finished path, three had one in a scored draft and none had one in the winning reply. This check misses paraphrases. We also read the answers.</p>
+      <p>Training did include long answers. Of 542,033 replies in the archived dialogue, 14,589 reached 50 words. Only 34 stretches had four turns in a row that long. Books teach word order. Dialogue also teaches how words in one turn connect to the next. <a href="https://github.com/deucebucket/clanker-mind/issues/13">Training and search measurements</a></p>
+    </details>
     <h3 id="self-source">Whose bicycle is it? <small class="below">29 Dec · offline only</small></h3>
     <p>Asked whether it had bicycles, Clanker claimed it had two daughters. We tested whether checking drafts for unsupported claims would help. Each frozen copy faced the same 240 conversations.</p>
     <div class="checks">
