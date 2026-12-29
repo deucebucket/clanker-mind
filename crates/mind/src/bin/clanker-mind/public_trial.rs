@@ -121,7 +121,7 @@ fn simulate(path: &Path, restart: bool, public: bool, steps: u64) -> Vec<String>
 }
 
 #[test]
-#[ignore = "needs isolated SER5 fixtures"]
+#[ignore = "needs isolated test system fixtures"]
 fn compare_public_journal() {
     let tmp = std::env::var("PUBLIC_TRIAL").unwrap();
     let root = Path::new(&tmp);
