@@ -1,3 +1,7 @@
+#[cfg(feature = "experimental-presence")]
+mod presence;
+#[cfg(feature = "experimental-presence")]
+pub use presence::{DreamBank, Local};
 mod projection;
 pub use projection::{WebEdge, WebView};
 mod idle;
@@ -376,6 +380,8 @@ pub struct MemoryStore {
     settled: u32,
     durable: bool,
     accept_chat_examples: bool,
+    #[cfg(feature = "experimental-presence")]
+    local: Option<Box<Local>>,
 }
 
 impl MemoryStore {
@@ -413,6 +419,8 @@ impl MemoryStore {
             settled,
             durable: true,
             accept_chat_examples: true,
+            #[cfg(feature = "experimental-presence")]
+            local: None,
         })
     }
 
@@ -473,6 +481,11 @@ impl MemoryStore {
         reading: &Reading,
         after: Vadugwi,
     ) -> io::Result<()> {
+        #[cfg(feature = "experimental-presence")]
+        if let Some(active) = &mut self.local {
+            active.learn(text, after, &self.all);
+            return Ok(());
+        }
         // Both count by the settled kinds: what is fresh is too little to
         // sort words by.
         let syntax = self.accept_chat_examples && crate::boundary(text) == crate::Boundary::Closed;
@@ -509,6 +522,12 @@ impl MemoryStore {
 
     /// The same from a line said to the mind. It is saved with the rest.
     pub fn follow_talk(&mut self, subject: &mut Subject, text: &str) {
+        #[cfg(feature = "experimental-presence")]
+        if let Some(active) = &mut self.local {
+            active.prepare(text, &self.all);
+            subject.hear(text);
+            return;
+        }
         self.all.company.learn(subject, text);
         self.fresh.company.learn(subject, text);
         subject.hear(text);
@@ -685,6 +704,33 @@ impl MemoryStore {
                 Some(Part::Action) => 0.6,
                 _ => 0.2,
             };
+            #[cfg(feature = "experimental-presence")]
+            if let Some(active) = &self.local {
+                for (word, weight, feeling, own) in active.associations(via) {
+                    if present.contains(word) {
+                        continue;
+                    }
+                    let left = receive(cue.state, feeling, params)
+                        .distance_sq(cue.target, &FEELING)
+                        .sqrt();
+                    let progress = ((gap - left) / gap.max(1.)).clamp(-1., 1.);
+                    // Reserve half the signal for observed co-occurrence. When
+                    // already at the target, mood fit alone can go to zero.
+                    let strength = weight * branch * (0.5 + 0.25 * progress);
+                    if strength > 0. && best.get(word).is_none_or(|r| r.strength < strength) {
+                        best.insert(
+                            word.clone(),
+                            Recalled {
+                                word: word.clone(),
+                                via: via.clone(),
+                                strength,
+                                feeling,
+                                theirs: own,
+                            },
+                        );
+                    }
+                }
+            }
             for (web, own) in [(theirs, true), (Some(&self.all.web), false)] {
                 let Some(web) = web else { continue };
                 if !own && !web.id(via).is_some_and(|id| web.understood(id)) {
@@ -737,7 +783,14 @@ impl MemoryStore {
         };
         for sentence in sentences(text) {
             let asked = self.parse(sentence);
-            if let Some((action, thing)) = person.and_then(|p| p.deeds.fill(&asked)) {
+            let action = person.and_then(|p| p.deeds.fill(&asked));
+            #[cfg(feature = "experimental-presence")]
+            let action = self
+                .local
+                .as_ref()
+                .and_then(|l| l.fill_deed(&asked))
+                .or(action);
+            if let Some((action, thing)) = action {
                 return Some(Filled {
                     text: format!("You {action} {}.", announced(thing)),
                     thing: thing.to_owned(),
@@ -751,7 +804,12 @@ impl MemoryStore {
             Ask::State(_) => return None,
         };
         let fact = match owner {
-            Owner::Speaker => theirs.and_then(|f| f.get(&thing)),
+            Owner::Speaker => {
+                let value = theirs.and_then(|f| f.get(&thing));
+                #[cfg(feature = "experimental-presence")]
+                let value = self.local.as_ref().and_then(|l| l.fact(&thing)).or(value);
+                value
+            }
             Owner::Listener => self.all.own.get(&thing),
         }?;
         let (verb, value, shown) = (&fact.verb, announced(&fact.value), shown_thing(&thing));
@@ -770,12 +828,21 @@ impl MemoryStore {
         facts.get(thing).map(|f| f.value.as_str())
     }
 
+    fn pull(&self, cue: &Cue<'_>, recalled: &[Recalled]) -> HashMap<String, f64> {
+        // A weak transfer must stay weak when it is the only recalled word.
+        #[cfg(feature = "experimental-presence")]
+        if self.is_local() {
+            return in_mind(cue, recalled, 1.);
+        }
+        in_mind(cue, recalled, 1e-9)
+    }
+
     /// Replies to what `who` said, put together from the weights, with how
     /// well each hangs together, best first. The words in `recalled` are
     /// favoured. A reply that contradicts what the mind knows of itself is
     /// left out.
     pub fn speak(&self, cue: &Cue<'_>, recalled: &[Recalled], limit: usize) -> Vec<(f64, String)> {
-        let pull = in_mind(cue, recalled);
+        let pull = self.pull(cue, recalled);
         self.speak_pulled(cue, &pull, limit)
     }
 
@@ -791,7 +858,7 @@ impl MemoryStore {
     ) -> Vec<(f64, String)> {
         let covered: std::collections::BTreeSet<_> =
             first.iter().flat_map(|(_, s)| tokenize(s)).collect();
-        let mut pull = in_mind(cue, recalled);
+        let mut pull = self.pull(cue, recalled);
         let mut changed = false;
         for r in recalled {
             if r.theirs && !covered.contains(&r.word) && r.strength > 0.0 {
@@ -933,7 +1000,7 @@ impl MemoryStore {
     /// How likely `reply` is after `cue`, how likely after anything at all
     /// (both in log-likelihood), and over how many words.
     pub fn weigh(&self, cue: &Cue<'_>, recalled: &[Recalled], reply: &str) -> (f64, f64, usize) {
-        let pull = in_mind(cue, recalled);
+        let pull = self.pull(cue, recalled);
         self.all.voice.weigh(&self.moment(cue, &pull), reply)
     }
 
@@ -1039,8 +1106,8 @@ fn links(web: &Web, word: &str, mood: Option<Vadugwi>, limit: usize) -> Vec<Link
 }
 
 /// The words on the mind, from 0 to 1.
-fn in_mind(cue: &Cue<'_>, recalled: &[Recalled]) -> HashMap<String, f64> {
-    let strongest = recalled.first().map_or(1.0, |r| r.strength).max(1e-9);
+fn in_mind(cue: &Cue<'_>, recalled: &[Recalled], floor: f64) -> HashMap<String, f64> {
+    let strongest = recalled.first().map_or(1.0, |r| r.strength).max(floor);
     let came = recalled
         .iter()
         .map(|r| (r.word.clone(), r.strength / strongest));
@@ -1182,6 +1249,8 @@ mod topic_tests {
             settled: 0,
             durable: false,
             accept_chat_examples: true,
+            #[cfg(feature = "experimental-presence")]
+            local: None,
         };
         let reflection = store.reflect(0);
         assert_eq!(reflection.checked, 0);
@@ -1200,6 +1269,8 @@ mod topic_tests {
             settled: 0,
             durable: false,
             accept_chat_examples: true,
+            #[cfg(feature = "experimental-presence")]
+            local: None,
         };
         let talks: [&[&str]; 2] = [
             &["dinner tonight", "hungry for pasta", "pizza sounds good"],

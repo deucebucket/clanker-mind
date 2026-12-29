@@ -1,0 +1,337 @@
+//! Private, volatile evidence for an experimental conversation. A reviewed
+//! word association can influence recall across chats. It cannot fill a fact,
+//! train speech, publish a user's affect, or count a generated observation.
+use super::*;
+use std::{collections::BTreeSet, sync::Arc, time::Duration};
+
+type Pair = (String, String);
+type Links<T> = BTreeMap<String, BTreeMap<String, T>>;
+fn key(a: &str, b: &str) -> Pair {
+    if a < b {
+        (a.into(), b.into())
+    } else {
+        (b.into(), a.into())
+    }
+}
+
+#[derive(Default)]
+struct Evidence {
+    count: u32,
+    total: Raw,
+}
+impl Evidence {
+    fn see(&mut self, feeling: Vadugwi) {
+        if self.count == u32::MAX {
+            return;
+        }
+        self.count += 1;
+        for (sum, v) in self.total.iter_mut().zip(feeling.to_raw()) {
+            *sum += v;
+        }
+    }
+    fn feeling(&self) -> Vadugwi {
+        Vadugwi::from_raw(&self.total.map(|v| v / f64::from(self.count)))
+    }
+    fn weight(&self) -> f64 {
+        let n = f64::from(self.count);
+        THEIR_OWN * n / (n + 1.)
+    }
+}
+
+/// Explicitly reviewed, transferable word ties. Identifiers refer to trusted
+/// independent sources supplied by the lab, never names typed into a browser.
+#[derive(Default)]
+pub struct DreamBank {
+    reviewed: BTreeMap<Pair, BTreeSet<String>>,
+    retired: BTreeSet<(Pair, String)>,
+    shared: Arc<Links<f64>>,
+    dirty: bool,
+}
+impl DreamBank {
+    /// Number of distinct reviewed sources. Repeats from one source count once.
+    pub fn support(&self, a: &str, b: &str) -> usize {
+        self.reviewed.get(&key(a, b)).map_or(0, BTreeSet::len)
+    }
+    /// Remove a source's mistaken observation. Retire it against stale replay.
+    /// Suspend the affected association immediately if it lost corroboration.
+    pub fn withdraw(&mut self, source: &str, a: &str, b: &str) -> bool {
+        let pair = key(a, b);
+        let Some(sources) = self.reviewed.get_mut(&pair) else {
+            return false;
+        };
+        if !sources.remove(source) {
+            return false;
+        }
+        self.retired.insert((pair, source.to_owned()));
+        if sources.len() < 2 {
+            for (x, y) in [(a, b), (b, a)] {
+                if let Some(row) = Arc::make_mut(&mut self.shared).get_mut(x) {
+                    row.remove(y);
+                }
+            }
+        }
+        self.dirty = true;
+        true
+    }
+    /// Publish only during the existing nap window. Each source gets at most
+    /// one observation, irrespective of local repetitions. A published link
+    /// carries one eighth of a single local observation, never a fact.
+    pub fn consolidate(&mut self, quiet: Duration) -> bool {
+        if !IdleCycle::dreaming(quiet) || !self.dirty {
+            return false;
+        }
+        let mut links = Links::new();
+        for ((a, b), sources) in &self.reviewed {
+            if sources.len() >= 2 {
+                for (x, y) in [(a, b), (b, a)] {
+                    links
+                        .entry(x.clone())
+                        .or_default()
+                        .insert(y.clone(), THEIR_OWN / 2. / 8.);
+                }
+            }
+        }
+        self.shared = Arc::new(links);
+        self.dirty = false;
+        true
+    }
+}
+
+/// The mutable word evidence of exactly one active conversation.
+#[derive(Default)]
+pub struct Local {
+    facts: BTreeMap<String, Fact>,
+    deeds: Deeds,
+    links: Links<Evidence>,
+    eligible: BTreeSet<Pair>,
+    pending: Person,
+    shared: Arc<Links<f64>>,
+}
+impl Local {
+    /// The caller has reviewed the specific observed pair for transferability.
+    pub fn review(&self, bank: &mut DreamBank, source: &str, a: &str, b: &str) -> bool {
+        let pair = key(a, b);
+        if source.trim().is_empty()
+            || !self.eligible.contains(&pair)
+            || bank.retired.contains(&(pair.clone(), source.to_owned()))
+        {
+            return false;
+        }
+        let added = bank.reviewed.entry(pair).or_default().insert(source.into());
+        bank.dirty |= added;
+        added
+    }
+    pub(super) fn fact(&self, thing: &str) -> Option<&Fact> {
+        self.pending
+            .facts
+            .get(thing)
+            .or_else(|| self.facts.get(thing))
+    }
+    pub(super) fn fill_deed(&self, asked: &Parsed) -> Option<(&str, &str)> {
+        self.pending
+            .deeds
+            .fill(asked)
+            .or_else(|| self.deeds.fill(asked))
+    }
+    pub(super) fn prepare(&mut self, text: &str, base: &Weights) {
+        self.pending = Person::default();
+        if crate::boundary(text) != crate::Boundary::Closed {
+            return;
+        }
+        for sentence in sentences(text) {
+            let p = tag(sentence, &base.kinds);
+            self.pending.deeds.learn(&p);
+            if denied(&p) {
+                continue;
+            }
+            for c in claims(sentence, &base.names) {
+                if c.owner == Owner::Speaker {
+                    state(
+                        &mut self.pending.facts,
+                        c.thing,
+                        Fact {
+                            verb: c.verb,
+                            value: c.value,
+                            lived: false,
+                        },
+                    );
+                }
+            }
+        }
+    }
+    pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        let pending = std::mem::take(&mut self.pending);
+        self.facts.extend(pending.facts);
+        self.deeds.absorb(pending.deeds);
+        if crate::boundary(text) != crate::Boundary::Closed {
+            return;
+        }
+        let mut seen = BTreeSet::new();
+        for sentence in sentences(text) {
+            let p = tag(sentence, &base.kinds);
+            if p.question || sentence.trim_end().ends_with('?') || denied(&p) {
+                continue;
+            }
+            // Keep corrections to a personal slot in that slot. An obsolete
+            // value must not live on as a second, competing association.
+            if !claims(sentence, &base.names).is_empty() {
+                continue;
+            }
+            let transferable = !p.words.iter().any(|t| {
+                matches!(
+                    t.part,
+                    Part::Speaker | Part::Listener | Part::Other | Part::Asker
+                )
+            });
+            let words: Vec<_> = tokenize(sentence).collect();
+            let hubs: Vec<_> = p
+                .actor
+                .iter()
+                .chain(p.action.iter())
+                .filter(|w| words.contains(w))
+                .collect();
+            // All positions, linear cost. Each token connects to nearby content
+            // and the parsed actor and action, once per pair per observation.
+            for (i, a) in words.iter().enumerate() {
+                for b in words[..i].iter().rev().take(3).chain(hubs.iter().copied()) {
+                    if a == b {
+                        continue;
+                    }
+                    let pair = key(a, b);
+                    if transferable
+                        && base.web.id(a).is_some()
+                        && base.web.id(b).is_some()
+                        && !base.names.contains_key(a)
+                        && !base.names.contains_key(b)
+                    {
+                        self.eligible.insert(pair.clone());
+                    }
+                    if seen.insert(pair) {
+                        for (x, y) in [(a, b), (b, a)] {
+                            self.links
+                                .entry(x.clone())
+                                .or_default()
+                                .entry(y.clone())
+                                .or_default()
+                                .see(feeling);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    pub(super) fn associations(
+        &self,
+        via: &str,
+    ) -> impl Iterator<Item = (&String, f64, Vadugwi, bool)> {
+        let direct = self
+            .links
+            .get(via)
+            .into_iter()
+            .flatten()
+            .map(|(w, e)| (w, e.weight(), e.feeling(), true));
+        let shared = self
+            .shared
+            .get(via)
+            .into_iter()
+            .flatten()
+            .map(|(w, n)| (w, *n, Vadugwi::NEUTRAL, false));
+        direct.chain(shared)
+    }
+}
+fn denied(p: &Parsed) -> bool {
+    p.words
+        .iter()
+        .any(|t| t.part == Part::Not || t.word.ends_with("n't"))
+}
+impl MemoryStore {
+    /// Install one conversation for an exclusive turn, or take it back out.
+    /// No learned web or speech model is cloned.
+    #[doc(hidden)]
+    pub fn exchange_local(&mut self, local: &mut Option<Box<Local>>, bank: &DreamBank) {
+        std::mem::swap(&mut self.local, local);
+        if let Some(active) = &mut self.local {
+            active.shared = bank.shared.clone();
+        }
+        if let Some(done) = local {
+            done.shared = Arc::default();
+            done.pending = Person::default();
+        }
+    }
+    /// Whether this turn is restricted to volatile learning.
+    #[doc(hidden)]
+    pub fn is_local(&self) -> bool {
+        self.local.is_some()
+    }
+}
+
+impl MemoryStore {
+    /// Review capitalization as evidence only. Initial words and fresh chat
+    /// are excluded. Return uppercase uses, total uses and prior name claims.
+    pub fn name_evidence(&self, word: &str) -> [u32; 3] {
+        let word = word.to_lowercase();
+        let [up, n] = self.all.voice.inside_case(&word);
+        let [u, m] = self.fresh.voice.inside_case(&word);
+        let named = self.all.names.get(&word).copied().unwrap_or(0);
+        let recent = self.fresh.names.get(&word).copied().unwrap_or(0);
+        [
+            up.saturating_sub(u),
+            n.saturating_sub(m),
+            named.saturating_sub(recent),
+        ]
+    }
+    /// Adjacency evidence is distinct from capitalization and identity.
+    pub fn sequence_counts(&self, words: &[String]) -> Vec<u32> {
+        self.all.voice.settled_orders(words, &self.fresh.voice)
+    }
+}
+
+impl MemoryStore {
+    /// Compare a possible name head against the preliminary action tag.
+    /// A name reading must still leave a predicate in its own clause.
+    /// No identity is inferred or written by this structural comparison.
+    pub fn parse_with_names(&self, text: &str) -> Parsed {
+        let mut parsed = tag(text, &self.all.kinds);
+        let mut changed = false;
+        let mut start = 0;
+        for clause in text.split_inclusive(['.', '!', '?', ';', ',']) {
+            let n = tag(clause, &self.all.kinds).words.len();
+            if n == 0 {
+                continue;
+            }
+            let chunk = &mut parsed.words[start..start + n];
+            start += n;
+            for i in 1..chunk.len() {
+                if chunk[i].part != Part::Action
+                    || chunk[i].sure
+                    || !matches!(chunk[i - 1].part, Part::Thing | Part::Describer)
+                {
+                    continue;
+                }
+                let next = &chunk[i + 1..];
+                let alternate = next
+                    .iter()
+                    .take_while(|t| t.part != Part::Joiner)
+                    .any(|t| matches!(t.part, Part::Action | Part::Helper));
+                if !alternate {
+                    continue;
+                }
+                let [upper, total, _] = self.name_evidence(&chunk[i].word);
+                let pair =
+                    self.sequence_counts(&[chunk[i - 1].word.clone(), chunk[i].word.clone()])[0];
+                let odds = (f64::from(upper) + 1.) / (f64::from(total - upper) + 1.);
+                let support = f64::from(pair) / (f64::from(pair) + 1.);
+                if odds * support > 1. {
+                    chunk[i].part = Part::Thing;
+                    chunk[i].sure = false;
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            crate::tagger::outline(text, parsed.words)
+        } else {
+            parsed
+        }
+    }
+}

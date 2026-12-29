@@ -734,6 +734,15 @@ impl Voice {
                 .all(|&count| count >= 2)
     }
 
+    #[cfg(feature = "experimental-presence")]
+    pub(crate) fn inside_case(&self, word: &str) -> [u32; 2] {
+        let Some(&id) = self.ids.get(word) else {
+            return [0; 2];
+        };
+        let case = self.cases[id as usize];
+        [case.upper, case.seen]
+    }
+
     /// Settled one-word transition counts for each adjacent pair in a phrase.
     pub(crate) fn settled_orders(&self, words: &[String], fresh: &Self) -> Vec<u32> {
         words

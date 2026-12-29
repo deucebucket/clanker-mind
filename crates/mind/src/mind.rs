@@ -1,3 +1,7 @@
+#[cfg(feature = "experimental-presence")]
+mod presence;
+#[cfg(feature = "experimental-presence")]
+pub use presence::Presence;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -245,6 +249,7 @@ pub enum Side {
 }
 
 /// The last exchange with someone: held while they talk, never written.
+#[cfg_attr(feature = "experimental-presence", derive(Clone))]
 struct Last {
     history: crate::history::History,
     /// What they said.
@@ -490,7 +495,14 @@ impl<R: Reader> Mind<R> {
             target,
         };
         observe("recall");
-        let recalled = self.store.recall(who, &cue, IN_MIND, &self.listener_params);
+        let limit = IN_MIND;
+        #[cfg(feature = "experimental-presence")]
+        let limit = if self.store.is_local() {
+            usize::MAX
+        } else {
+            limit
+        };
+        let recalled = self.store.recall(who, &cue, limit, &self.listener_params);
         let mut drafts = Vec::new();
         let mut filled = None;
         let mut wanted = None;
@@ -570,6 +582,11 @@ impl<R: Reader> Mind<R> {
                 witnessed: true,
             },
         );
+        #[cfg(feature = "experimental-presence")]
+        if !self.store.is_local() {
+            self.save()?;
+        }
+        #[cfg(not(feature = "experimental-presence"))]
         self.save()?;
 
         Ok(Reply {

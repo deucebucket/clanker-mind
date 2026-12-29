@@ -22,8 +22,12 @@ mod usage;
 mod version;
 
 pub use audit::{mask, ArchivePage, ArchiveRow, Audit, KEPT};
+#[cfg(feature = "experimental-presence")]
+pub use clanker_memory::DreamBank;
 pub use clanker_memory::Marked;
 pub use disposition::Disposition;
+#[cfg(feature = "experimental-presence")]
+pub use mind::Presence;
 pub use mind::{Composed, Lesson, Mind, Reply, Side};
 pub use ratings::{Exchange, Rating, Ratings};
 pub use reader::{read_all, EngineProcess, Reader};
