@@ -8,13 +8,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use clanker_mind::{Disposition, DreamBank, EngineProcess, Mind};
     use std::io::{self, BufRead};
     let args: Vec<_> = std::env::args().collect();
-    let mut m = Mind::open(
-        &args[1],
-        EngineProcess::start(args[2].as_ref())?,
-        Disposition::HALF_FULL,
-        false,
-    )
-    .map_err(|e| format!("{e:?}"))?;
+    let read_only = args.iter().skip(5).any(|s| s == "--read-only");
+    let scoped = args.iter().skip(3).any(|s| s == "--scoped");
+    let reader = if scoped {
+        let memory = clanker_memory::MemoryStore::open(&args[1]).map_err(|e| format!("{e:?}"))?;
+        eprintln!("licensed={}", memory.state_predicates().len());
+        EngineProcess::start_scoped(args[2].as_ref(), &memory)?
+    } else {
+        EngineProcess::start(args[2].as_ref())?
+    };
+    let mut m = Mind::open(&args[1], reader, Disposition::HALF_FULL, false)
+        .map_err(|e| format!("{e:?}"))?;
     let bank = DreamBank::default();
     let mut forms = clanker_memory::PastForms::default();
     if let Some(path) = std::env::var_os("CLANKER_REVIEWED_FORMS") {
@@ -46,10 +50,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let gaps = paths || args.get(4).is_some_and(|s| s == "gaps");
         let trace = gaps || args.get(4).is_some_and(|s| s == "trace");
         let listen = trace && text.starts_with("~ ");
-        m.compose_replies(!listen);
+        m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
         let reply = m.hear_present(&mut chat, &bank, text)?;
         if listen {
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "perspective") {
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let pool: Vec<_> = reply.drafts.iter().map(|d| (&d.text, d.worth())).collect();
+            println!(
+                "{:?}\t{:?}\t{:?}\t{said:?}\t{pool:?}",
+                reply.heard.felt.to_bytes(),
+                reply.landed.felt.to_bytes(),
+                reply.own.to_bytes()
+            );
             continue;
         }
         if gaps {

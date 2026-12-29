@@ -474,3 +474,31 @@ impl MemoryStore {
             .questions(&moment, [&receipt.action, &receipt.object], coherent)
     }
 }
+
+impl MemoryStore {
+    /// Counts of statement endings after linking contexts, number of distinct
+    /// contexts, and competing infinitive, modal or noun evidence.
+    pub fn state_evidence(&self, word: &str) -> (u64, usize, u64) {
+        self.all.voice.state_evidence(word)
+    }
+}
+
+impl MemoryStore {
+    /// Snapshot candidates before a frozen trial. Require evidence in
+    /// multiple linking contexts and more support than competing uses.
+    pub fn state_predicates(&self) -> Vec<&str> {
+        self.all
+            .voice
+            .words()
+            .iter()
+            .map(String::as_str)
+            .filter(|word| {
+                if word.is_empty() || !word.chars().all(char::is_alphabetic) {
+                    return false;
+                }
+                let (support, contexts, against) = self.state_evidence(word);
+                contexts >= 2 && support > against
+            })
+            .collect()
+    }
+}

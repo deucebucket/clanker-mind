@@ -28,3 +28,25 @@ On SER5, tools/check_question_paths.py compared two read-only searches on a froz
 | 24 additional gaps | 22 | 12 | 8 | 0 |
 
 The other histories include 48 controls and 12 missed qualifications. Both searches stayed silent for them. The stricter search still proposed “What is your car?” about a repair. The local search linked a door and opening in a question that failed to ask who performed the action. Neither result demonstrates useful clarification. No search result enters the normal draft competition, memory, or training. The stronger constraint to test next is whether a question seeks the unresolved participant or the relevant source confirmation.
+
+## Test a restricted binding in the actual reader
+
+The optional frozen-chat reader in this branch treats a positive predication as having one experiencer when both syntax and learned word use support that reading. It reuses the engine's existing pipeline hook after computing coefficients and before applying forces. The default bridge keeps its original calculation.
+
+For each word, count the voice's learned triples ending in a period or exclamation. Let S count endings with a linking or intensifying predecessor and C count endings with a competing modal, infinitive or noun predecessor. Require S > C and at least two distinct supporting predecessors. The cue classes are supplied grammar. Membership of each candidate word comes from observed counts. These are counts of uses, not independent reviews. The 32,510-word development bank supplied 439 candidate words. Being a candidate does not establish a word's meaning.
+
+Require a complete first-person report with a copula or present feeling verb, optional amplifier roles and one licensed positive emotional head. On the listener side only, require an implicit or absent target and a single DIRECTED_POSITIVE match spanning exactly the experiencer and head. Bind the target to that actor, recompute direction modifiers and remove that incompatible reversal. The reader then computes the ordinary momentum, intent and saturation. Questions, quotes, mixed clauses and incomplete inputs stay on the original path. This is a small grammatical experiment, not a general Lambek parser. Time, ambiguous identities and incident attribution still need their own evidence.
+
+For “I am happy.” the listener moves from 103 to 164 on V and from 161 to 128 on I. The earlier ablation reached V 167 because it left the implied listener target in place. The speaker reading remains at V 171. In a fresh bank the repeated same-context examples alone do not enable a new interpretation. The state_scope test adds distinct contexts, saves and reopens the bank and tests eight words with different grammatical subjects from training. It also checks that conflicting evidence and fragments cannot establish the tested permission.
+
+Run on an isolated development copy from the root with the pinned engine available.
+
+```sh
+cargo test --release -p clanker-mind --features experimental-presence --test state_scope
+cargo build --release -p clanker-mind --features experimental-presence --example frozen_chat
+python3 tools/check_scope_bridge.py target/release/examples/frozen_chat PATH_TO_COPY.words clanker
+```
+
+On SER5 the paired read-only pass changed 46 of 72 candidate listener readings. Of 44 initially below-neutral readings, 41 crossed above neutral. All 328 controls were unchanged, as were all 400 speaker readings. No listener labels from human raters were available. Invariance and sign changes alone do not prove a more appropriate response.
+
+In 24 three-turn synthetic chats, 12 positive reports and 12 negated controls were followed by either a topic shift and a direct recall question or a repair and an interpretation request. The listener change reached Clanker's own state in all 12 positive histories and persisted to turn three. All 72 draft lists, scores and winners were identical between the baseline and scoped readers. Across opposite reports the final draft scores or lists differed for each of 12 pairs, but each pair still got the same final reply. No final draft used the original state word. This lexical measure misses synonyms. The tank question also does not prove the preceding state was caused by the repair. The three bank files remained byte-identical.

@@ -3428,3 +3428,42 @@ mod tests {
 
 #[cfg(feature = "experimental-presence")]
 mod inquiry;
+
+#[cfg(feature = "experimental-presence")]
+impl Voice {
+    // Distinct linking contexts ending a statement are stronger evidence
+    // for a state predicate than the tagger's broad action label. Count only
+    // observed three-token runs. Never infer a class from a suffix.
+    pub(crate) fn state_evidence(&self, word: &str) -> (u64, usize, u64) {
+        let Some(&id) = self.ids.get(word) else {
+            return (0, 0, 0);
+        };
+        let endings = |prefix: &str| -> u64 {
+            let Some(&first) = self.ids.get(prefix) else {
+                return 0;
+            };
+            let Some(next) = self.two.get(&(first, id)) else {
+                return 0;
+            };
+            [1, 3]
+                .into_iter()
+                .filter_map(|t| next.next.get(&t))
+                .map(|s| u64::from(s.count))
+                .sum()
+        };
+        let support = [
+            "am", "i'm", "feel", "felt", "feeling", "very", "really", "so", "seem", "seems",
+            "looks", "are", "is", "was", "were",
+        ]
+        .map(endings);
+        let alternatives = [
+            "to", "will", "can", "could", "would", "a", "an", "the", "my", "your",
+        ]
+        .map(endings);
+        (
+            support.iter().sum(),
+            support.iter().filter(|&&n| n > 0).count(),
+            alternatives.iter().sum(),
+        )
+    }
+}
