@@ -39,6 +39,8 @@
 //! carry the header `X-Clanker: 1`, which a page on another site cannot
 //! send.
 
+#[path = "clanker-mind/cursor.rs"]
+mod cursor;
 #[path = "clanker-mind/review.rs"]
 mod review;
 #[path = "clanker-mind/thoughts.rs"]
@@ -429,7 +431,11 @@ fn main() -> io::Result<()> {
             .spawn_scoped(threads, move || {
                 // The same weights and sequence of inputs produce the same
                 // exploration. Wall time is only metadata and a nap clock.
-                let mut tick = 0u64;
+                let position = shared.journal.with_extension("cursor");
+                let mut tick = cursor::load(&position).unwrap_or_else(|e| {
+                    eprintln!("idle cursor unavailable, starting at zero: {e}");
+                    0
+                });
                 let mut cycle = IdleCycle::default();
                 let mut epoch = *hold(&shared.last_turn);
                 loop {
@@ -473,6 +479,11 @@ fn main() -> io::Result<()> {
                     };
                     // Disk latency cannot hold up a turn. A chat arriving
                     // during the write supersedes this sample on screen.
+                    // Checkpoint only the numeric search position outside the
+                    // mind lock. A crash here may skip one display entry.
+                    if let Err(e) = cursor::save(&position, tick) {
+                        eprintln!("idle cursor unavailable: {e}");
+                    }
                     if let Err(e) = thoughts::append(&shared.journal, at, &sample) {
                         eprintln!("idle log unavailable: {e}");
                         cycle = IdleCycle::default();

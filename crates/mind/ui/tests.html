@@ -159,6 +159,16 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>Did a longer draft stay on topic?</summary>
       <p>When the voice received all three words from a path, 21 of 56 waking drafts and 5 of 18 dream drafts used a path word. Only 39 and 12 respectively met both the closing-mark and action checks. Overlap cannot establish whether a thought made sense. <a href="https://github.com/deucebucket/clanker-mind/issues/66">View the experiment</a>.</p>
     </details>
+    <h3 id="idle-restart">Does restarting replay thoughts? <small>29 Dec · SER5</small></h3>
+    <p>Across seven consecutive build changes, the first 20 paths and lines repeated in the same order. The server restarted the search at zero. A separate counter now keeps its place without reading the journal.</p>
+    <div class="checks">
+      <div><b>293 of 9,408</b>Distinct lines with the search reset on every start</div>
+      <div><b>8,599 of 9,508</b>Distinct lines when the search resumed</div>
+    </div>
+    <details><summary>Can a thought reinforce itself?</summary>
+      <p>Idle and dream output never enters training. Seeing the same line again adds no evidence for it. In two simulations on identical weights, each run covered 32 sessions of 15 minutes. Both included naps. Within individual sessions, 32 repeats occurred in the reset trial and 33 in the resumed trial.</p>
+      <p>Resuming changes which paths are explored. Familiar associations can still recur. Distinct wording alone says nothing about meaning. <a href="https://github.com/deucebucket/clanker-mind/issues/66">Restart evidence</a></p>
+    </details>
     <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
     <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. That left 120,444 candidates for review. If a paragraph lost words during sentence splitting, the entire paragraph was held. A separate lab copy read 37 of 54 manually inspected paragraphs from three books. Review caught a fragment that the screen missed. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
     <h3 id="perspective">Who feels happy? <small class="below">29 Dec · experimental</small></h3>
@@ -188,6 +198,9 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>The check required the same speaker, feeling, negation and past reporting frame. It rejected extra intensity. Each of 48 feeling words appeared with and without “not”. The initial 24 cases went from 1 to 9 matches. The additional 72 went from 3 to 19.</p>
       <p>Both searches agreed across two versions of each question within each run and abstained on 192 unrelated questions. The passing drafts used a narrow range of wording. No draft entered live chat or training. This measures what the search can produce, before ranking or human review. <a href="https://github.com/deucebucket/clanker-mind/pull/82">Trial code</a></p>
     </details>
+    <h3 id="report-choice">Did evidence win? <small class="below">29 Dec · experimental</small></h3>
+    <p>In the same 32 four-turn conversations, ordinary ranking chose a matching report zero times. Giving drafts that preserved the speaker, feeling and denial priority raised that to 26. The remaining six lacked a matching draft.</p>
+    <p>In a separate 348-case wording test, the first version retrieved 72 stale reports. After revision it retrieved none incorrectly on that set, but missed 24 updates and 24 paraphrased questions. These examples informed the revision. The rules remain experimental. <a href="https://github.com/deucebucket/clanker-mind/pull/82">Lab trial</a></p>
     <h3 id="word-audit">What do the word weights cover? <small>29 Dec · snapshot</small></h3>
     <p>A read-only check of the shared word web covered 44,540 words and 1,616,787 links. All seven accumulated values stayed within their numeric bounds. Counts alone cannot tell us whether Clanker understood the word in context.</p>
     <div class="checks">
