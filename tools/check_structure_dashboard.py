@@ -34,6 +34,10 @@ def check(url):
                     page.locator('#reports').evaluate('el=>el.scrollIntoView()')
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'reports{width}.png')
+                    page.get_by_text("Does lowering the recall threshold help?").click()
+                    assert "2,647 probes" in page.locator("#tests").inner_text()
+                    assert "223 links" in page.locator("#book-gates + p + .checks").inner_text()
+                    assert "2,272" in page.locator("#inquiry-search + p + .checks").inner_text()
                     focus = page.locator("#idle-focus + p + .checks").inner_text()
                     assert "1,730 of 1,744" in focus and "1 of 1,744" in focus
                     page.get_by_text('Can a thought reinforce itself?').click()

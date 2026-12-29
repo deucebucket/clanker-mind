@@ -181,6 +181,29 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>With up to 448 bytes of word references and cue times, all 9,600 steps matched, including quiet steps. We held the weights and nap schedule fixed. This test ran in memory.</p>
       <p>On a separate copy, we compared one uninterrupted server with five successive processes. All 28 steps matched, including six dream steps. The comparison checked paths, wording, counts and which earlier step supplied each cue. We removed the journal between launches. <a href="#dream-trial">Did dream links improve answers?</a></p>
     </details>
+    <h3 id="inquiry-search">Can the voice ask about both ends of a path? <small class="below">29 Dec · lab only</small></h3>
+    <p>On 9,519 routes, we searched in both directions using word transitions from questions. The middle word influenced the search. Most attempts failed to produce a complete question.</p>
+    <div class="checks">
+      <div><b>2,272</b>Drafts containing both endpoints</div>
+      <div><b>106</b>Passed the structural checks</div>
+      <div><b>94</b>Passed with a different starting cue</div>
+    </div>
+    <details><summary>Why keep this off the site’s live voice?</summary>
+      <p>Some drafts combined incompatible questions or assumed things nobody had said. The checks looked for an actor, an action, question punctuation, no repeated words and evidence that each fourth word had followed the first pair somewhere later. Three of the 106 matches appeared in the development archive. Of the 2,272 drafts, 603 exceeded twelve words. <a href="https://github.com/deucebucket/clanker-mind/pull/103">Read the comparison</a></p>
+    </details>
+    <h3 id="book-gates">What survives between lessons? <small>29 Dec · SER5</small></h3>
+    <p>We trained separate copies on the same 239 sentences in five batches. Reviewers approved 85 whole paragraphs from 34 source files. The training cleanup removes word links seen only once.</p>
+    <div class="checks">
+      <div><b>94 links</b>Cleanup after each batch</div>
+      <div><b>223 links</b>Cleanup after all five batches</div>
+      <div><b>1,470 words</b>Retained either way</div>
+    </div>
+    <details><summary>Does lowering the recall threshold help?</summary>
+      <p>Five new minds each learned from four groups of sources and were tested on the remaining group. We hid one word at a time and checked whether the eight strongest associations included it. With 2,647 probes after cleanup, requiring eight previous sightings of each cue gave 8 hits. Requiring two gave 16. Unrelated control hits also rose from 7 to 14 across 2,595 comparable probes.</p>
+      <p>Before cleanup, requiring three sightings gave 20 hits with 4 control hits. These exploratory scores are low and the probes share context. We kept the live settings unchanged.</p>
+      <p>We repeated the test with five copies of a mind that already knew 32,510 words. At the usual eight sightings, the number of probes with a known target rose from 2,411 to 2,437. The target reached the top eight 10 times before reading, 7 times immediately after reading and 10 times after cleanup. The extra vocabulary brought no measurable gain on this test.</p>
+      <p>Restarting between batches reproduced identical weight files for all six schedule and order combinations. This cleanup runs in the teaching tool. Dreaming does not prune weights. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Training review</a></p>
+    </details>
     <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
     <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. That left 120,444 candidates for review. If a paragraph lost words during sentence splitting, the entire paragraph was held. A separate lab copy read 37 of 54 manually inspected paragraphs from three books. Review caught a fragment that the screen missed. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
     <h3 id="perspective">Who feels happy? <small class="below">29 Dec · experimental</small></h3>
