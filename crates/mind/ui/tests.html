@@ -76,6 +76,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
+    <p class="note">Latest trials · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -107,6 +108,19 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>On a small controlled vocabulary, 24 readings raised the score of “A penny saved is a penny earned” from −22.91 to −14.18. The version ending in “spent” reached −18.29. These scores sum log probabilities over eight transitions including punctuation. Higher scores mean more familiar word order.</p>
       <p>The unrelated opening “The quiet river” gave “earned” the same 4.11 advantage over “spent”. This is evidence of learning local order. Understanding the saying remains unproven.</p>
     </details>
+    <h3 id="structure">Who did what? <small class="below">29 Dec · lab only</small></h3>
+    <p>Two minds saw simple statements, then tried to identify subjects, actions and objects in new combinations. Both produced the same counts.</p>
+    <div class="checks">
+      <div><b>128 / 128</b>Reversed subject and object assignments recovered</div>
+      <div><b>64 / 64</b>Two independent actions kept with the right people</div>
+      <div><b>5 / 5</b>Focused checks of shared subjects, actions and objects</div>
+      <div><b>2 misses</b>One embedded clause and one wrong actor in a longer sentence</div>
+    </div>
+    <p class="note">The experiment misread “carefully” as the person doing a repair. The 333 positive tests included 320 variations on two verbs. These results measure structure only. The live voice has not changed.</p>
+    <details><summary>How a sentence becomes an equation</summary>
+      <p>With an object, “repaired” forms a predicate. A subject completes it. Two names can fill one subject position, or two complete clauses can join while keeping separate actors. The experiment counts which roles a verb has taken and tries different groupings before choosing.</p>
+      <p>Based on Joachim Lambek, <a href="https://doi.org/10.1080/00029890.1958.11989160">The Mathematics of Sentence Structure</a>, <i>The American Mathematical Monthly</i> 65(3), 1958, pp. 154–170, especially §§2–3 and 5. Clanker’s observation counts and binding tests are experimental additions. <a href="https://github.com/deucebucket/clanker-mind/issues/85">See the controls and limitations</a>.</p>
+    </details>
     <h3 id="forecast">Looking ahead <small class="below">29 Dec · inconclusive</small></h3>
     <p>Does the emotional history of a conversation help predict what comes next? The first number uses the latest turn. The second adds the average of every earlier turn. Lower error is better.</p>
     <div class="checks">
@@ -134,6 +148,19 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>Reviewing a conversation</summary>
       <p>Four interleaved speakers, one reset and three independently checked prediction errors. The review compares estimates of the listener’s state. An alternative reply has no observed outcome. Neither the alternatives nor the shared thought log train Clanker.</p>
     </details>
+    <h3 id="overlap">Do whole thoughts repeat? <small>29 Dec · 9,600 simulated steps</small></h3>
+    <div class="checks">
+      <div><b>632</b>Seven-word outputs, including repeats</div>
+      <div><b>1</b>Full match in the archived dialogue and five novels</div>
+      <div><b>331</b>Outputs with all five three-word sequences present</div>
+      <div><b>330</b>All five sequences present without a full match</div>
+    </div>
+    <p class="note">The archive covers 621,108 turns and five books. We compared contiguous words inside each turn or paragraph. Other sources could contain the same wording. Recombination alone says little about meaning.</p>
+    <details><summary>Did a longer draft stay on topic?</summary>
+      <p>When the voice received all three words from a path, 21 of 56 waking drafts and 5 of 18 dream drafts used a path word. Only 39 and 12 respectively met both the closing-mark and action checks. Overlap cannot establish whether a thought made sense. <a href="https://github.com/deucebucket/clanker-mind/issues/66">View the experiment</a>.</p>
+    </details>
+    <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
+    <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. The remaining 120,444 need review. If a paragraph lost words during sentence splitting, the entire paragraph was held. No new material from this scan was taught. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
     <h3 id="training">Complete training examples <small>29 Dec · archived sources</small></h3>
     <div class="checks">
       <div><b>621,108</b>Turns checked across 79,075 conversations</div>
