@@ -139,17 +139,84 @@ pub(super) fn complement(sentence: &str) -> &str {
     for (at, _) in sentence.match_indices(" i ") {
         let matrix = sentence[..at].trim_end();
         let matrix = matrix.strip_suffix(" that").unwrap_or(matrix);
-        if speech(matrix) {
+        if speech(matrix)
+            || matches!(
+                matrix,
+                "i know" | "i knew" | "i am certain" | "i'm certain" | "i can tell you"
+            )
+        {
             return sentence[at + 1..].trim();
         }
     }
     sentence
 }
 
+// An omitted complementizer can still leave a second subject and
+// finite verb. Only bind the state before that clause. Never treat the
+// content of the clause as an asserted event.
+fn finite_tail(terms: &[&str], kinds: &crate::tagger::Kinds) -> bool {
+    use crate::tagger::{closed, Part};
+    let tail = match terms {
+        [actor, tail @ ..]
+            if matches!(*actor, "i" | "we" | "you" | "he" | "she" | "they" | "it") =>
+        {
+            tail
+        }
+        [det, noun, tail @ ..]
+            if closed(det) == Some(Part::Marker)
+                && closed(noun).is_none()
+                && noun.chars().all(char::is_alphabetic) =>
+        {
+            tail
+        }
+        _ => return false,
+    };
+    let Some((&verb, rest)) = tail.split_first() else {
+        return false;
+    };
+    if !terms.iter().all(|w| w.chars().all(char::is_alphabetic))
+        || rest
+            .iter()
+            .any(|w| matches!(closed(w), Some(Part::Asker | Part::Joiner | Part::Not)))
+    {
+        return false;
+    }
+    let action = |w: &str| {
+        kinds
+            .could_be(w)
+            .first()
+            .is_some_and(|&(k, n)| k == Part::Action && n >= 2)
+    };
+    let complete = |tail: &[&str]| {
+        !matches!(
+            tail.last().and_then(|w| closed(w)),
+            Some(Part::Marker | Part::Link | Part::Helper)
+        )
+    };
+    // These linking verbs still need a predicate, even if the tagger
+    // has strong evidence that the verb itself is finite.
+    if !complete(rest)
+        || (rest.is_empty()
+            && matches!(
+                verb,
+                "seem" | "seems" | "seemed" | "become" | "becomes" | "became"
+            ))
+    {
+        return false;
+    }
+    if closed(verb) == Some(Part::Helper) {
+        return rest.first().is_some_and(|w| action(w));
+    }
+    action(verb) || (verb.len() > 3 && verb.ends_with("ed") && !rest.is_empty())
+}
+
 // Extract a bare state only when the remaining words attach as a
 // circumstance. Never use a conditional or a list to infer a single state.
 // This does not license an answer to an event-specific question.
-pub(super) fn predicate<'a>(body: &[&'a str]) -> Option<(bool, &'a str)> {
+pub(super) fn predicate<'a>(
+    body: &[&'a str],
+    kinds: &crate::tagger::Kinds,
+) -> Option<(bool, &'a str)> {
     use crate::tagger::{closed, Part};
     let (negative, rest) = match body {
         ["not", rest @ ..] => (true, rest),
@@ -162,7 +229,15 @@ pub(super) fn predicate<'a>(body: &[&'a str]) -> Option<(bool, &'a str)> {
     if tail.is_empty()
         || matches!(
             tail,
-            ["afterward" | "afterwards" | "later" | "earlier" | "today" | "yesterday"]
+            [
+                "afterward"
+                    | "afterwards"
+                    | "later"
+                    | "earlier"
+                    | "today"
+                    | "yesterday"
+                    | "instead"
+            ]
         )
     {
         return Some((negative, head));
@@ -187,7 +262,8 @@ pub(super) fn predicate<'a>(body: &[&'a str]) -> Option<(bool, &'a str)> {
     }
     let attached = match tail {
         ["when" | "while" | "once" | "because" | "that", _, _, ..] => true,
-        [marker, _, ..] => closed(marker) == Some(Part::Link) && *marker != "like",
+        [marker, _, ..] if closed(marker) == Some(Part::Link) => *marker != "like",
+        [_, _, ..] => finite_tail(tail, kinds),
         _ => false,
     };
     attached.then_some((negative, head))

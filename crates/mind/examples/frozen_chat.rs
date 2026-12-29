@@ -45,6 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.iter().skip(5).any(|s| s == "--guard-reports") {
             chat.guard_reports();
         }
+        if args.iter().any(|s| s == "--track-inquiry") {
+            chat.track_inquiry();
+        }
         if args.get(3).is_some_and(|s| s == "roles") {
             chat.enable_roles();
         }
@@ -87,6 +90,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         if args.get(4).is_some_and(|s| s == "reports") {
+            if args.iter().any(|s| s == "--track-inquiry") {
+                let event = chat.inquiry();
+                let candidate = if event == clanker_memory::Inquiry::Open {
+                    m.memory()
+                        .recall_question_trial(text, true, &forms, false, true)
+                        .into_iter()
+                        .next()
+                        .map(|(_, s)| s)
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                print!("{event:?}\t{candidate:?}\t");
+            }
             if read_only && args.iter().any(|s| s == "--audit-voice") {
                 println!("{}", u8::from(chat.declined_now()));
                 continue;

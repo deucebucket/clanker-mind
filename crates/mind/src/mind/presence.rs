@@ -35,6 +35,14 @@ impl Presence {
     pub fn guard_reports(&mut self) {
         self.local.as_mut().unwrap().guard_reports();
     }
+    /// Observe missing reports without changing selection.
+    pub fn track_inquiry(&mut self) {
+        self.local.as_mut().unwrap().track_inquiry();
+    }
+    /// Current shadow status for this conversation only.
+    pub fn inquiry(&self) -> clanker_memory::Inquiry {
+        self.local.as_ref().unwrap().inquiry()
+    }
     /// Inspect the user act after the ordinary turn commits.
     pub fn declined_now(&self) -> bool {
         self.local.as_ref().is_some_and(|l| l.declined_now())

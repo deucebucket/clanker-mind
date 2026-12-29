@@ -274,3 +274,48 @@ fn actual_chat_readings_change_associations_and_survive_each_reopen() {
     }
     assert!(values.len() >= 3);
 }
+
+#[test]
+fn unfilled_state_roles_stay_in_one_frozen_conversation() {
+    use clanker_memory::Inquiry;
+    use clanker_mind::{Disposition, DreamBank, Mind};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("inquiry-isolation.words");
+    for ext in ["words", "fresh", "mind"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let reader = EngineProcess::start(&root).unwrap();
+    let mut mind = Mind::open(&file, reader, Disposition::HALF_FULL, false).unwrap();
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut a = mind.presence("same");
+    let mut b = mind.presence("same");
+    let mut c = mind.presence("different");
+    let q = "How did I say I felt?";
+    for chat in [&mut a, &mut b, &mut c] {
+        chat.freeze_weights();
+        chat.guard_reports();
+        chat.track_inquiry();
+    }
+    mind.hear_present(&mut a, &bank, q).unwrap();
+    assert_eq!(a.inquiry(), Inquiry::Open);
+    assert_eq!(b.inquiry(), Inquiry::Idle);
+    for chat in [&mut b, &mut c] {
+        mind.hear_present(chat, &bank, q).unwrap();
+        assert_eq!(chat.inquiry(), Inquiry::Open);
+        mind.hear_present(chat, &bank, "I prefer not to discuss my feelings.")
+            .unwrap();
+        assert_eq!(chat.inquiry(), Inquiry::Closed);
+    }
+    // Other windows cannot age, resolve or suppress the original request.
+    mind.hear_present(&mut a, &bank, q).unwrap();
+    assert_eq!(a.inquiry(), Inquiry::Waiting);
+    mind.hear_present(&mut b, &bank, q).unwrap();
+    assert_eq!(b.inquiry(), Inquiry::Closed);
+    let mut fresh = mind.presence("same");
+    fresh.freeze_weights();
+    fresh.guard_reports();
+    fresh.track_inquiry();
+    mind.hear_present(&mut fresh, &bank, q).unwrap();
+    assert_eq!(fresh.inquiry(), Inquiry::Open);
+}

@@ -2,7 +2,8 @@
 mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{
-    Disagreement, DreamBank, Local, PastForms, ReportGuard, RoleReceipt, StateReport, Suspension,
+    Disagreement, DreamBank, Inquiry, Local, PastForms, ReportGuard, RoleReceipt, StateReport,
+    Suspension,
 };
 mod projection;
 pub use projection::{WebEdge, WebView};
@@ -486,6 +487,7 @@ impl MemoryStore {
         #[cfg(feature = "experimental-presence")]
         if let Some(active) = &mut self.local {
             active.reports.observe(text, reading, &self.all);
+            active.reports.advance_inquiry(text);
             active.learn(text, after, &self.all);
             return Ok(());
         }

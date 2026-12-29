@@ -1,6 +1,8 @@
 //! What the participant explicitly reported, independent of the mind's mood.
 //! One participant per Local. Never infer a cause from another turn.
 use super::*;
+mod inquiry;
+pub use inquiry::Inquiry;
 mod revision;
 mod scope;
 
@@ -35,6 +37,8 @@ pub(in crate::store) struct Reports {
     turn: u64,
     last: Option<StateReport>,
     last_quoted: bool,
+    past: bool,
+    tracker: Option<inquiry::Tracker>,
     gap: Gap,
     // Permission and truth are independent. Reopening discussion cannot
     // restore a withdrawn observation.
@@ -424,7 +428,22 @@ impl Reports {
                 let complement = scope::complement(right);
                 if separate || complement != right {
                     self.clause(left, reading, base, closed && statement_end);
-                    self.clause(complement, reading, base, closed && statement_end);
+                    // Resolve a coordinated withdrawal against the left
+                    // observation. Never inherit a different actor or
+                    // promote a quoted/embedded retraction to a new act.
+                    let parts = right
+                        .trim_end_matches(['.', '!'])
+                        .split_whitespace()
+                        .collect::<Vec<_>>();
+                    if closed
+                        && statement_end
+                        && self.last.as_ref().is_some_and(|r| r.turn == self.turn)
+                        && revision::effect(&parts, true) == Some(revision::Effect::Withdraw)
+                    {
+                        self.suspend(Gap::Withdrawn);
+                    } else {
+                        self.clause(complement, reading, base, closed && statement_end);
+                    }
                     continue;
                 }
             }
@@ -514,12 +533,13 @@ impl Reports {
             words.as_slice()
         };
         let body = match words {
+            ["i", "felt" | "was" | "am" | "feel", "actually", tail @ ..] if self.prefer => tail,
             ["i'm", tail @ ..] | ["i", "feel" | "am", tail @ ..] => tail,
             ["i", "now" | "currently" | "still", "am" | "feel", tail @ ..] if self.prefer => tail,
             ["i", "was" | "felt", tail @ ..]
                 if self.prefer
                     && (matches!(tail, [_] | ["not", _])
-                        || scope::predicate(tail)
+                        || scope::predicate(tail, &base.kinds)
                             .is_some_and(|(_, head)| base.voice.state_candidate(head))) =>
             {
                 tail
@@ -558,7 +578,7 @@ impl Reports {
             [word] => (false, *word),
             ["not", word] => (true, *word),
             _ if self.prefer => {
-                let Some(found) = scope::predicate(body) else {
+                let Some(found) = scope::predicate(body, &base.kinds) else {
                     return;
                 };
                 found
@@ -585,7 +605,7 @@ impl Reports {
                 .trim_end_matches(['.', '!'])
                 .split_whitespace()
                 .collect::<Vec<_>>();
-            let Some(value) = scope::predicate(&later_words) else {
+            let Some(value) = scope::predicate(&later_words, &base.kinds) else {
                 return;
             };
             value
@@ -609,6 +629,7 @@ impl Reports {
         self.withheld = false;
         self.ended_with_report = true;
         self.last_quoted = quoted;
+        self.past = matches!(words, ["i", "felt" | "was", ..]);
         self.last = Some(StateReport {
             turn: self.turn,
             predicate: word.into(),

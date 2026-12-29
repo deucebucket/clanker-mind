@@ -257,7 +257,13 @@ fn withdraw(words: &[&str]) -> bool {
     let body = body.strip_prefix(&["need", "to"]).unwrap_or(body);
     let body = body
         .windows(2)
-        .position(|w| w[0] == "and" && matches!(w[1], "have" | "am" | "feel" | "will" | "i"))
+        .position(|w| {
+            w[0] == "and"
+                && matches!(
+                    w[1],
+                    "have" | "am" | "feel" | "will" | "i" | "cannot" | "can't" | "do"
+                )
+        })
         .map_or(body, |end| &body[..end]);
     match body {
         ["withdraw" | "retract", object @ ..]
