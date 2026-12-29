@@ -151,3 +151,46 @@ The browser renders replies and scores immediately. Select a region or switch to
 PASS on SER5 with a disposable empty mind and Chromium, using the commands in HANDOFF.md. Checked ratings and log fields, reset, reading, About, all 76 dashboard comparisons, missing results and responsive layouts. Controlled turns tested ten viewport sizes and both motion preferences with stalled timers, two rapid turns, 24 drafts, silence and failed requests.
 
 The dashboard shows an isolated recall experiment on 5,362 development turns. With the larger vocabulary, a reference word appeared in the first twelve on 723 turns before and 785 after (84 gains, 22 losses). Only 17 of 537 sampled winners changed. Reply quality is INCONCLUSIVE. No experimental recall weights are enabled by this release. Sealed evaluation NOT RUN.
+
+## 2026-12-29 · What decides between drafts (#62)
+
+**PASS for explanation.** Each draft exposes the 14 signed contributions in the order the scorer adds them. The new sum is tested against the old one bit for bit. Select a draft to compare it with the chosen one, or select the winner to compare with the runner-up. The visible difference uses four-decimal server scores. Individual contributions are rounded separately for display.
+
+**FAIL for the proposed ranking changes.** An opener and a question together gave the greeting-only response a 0.997 point topic advantage over a direct answer with a return question. It trailed by 0.514 on answering and 0.139 on emotional fit. The frozen score gap was 0.254. Live totals cannot be reconstructed from the text alone.
+
+Two separate comparisons on the 5,362 development rows. Each row has one recorded response and nine alternatives. Columns show the count of correct first choices, then gains/losses from the change. The trials preserve ties as failures for the recorded response.
+
+| Trial | 496 MiB | 147 MiB |
+|---|---|---|
+| Frozen, discount current words repeated by the draft | 1,996 → 1,906 (20/110) | 1,038 → 1,038 (0/0) |
+| Frozen, remove all topic evidence | 1,996 → 1,405 (107/698) | 1,038 → 1,038 (0/0) |
+| Frozen, use only earlier lines for the topic | 1,996 → 1,854 (148/290) | 1,038 → 1,038 (0/0) |
+| Sequential, learn current topic ties after ranking | 2,198 → 2,123 (15/90) | 2,016 → 1,661 (42/397) |
+
+The frozen test uses the subject including the current line without updating the topic graph. The experimental discount removes direct and indirect support from current subject words for a repeated word. An older mention of the same word cannot be separated. Of 116 question greetings in the larger run, it gained zero and lost three. Across 537 generated draft pools on the larger copy it changed 53 winners. Mean length shifted from 6.41 to 6.28 and mean recitation proxy from 0.1693 to 0.1676. Removing the topic changed 184 winners and removing agreement changed 252. On the older copy the topic variants did not change a winner. Agreement changed 281. These are changes, not preferences.
+
+The sequential test updates only the conversation graph in development row order. Both sides see identical previous updates. The active ordering learns a new tie from the current remark before evaluating the drafts. Deferring that update corrected the isolated example on a disposable server but lost one of the 116 question greetings with no gains. No ranking change is enabled. Blind quality, exact copying and generalization to fresh conversations remain INCONCLUSIVE. The sealed tests were not used. Next compare whether the question was answered on the same draft pools while preserving appropriate repeated subjects and measuring unrelated follow-ups separately.
+
+Reproduce from the development inputs on private copies with engine f021c82. These commands produce numeric reports only. Use the same broad.tsv and frozen weights identified in the learning experiment, SHA-256 prefixes f5d12bc9, df8ef0db and a083f287.
+
+```sh
+cargo build --release --example topic_trial --bin clanker-mind
+for size in full small; do
+  for mode in reference drafts timing; do
+    target/release/examples/topic_trial "$size.words" clanker broad.tsv "$mode" > "$size-$mode.csv"
+  done
+  python3 tools/topic_report.py broad.tsv "$size-reference.csv" "$size-drafts.csv" "$size-timing.csv"
+done
+```
+
+## 2026-12-29 · SER5 capacity (#63)
+
+**PASS** on two isolated full-size processes. With 18 seeded synthetic turns each, two runs took 40.25 seconds serially and 21.60 seconds together. Average request times by run were 0.65/0.61 seconds serially and 0.65/0.66 in parallel. Four queued runs with two workers took 44.57 seconds. All eight runs agreed on the hash of every reply object. The peak resident high-water mark of each Rust child was about 1.89 GiB, excluding the engine child and filesystem cache. One initial serial attempt had a startup error with no retained cause. Retried with a frozen executable and disk-backed temporary directories. Single comparisons under shared load do not guarantee a speedup. A single answer did not get faster. No higher concurrency was qualified.
+
+Use disk-backed temporary storage and a low priority scope. Each process requests a kernel-assigned loopback port and has a separate disposable copy without prior state. The queue bounds independent workers within one invocation. Schedule shared writes, promotions and deployments separately. No production URLs or live sidecars.
+
+```sh
+mkdir -p scratch
+TMPDIR="$PWD/scratch" systemd-run --user --scope -p CPUQuota=230% -p CPUWeight=idle -p MemoryMax=5100M -p MemorySwapMax=0 nice -n 19 ionice -c3 python3 tools/brain_lanes.py --weights full.words --lanes 4 --jobs 2 --turns 18
+python3 -m unittest discover -s tools -p test_brain_lanes.py
+```

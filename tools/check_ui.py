@@ -18,7 +18,14 @@ SIZES = [(320, 568), (390, 844), (430, 932), (699, 780), (700, 750),
 
 def verify(page, url, folder):
     errors = []
+    real_replies = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    def inspect_real_reply(response):
+        if response.ok and response.url.endswith("/hear") and response.request.method == "POST":
+            payload = response.json()
+            if "reply" in payload:
+                real_replies.append(payload["reply"])
+    page.on("response", inspect_real_reply)
     page.set_default_timeout(8000)
     page.goto(url + "/#owner=" + (folder / "owner.key").read_text())
     page.wait_for_selector("#stats b",state="attached")
@@ -30,6 +37,11 @@ def verify(page, url, folder):
     page.locator("#text").press("Enter")
     page.wait_for_selector(".own .rate")
     assert "Orion" in page.locator(".own .words").last.inner_text()
+    assert real_replies, "real /hear response was not observed"
+    for draft in real_replies[-1]["drafts"]:
+        parts = draft.get("contributions")
+        assert isinstance(parts, dict) and parts, draft
+        assert abs(sum(parts.values()) - draft["worth"]) < .001, (parts, draft["worth"])
     page.locator(".rate .no").last.click()
     page.get_by_text("Saved", exact=True).last.wait_for()
     assert not page.evaluate("localStorage.getItem('clanker-chat')")
@@ -54,6 +66,8 @@ def verify(page, url, folder):
     assert not page.locator("#tests").count()
     page.locator("a[href='/tests']").click()
     page.wait_for_selector("#comparison strong")
+    expect(page.locator("#ranking")).to_contain_text("rejected change")
+    expect(page.locator("#lanes + .checks")).to_contain_text("21.60 s")
     data=json.loads((ROOT/"crates/mind/ui/web.json").read_text())
     n=0
     for size in ["full", "small"]:
@@ -92,12 +106,26 @@ def verify(page, url, folder):
             route.fulfill(status=429, body="try later")
             return
         drafts = [dict(text=f"Sample {i} " + "detail " * 32, worth=i/10,
-                       answers=.2, steers=.1, predicted=[125]*7, reading=[110]*7)
+                       answers=.2, steers=.1, predicted=[125]*7, reading=[110]*7,
+                       contributions={"answers": i/10, "holds": (23-i)/100,
+                                      "steers": -.02 if i % 2 else 0,
+                                      "fit": .01 if i % 2 else 0, "taught": 0,
+                                      "called": 0, "worn": 0, "recites": 0,
+                                      "attuned": 0, "keeps": 0, "agrees": 0,
+                                      "repeats": 0, "length": 0,
+                                      "more": -(23-i)/100 + (.01 if i % 2 else 0)})
                   for i in range(24)]
+        if "single" in calls[-1]:
+            drafts = [dict(text="One draft only", worth=.25, contributions=None,
+                           answers=.2, steers=.1, predicted=[125]*7, reading=[110]*7)]
+        elif "partial" in calls[-1]:
+            drafts[0]["contributions"] = {"answers": .0}
         links = [dict(word=f"branch{i}", via=f"origin{i%3}", strength=.35/(i+1))
                  for i in range(12)]
         reply = dict(said=drafts[-1], drafts=drafts, recalled=links, minded=[],
                      heard=[126]*7, own=[130]*7, wanted=[166]*7, speaker=[144]*7)
+        if "unicode" in calls[-1]:
+            drafts[-1]["text"] = "É漢字🧠" * 128
         if "silence" in calls[-1]:
             reply.update(said=None, drafts=[], recalled=[], wanted=None)
         route.fulfill(json=dict(reply=reply, used=used, state=state, parts=[], id=None))
@@ -126,6 +154,20 @@ def verify(page, url, folder):
             assert page.locator(".own .words").last.text_content() == "Sample 23 " + "detail "*32
             assert page.locator(".draft").count() == 24
             assert page.locator(".draft.win").count() == 1
+            assert page.locator("#score-compare").is_visible()
+            assert "runner-up" in page.locator("#score-compare").inner_text()
+            page.locator(".draft").nth(22).focus()
+            page.locator(".draft").nth(22).press("Enter")
+            assert "Answer fit -2.200" in page.locator("#score-compare").inner_text()
+            assert page.locator("#score-compare li").count() == 3
+            assert page.locator(".draft").nth(22).get_attribute("aria-pressed") == "true"
+            page.locator(".draft").first.focus()
+            page.locator(".draft").first.press("Enter")
+            assert page.locator("#score-compare details").is_visible()
+            page.locator("#score-compare summary").click()
+            assert page.locator("#score-compare tbody tr").count() == 14
+            assert page.locator("#score-compare tbody tr").first.locator("td").all_inner_texts() == ["+2.300", "+2.200", "+0.100"]
+            page.locator("#score-compare summary").click()
         page.locator("#sites .site").nth(3).press("Enter")
         assert "12 words" in page.locator("#now").inner_text()
         page.locator("#links").click()
@@ -135,6 +177,8 @@ def verify(page, url, folder):
         for tab in ["signals","drafts","chat"]:
             page.locator(f"button[data-tab={tab}]").click()
             assert page.locator({"signals":"#signals","drafts":"#draftsblock","chat":"#say"}[tab]).is_visible()
+            if tab == "drafts":
+                assert page.locator("#score-compare").is_visible()
         page.locator("#anatomy").click()
         page.locator("#text").fill("fail-request")
         page.locator("#send").click()
@@ -144,10 +188,43 @@ def verify(page, url, folder):
         page.locator("#text").fill("silence")
         page.locator("#send").click()
         page.wait_for_selector(".quiet")
+        page.set_viewport_size(dict(width=1280, height=800))
         assert not page.locator("#network path").count()
         assert not page.locator(".draft").count()
+        assert not page.locator("#score-compare").is_visible()
+        page.locator("#text").fill("single")
+        page.locator("#send").click()
+        page.wait_for_selector(".draft")
+        assert "One draft" in page.locator("#score-compare").inner_text()
+        assert "no other draft" in page.locator("#score-compare").inner_text()
+        page.locator("#text").fill("partial")
+        page.locator("#send").click()
+        page.wait_for_selector("#send:enabled")
+        page.locator(".draft").last.press("Enter")
+        assert "Some score terms were missing" in page.locator("#score-compare").inner_text()
         print("PASS 10 sizes, stalled timers, rapid turns, score, links, tabs, error, silence", reduced)
-    assert len(calls)==8
+        # A fresh document restores real timers. A later response and reset
+        # must survive callbacks left over from the first long reply.
+        page.goto(url)
+        page.wait_for_selector("#stats b",state="attached")
+        for turn in ("first", "unicode"):
+            page.locator("#text").fill(turn)
+            page.locator("#text").press("Enter")
+            page.wait_for_selector("#send:enabled")
+        page.wait_for_timeout(1500)
+        assert page.locator(".own .words").last.text_content() == "É漢字🧠" * 128
+        assert page.locator(".draft.win em").inner_text() == "2.30"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#text").fill("interrupt")
+        page.locator("#text").press("Enter")
+        page.wait_for_selector("#send:enabled")
+        page.locator("#clear").click()
+        page.wait_for_selector(".hello")
+        page.wait_for_timeout(1500)
+        assert not page.locator(".draft, .site.on, .site.was, #network path, .own").count()
+        assert page.locator("#clock").inner_text() == "At rest"
+        print("PASS active timers, Unicode, winner score and interrupted reset", reduced)
+    assert len(calls)==18
     assert not errors, errors
 
 

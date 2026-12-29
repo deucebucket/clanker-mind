@@ -168,15 +168,43 @@ impl Company {
     /// How well a reply keeps to a subject: how close its telling words are to
     /// what is on the mind.
     pub fn keeps(&self, subject: &Subject, text: &str) -> f64 {
+        self.keeps_without(subject, text, &BTreeSet::new())
+    }
+
+    /// How well a reply keeps to the subject, discounting the part of the
+    /// subject score that comes from words in the current remark when the
+    /// reply repeats those words.
+    ///
+    /// The current remark's words are still allowed to support other reply
+    /// words. For a repeated reply word, only subject words also present in
+    /// the current remark are omitted: both the direct match and the learned
+    /// company bonus from that remark are ablated. Older subject words and
+    /// their learned ties remain in the score. The normal `LITTLE` prior and
+    /// reply information denominator are unchanged.
+    pub fn keeps_novel(&self, subject: &Subject, current: &str, reply: &str) -> f64 {
+        let current = telling(current);
+        self.keeps_without(subject, reply, &current)
+    }
+
+    fn keeps_without(
+        &self,
+        subject: &Subject,
+        text: &str,
+        repeated_source: &BTreeSet<String>,
+    ) -> f64 {
         let minded = self.minded(subject);
         let (mut sum, mut says) = (0.0, LITTLE);
         for word in telling(text) {
             let Some(&id) = self.ids.get(&word) else {
                 continue;
             };
+            let discount_current = repeated_source.contains(&word);
             let close: f64 = minded
                 .iter()
                 .map(|&(held, share)| {
+                    if discount_current && repeated_source.contains(&self.words[held as usize]) {
+                        return 0.0;
+                    }
                     share
                         * if held == id {
                             AGAIN
@@ -329,6 +357,28 @@ mod tests {
             subject.hear(line);
         }
         assert!(company.keeps(&subject, "actor") > company.keeps(&subject, "hungry"));
+    }
+
+    #[test]
+    fn novel_score_abates_only_repeated_words_from_the_current_line() {
+        let company = taught();
+        let mut subject = Subject::default();
+        for line in ["dinner pasta", "hungry for pasta", "pasta tonight"] {
+            subject.hear(line);
+        }
+
+        let ordinary = company.keeps(&subject, "pasta");
+        let novel = company.keeps_novel(&subject, "pasta tonight", "pasta");
+        assert!(
+            novel < ordinary,
+            "{novel} should omit the current-line match"
+        );
+
+        // A reply word absent from the current remark keeps its full score.
+        assert_eq!(
+            company.keeps(&subject, "hungry"),
+            company.keeps_novel(&subject, "pasta tonight", "hungry")
+        );
     }
 
     #[test]

@@ -92,6 +92,23 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
         <p class="note">This experiment used the December 26 voice before the new parser. Blind quality and exact copying for combined recall are unmeasured. It remains off by default. <a href="/test-results.json" download="clanker-web.json">Download aggregate data</a></p>
       </details>
     </div>
+    <h3 id="ranking">Choosing a draft <small class="below">29 Dec · rejected change</small></h3>
+    <p>Does discounting words repeated from the current remark help Clanker pick a better answer?</p>
+    <div class="checks">
+      <div><b>1,996 / 5,362</b>Correct choices with the original topic score</div>
+      <div><b>1,906 / 5,362</b>Correct choices after discounting echoes</div>
+      <div><b>20 gains</b>Moved the recorded reply into first place</div>
+      <div><b>110 losses</b>Moved it out of first place</div>
+    </div>
+    <p class="note">Each trial ranked one recorded reply alongside nine alternatives. The larger memory lost 90 correct choices overall and three among 116 greetings with questions. The smaller memory stayed at 1,038 correct. This measures recognition. A reader still needs to judge the drafts Clanker writes. <a href="https://github.com/deucebucket/clanker-mind/issues/62">Ranking experiment</a></p>
+    <h3 id="lanes">Parallel trials <small>29 Dec · SER5</small></h3>
+    <div class="checks">
+      <div><b>40.25 s</b>Two runs in sequence</div>
+      <div><b>21.60 s</b>Two runs side by side</div>
+      <div><b>44.57 s</b>Four runs queued on two workers</div>
+      <div><b>1.89 GiB</b>Peak resident memory per brain process</div>
+    </div>
+    <p class="note">Each run used a separate 496 MiB weights copy and the same 18 synthetic turns. Replies matched across all eight runs. Times include setup and cleanup. This single comparison measures batch throughput. Individual live replies may take a different amount of time. <a href="https://github.com/deucebucket/clanker-mind/issues/63">Test conditions</a></p>
     <h3>Learning and interface checks <small>29 Dec · development</small></h3>
     <div class="checks">
       <div><b>768 / 768</b>Exact numerical answers</div>

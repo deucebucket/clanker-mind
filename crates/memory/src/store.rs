@@ -769,6 +769,22 @@ impl MemoryStore {
         self.all.company.keeps(cue.subject, reply)
     }
 
+    /// Experimental topic score that discounts a reply word's self-match and
+    /// learned company bonus from the same word in the current remark.
+    ///
+    /// For reply words also present in `cue.text`, the score omits
+    /// contributions from subject words also present in `cue.text`. The
+    /// reply-word information denominator and all other reply-word scores
+    /// stay the same, so earlier subject words and their learned ties can
+    /// still support the reply. This is an opt-in ablation; [`Self::keeps`]
+    /// and live reply choice are unchanged. Since a subject stores decayed
+    /// word holds rather than separate line snapshots, a word present both
+    /// before and in the current remark is discounted as a whole; its older
+    /// hold cannot be separated from the current occurrence here.
+    pub fn keeps_novel(&self, cue: &Cue<'_>, reply: &str) -> f64 {
+        self.all.company.keeps_novel(cue.subject, cue.text, reply)
+    }
+
     /// What a talk is about: the words on the mind with their share of it,
     /// the largest first.
     pub fn talk_about(&self, subject: &Subject) -> Vec<(String, f64)> {
@@ -967,4 +983,55 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xCBF2_9CE4_8422_2325, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01B3)
     })
+}
+
+#[cfg(test)]
+mod topic_tests {
+    use super::*;
+
+    #[test]
+    fn keeps_novel_is_opt_in_and_does_not_abate_other_reply_words() {
+        let mut store = MemoryStore {
+            path: PathBuf::new(),
+            all: Weights::default(),
+            fresh: Weights::default(),
+            settled: 0,
+            durable: false,
+        };
+        let talks: [&[&str]; 2] = [
+            &["dinner tonight", "hungry for pasta", "pizza sounds good"],
+            &["food would be nice", "pasta or pizza", "hungry already"],
+        ];
+        for _ in 0..20 {
+            for talk in talks {
+                let mut subject = Subject::default();
+                for line in talk {
+                    store.all.company.learn(&subject, line);
+                    subject.hear(line);
+                }
+            }
+        }
+        let mut subject = Subject::default();
+        for line in ["dinner pasta", "hungry for pasta", "pasta tonight"] {
+            subject.hear(line);
+        }
+        let cue = Cue {
+            text: "pasta tonight",
+            felt: Vadugwi::default(),
+            earlier: None,
+            subject: &subject,
+            state: Vadugwi::default(),
+            target: Vadugwi::default(),
+        };
+
+        assert_eq!(
+            store.keeps(&cue, "pasta"),
+            store.all.company.keeps(&subject, "pasta")
+        );
+        assert!(store.keeps_novel(&cue, "pasta") < store.keeps(&cue, "pasta"));
+        assert_eq!(
+            store.keeps_novel(&cue, "hungry"),
+            store.keeps(&cue, "hungry")
+        );
+    }
 }

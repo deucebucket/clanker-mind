@@ -329,6 +329,7 @@ fn main() -> io::Result<()> {
         "127.0.0.1"
     };
     let listener = TcpListener::bind((address, port))?;
+    let port = listener.local_addr()?.port();
     println!(
         "mind open at {} holding {} words",
         store.display(),
@@ -752,8 +753,16 @@ fn list(items: impl Iterator<Item = String>) -> String {
 }
 
 fn draft(c: &Composed) -> String {
+    let contributions = format!(
+        "{{{}}}",
+        c.contributions()
+            .into_iter()
+            .map(|(name, value)| format!("{}:{value}", quote(name)))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
     format!(
-        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"agrees\":{:.4},\"worth\":{:.4}}}",
+        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"agrees\":{:.4},\"worth\":{:.4},\"contributions\":{contributions}}}",
         quote(&c.text),
         coord(c.reading),
         coord(c.predicted),
@@ -894,6 +903,41 @@ mod tests {
         assert!(told.owner_may_ask("b.example", false));
         assert!(!told.owner_may_ask("b.example", true));
         assert!(!told.owner_may_ask("a.example", false));
+    }
+
+    #[test]
+    fn draft_json_keeps_contributions_unrounded_and_keyed() {
+        let zero = Vadugwi::from_raw(&[0.0; 7]);
+        let c = Composed {
+            text: "One reply. Another thought?".to_owned(),
+            reading: zero,
+            predicted: zero,
+            progress: 0.0,
+            steers: 0.123456789,
+            fit: -0.234567891,
+            suits: 0.0,
+            answers: 0.345678912,
+            holds: -0.456789123,
+            taught: 0.567891234,
+            called: -0.678912345,
+            worn: 0.789123456,
+            recites: -0.891234567,
+            attuned: 0.912345678,
+            keeps: -0.123456789,
+            agrees: 0.234567891,
+            repeats: -0.345678912,
+        };
+        let json = draft(&c);
+        assert!(json.contains("\"contributions\":{\"answers\":"));
+        for key in [
+            "answers", "holds", "steers", "fit", "taught", "called", "worn", "recites", "attuned",
+            "keeps", "agrees", "repeats", "length", "more",
+        ] {
+            assert!(json.contains(&format!("\"{key}\":")), "missing {key}");
+        }
+        let expected = c.contributions()[0].1.to_string();
+        assert!(json.contains(&format!("\"answers\":{expected}")));
+        assert!(json.contains("\"worth\":"));
     }
 
     #[test]

@@ -74,6 +74,19 @@ button, input, textarea { font: inherit; color: inherit; }
 .draft.win { color: var(--text); border-left-color: var(--land); background: rgba(88, 196, 160, .07); }
 .draft.win::after { background: var(--land); }
 .draft.bad::after { background: #A8606A; }
+.draft { width: 100%; text-align: left; font-family: inherit; cursor: pointer; background: transparent; border-top: 0; border-right: 0; border-bottom: 0; }
+.draft:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.draft[aria-pressed=true] { outline: 1px solid var(--signal); outline-offset: -1px; }
+.score-compare { margin-top: 7px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); font-size: 12px; }
+.score-compare h3 { margin: 0 0 3px; color: var(--text); font-size: 12px; font-weight: 600; }
+.score-compare p { margin: 2px 0; overflow-wrap: anywhere; }
+.score-compare summary {cursor:pointer;color:var(--you);padding:4px 0}
+.score-compare table {margin-top:6px;width:100%;border-collapse:collapse;font-size:11px}
+.score-compare th,.score-compare td {padding:4px 2px;text-align:right;border-top:1px solid var(--line)}
+.score-compare :is(td,th):first-child {text-align:left;font-family:var(--font)}
+.score-compare details p {max-height:5em;overflow:auto}
+.score-compare ul { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0 0; padding:0; list-style:none; }
+.score-compare .up { color: var(--land); } .score-compare .down { color: #E28A91; }
 .none { color: var(--dim); font-size: 12.5px; }
 
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); position: relative; }
@@ -275,6 +288,14 @@ input::placeholder, textarea::placeholder {color:#657774}
 .analysis div {padding-top:4px}
 @media(max-width:540px){.stats {display:none}.bar{gap:6px}.bar .ghost{padding:7px 8px}.bar h1{gap:5px}}
 @media(max-width:360px){.bar h1{font-size:17px}.bar .emblem{display:none}.bar .ghost{font-size:12px}}
+@media(min-width:1100px) {
+  .readout { max-height: min(42dvh, 332px); overflow:auto; }
+  #draftsblock {max-height:min(42dvh,332px); overflow:auto}
+}
+@media(max-width:699px) {
+  .drafts {max-height:24dvh}
+  .draft span {overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body data-tab="chat">
@@ -316,6 +337,7 @@ input::placeholder, textarea::placeholder {color:#657774}
       <div class="block" id="draftsblock">
         <h2>Drafts by score</h2>
         <div class="drafts" id="drafts"><div class="none">Drafts will appear with the first reply.</div></div>
+        <section class="score-compare" id="score-compare" aria-live="polite" aria-atomic="true" aria-label="Draft score comparison" hidden></section>
       </div>
     </div>
   </section>
@@ -657,11 +679,65 @@ function play(mine, r, st, parts, used, id, structure = []) {
   mark("you", r.speaker);
   mark("aim", r.wanted);
   drawWeb(r.recalled);
-  const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren();
+  const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren(); box.scrollTop = 0; $("draftsblock").scrollTop = 0;
+  const chosen = r.said ? sorted.find(d => d.text === r.said.text) : null;
+  const winner = chosen || sorted[0] || null;
+  const runner = sorted.find(d => d !== winner) || null;
+  const comparison = $("score-compare");
+  const contributionNames = {
+    answers:"Answer fit", holds:"Weakest word link", steers:"Listener effect", fit:"Word sequence",
+    taught:"Past lessons", called:"Lessons for these cues", worn:"Overuse", recites:"Recitation",
+    attuned:"Emotional fit", keeps:"Topic match", agrees:"Draft agreement", repeats:"Recent repeat",
+    length:"Length", more:"Extra sentences"
+  };
+  const signed = x => (x > 0 ? "+" : "") + x.toFixed(3);
+  const showComparison = draft => {
+    comparison.replaceChildren();
+    const other = draft === winner ? runner : winner;
+    if (!draft) { comparison.hidden = true; return; }
+    comparison.hidden = false;
+    if (!other) { comparison.append(el("h3", null, "One draft"), el("p", null, "There is no other draft to compare.")); return; }
+    comparison.append(el("h3", null, `${draft === winner ? (chosen ? "Chosen reply" : "Highest score") : "This draft"} vs ${other === winner ? (chosen ? "chosen reply" : "highest score") : "runner-up"}`));
+    comparison.append(el("p", "num", `${draft.worth.toFixed(4)} vs ${other.worth.toFixed(4)} · ${draft.worth >= other.worth ? "+" : ""}${(draft.worth - other.worth).toFixed(4)} total`));
+    const a = draft.contributions, b = other.contributions;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") {
+      comparison.append(el("p", null, "Term breakdown unavailable for this reply.")); return;
+    }
+    const keys = Object.keys(contributionNames);
+    const known = keys.filter(k => Number.isFinite(a[k]) && Number.isFinite(b[k]));
+    const changes = known.filter(k => a[k] !== b[k]).sort((x,y) => Math.abs(a[y]-b[y]) - Math.abs(a[x]-b[x]));
+    if (known.length < keys.length) comparison.append(el("p", null, "Some score terms were missing."));
+    if (!changes.length && known.length) comparison.append(el("p", null, "Equal scores on all shared terms."));
+    if (changes.length) {
+      const list = el("ul");
+      for (const k of changes.slice(0, 3)) {
+        const delta = a[k]-b[k];
+        list.append(el("li", delta > 0 ? "up num" : "down num", contributionNames[k] + " " + signed(delta)));
+      }
+      comparison.append(list);
+    }
+    const more = el("details");
+    more.append(el("summary", null, "Compare all score terms"));
+    more.append(el("p", null, "Selected · " + draft.text), el("p", null, "Other · " + other.text));
+    const table = el("table","num"), head = table.createTHead().insertRow();
+    for (const label of ["Score term","Selected","Other","Change"]) head.append(el("th",null,label));
+    const body = table.createTBody();
+    for (const k of keys) {
+      const row = body.insertRow();
+      row.append(el("th", null, contributionNames[k]));
+      for (const n of [a[k],b[k],known.includes(k) ? a[k]-b[k] : null]) {
+        row.append(el("td",null,Number.isFinite(n) ? signed(n) : "—"));
+      }
+    }
+    more.append(table);
+    comparison.append(more);
+  };
   if (!sorted.length) box.append(el("div", "none", "No draft held together. It has not met enough words around this."));
-  const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
+  const rows = sorted.map((d, index) => { const row = el("button", "draft" + (worth(d) < 0 ? " bad" : "")); row.type = "button"; row.setAttribute("aria-pressed", "false"); row.setAttribute("aria-label", `${d.text}. Score ${worth(d).toFixed(2)}${d === chosen ? ", chosen reply" : d === runner ? ", runner-up" : ""}. Compare score terms.`); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = d.text; row.addEventListener("click", () => { rows.forEach(([button]) => button.setAttribute("aria-pressed", "false")); row.setAttribute("aria-pressed", "true"); showComparison(d); }); box.append(row); return [row, d]; });
   requestAnimationFrame(() => rows.forEach(([row, d]) => row.style.setProperty("--w", Math.abs(worth(d)) / most * 100 + "%")));
-  if (r.said) rows.find(([, d]) => d.text === r.said.text)?.[0].classList.add("win");
+  if (chosen) { const winnerRow = rows.find(([, d]) => d === chosen)?.[0]; winnerRow?.classList.add("win"); }
+  if (rows.length) { const initial = winner; const initialRow = rows.find(([, d]) => d === initial)?.[0]; initialRow?.setAttribute("aria-pressed", "true"); showComparison(initial); }
+  else showComparison(null);
   mark("land", r.said ? r.said.predicted : null);
   const details = {
     hear: `Valence ${r.heard[0]} · intent ${r.heard[6]}`,
@@ -697,6 +773,7 @@ const hello = $("log").querySelector(".hello");
 function resetDisplay() {
   $("clock").textContent = "At rest";
   $("drafts").replaceChildren(el("div","none","Drafts will appear with the first reply."));
+  $("score-compare").replaceChildren(); $("score-compare").hidden = true;
   for (const key of ["you","aim","land"]) mark(key,null);
   marks.val.forEach(v => v.textContent = "");
   for (const [key,s] of Object.entries(SITES)) setDetail(key,s.idle);

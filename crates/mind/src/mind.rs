@@ -201,23 +201,32 @@ impl Lesson {
 }
 
 impl Composed {
+    /// The signed parts of the choice, in the order they are added.
+    pub fn contributions(&self) -> [(&'static str, f64); 14] {
+        [
+            ("answers", ANSWERS * self.answers),
+            ("holds", HOLDS * self.holds),
+            ("steers", STEER * self.steers),
+            ("fit", FIT * self.fit),
+            ("taught", TAUGHT * self.taught),
+            ("called", CALLED * self.called),
+            ("worn", WORN * self.worn),
+            ("recites", RECITES * self.recites),
+            ("attuned", ATTUNED * self.attuned),
+            ("keeps", KEEPS * self.keeps),
+            ("agrees", AGREES * self.agrees),
+            ("repeats", REPEATS * self.repeats),
+            ("length", SAYS * says(&self.text)),
+            ("more", MORE * (sentences(&self.text) - 1.0)),
+        ]
+    }
+
     /// What the mind chooses by: how the whole of it answers, how its
     /// feeling suits, and where it leaves the listener.
     pub fn worth(&self) -> f64 {
-        ANSWERS * self.answers
-            + HOLDS * self.holds
-            + STEER * self.steers
-            + FIT * self.fit
-            + TAUGHT * self.taught
-            + CALLED * self.called
-            + WORN * self.worn
-            + RECITES * self.recites
-            + ATTUNED * self.attuned
-            + KEEPS * self.keeps
-            + AGREES * self.agrees
-            + REPEATS * self.repeats
-            + SAYS * says(&self.text)
-            + MORE * (sentences(&self.text) - 1.0)
+        let mut parts = self.contributions().into_iter().map(|(_, value)| value);
+        let first = parts.next().expect("there are worth components");
+        parts.fold(first, |sum, value| sum + value)
     }
 }
 
@@ -343,6 +352,23 @@ impl<R: Reader> Mind<R> {
         self.composing = on;
     }
 
+    /// Weigh recalled words into drafts without changing what the mind has
+    /// learned. This uses the same candidate and scoring path as a reply.
+    pub fn weigh_recalled(
+        &mut self,
+        cue: &Cue<'_>,
+        recalled: &[Recalled],
+    ) -> io::Result<Vec<Composed>> {
+        let mut drafts = Vec::new();
+        for (fit, text) in self.store.speak(cue, recalled, DRAFTS) {
+            drafts.push(self.weighed(cue.state, cue, fit, text)?);
+        }
+        for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
+            draft.agrees = agrees;
+        }
+        Ok(drafts)
+    }
+
     /// Know something about itself from the start: its name, say.
     pub fn know_self(&mut self, thing: &str, value: &str) -> io::Result<()> {
         self.store.know_self(thing, value)
@@ -453,13 +479,7 @@ impl<R: Reader> Mind<R> {
                 drafts.push(self.draft(speaker, heard.felt, 0.0, answer.text)?);
                 filled = Some(answer.thing);
             } else {
-                for (fit, text) in self.store.speak(&cue, &recalled, DRAFTS) {
-                    let draft = self.weighed(speaker, &cue, fit, text)?;
-                    drafts.push(draft);
-                }
-                for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
-                    draft.agrees = agrees;
-                }
+                drafts = self.weigh_recalled(&cue, &recalled)?;
             }
         }
         let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
@@ -818,5 +838,72 @@ impl<R: Reader> Mind<R> {
             people: self.people.clone(),
         };
         saved::save(&self.state_path, &saved, self.durable)
+    }
+}
+
+#[cfg(test)]
+mod contributions_tests {
+    use super::*;
+
+    fn draft(text: &str, scale: f64) -> Composed {
+        let feeling = Vadugwi::from_raw(&[scale, -scale, scale * 0.5, 0.0, 0.25, -0.25, 0.0]);
+        Composed {
+            text: text.to_owned(),
+            reading: feeling,
+            predicted: feeling,
+            progress: scale,
+            steers: scale * 0.11,
+            fit: scale * -0.17,
+            suits: 0.0,
+            answers: scale * 0.13,
+            holds: scale * -0.19,
+            taught: scale * 0.23,
+            called: scale * -0.29,
+            worn: scale * 0.31,
+            recites: scale * -0.37,
+            attuned: scale * 0.41,
+            keeps: scale * -0.43,
+            agrees: scale * 0.47,
+            repeats: scale * -0.53,
+        }
+    }
+
+    fn previous_worth(c: &Composed) -> f64 {
+        ANSWERS * c.answers
+            + HOLDS * c.holds
+            + STEER * c.steers
+            + FIT * c.fit
+            + TAUGHT * c.taught
+            + CALLED * c.called
+            + WORN * c.worn
+            + RECITES * c.recites
+            + ATTUNED * c.attuned
+            + KEEPS * c.keeps
+            + AGREES * c.agrees
+            + REPEATS * c.repeats
+            + SAYS * says(&c.text)
+            + MORE * (sentences(&c.text) - 1.0)
+    }
+
+    #[test]
+    fn contributions_preserve_the_previous_exact_sum() {
+        for c in [
+            draft("A short answer.", 0.0),
+            draft("Several words, across two thoughts. Another follows?", 1.0),
+            draft(
+                "A rather longer answer with varied signed measurements!",
+                -3.75,
+            ),
+        ] {
+            assert_eq!(c.worth().to_bits(), previous_worth(&c).to_bits());
+            assert_eq!(c.contributions().len(), 14);
+            assert_eq!(
+                c.contributions().map(|(name, _)| name),
+                [
+                    "answers", "holds", "steers", "fit", "taught", "called", "worn", "recites",
+                    "attuned", "keeps", "agrees", "repeats", "length", "more"
+                ]
+            );
+        }
     }
 }
