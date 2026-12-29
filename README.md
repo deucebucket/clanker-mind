@@ -148,6 +148,8 @@ It does not test the mind's own drafts. Those are read blind.
 
 Fluent wording can hide a missed question. Clanker can invent details, copy a familiar phrase or respond cheerfully to bad news. An idle thought is generated output and does not establish subjective experience.
 
+In a [frozen memory experiment](https://clanker.deucebucket.com/tests#attribute-school), two paired lessons connected “is named” with “my pet’s name”. Each copy retrieved the exact word on 36 of 36 name questions, including corrections. A harmless comment about the same subject broke recall in all six follow-up checks. The live mind does not use this experiment.
+
 The [word role experiment](https://clanker.deucebucket.com/tests#word-roles) used an earlier mention of yellow leaves to choose a noun reading over a verb. That changed one of 180 replies. The cause of the yellowing still went unexplained.
 
 The ordinary live search allows up to 22 words and closing marks. In a [longer search trial](https://clanker.deucebucket.com/tests#search-depth), one of 48 final answers changed and still missed the request. The archived dialogue included 14,589 replies of at least 50 words.
