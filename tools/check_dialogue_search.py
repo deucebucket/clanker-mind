@@ -1,6 +1,6 @@
 """Replay independent chats on a frozen bank or compare two captured searches.
 
-Run with BINARY BANK ENGINE WORK PREFIX (twice per bank), then compare with
+Run with BINARY BANK ENGINE WORK PREFIX (twice per bank), optionally add --visitor-subject after PREFIX and compare with
 --compare ORIGINAL_PREFIX EXTENDED_PREFIX. WORK=0 preserves the original search.
 """
 
@@ -27,7 +27,8 @@ def groups():
     return rows
 
 
-def run(binary, bank, engine, work, prefix):
+def run(binary, bank, engine, work, prefix, *options):
+    assert options in ((), ("--visitor-subject",))
     data = "\n\n".join("\n".join(h) for _, h, _ in groups()) + "\n"
     path = Path(bank)
     before = snapshot(path)
@@ -35,7 +36,7 @@ def run(binary, bank, engine, work, prefix):
     try:
         with open(prefix + ".out", "x") as out, open(prefix + ".err", "x") as err:
             subprocess.run(
-                [binary, bank, engine, "roles", "depth", work],
+                [binary, bank, engine, "roles", "depth", work, *options],
                 input=data,
                 text=True,
                 stdout=out,

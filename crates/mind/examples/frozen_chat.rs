@@ -47,6 +47,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         chat.freeze_weights();
         if let Some(work) = work {
             chat.trace_search_work(work);
+            if args.iter().skip(6).any(|s| s == "--visitor-subject") {
+                chat.track_subject();
+            }
         }
         if args.get(4).is_some_and(|s| s == "ownership") {
             chat.guard_possessions();

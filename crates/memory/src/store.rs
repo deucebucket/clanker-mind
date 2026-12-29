@@ -891,6 +891,19 @@ impl MemoryStore {
     /// left out.
     pub fn speak(&self, cue: &Cue<'_>, recalled: &[Recalled], limit: usize) -> Vec<(f64, String)> {
         let pull = self.pull(cue, recalled);
+        #[cfg(feature = "experimental-presence")]
+        let mut pull = pull;
+        #[cfg(feature = "experimental-presence")]
+        if let Some(previous) = self.local.as_ref().and_then(|l| l.visitor_subject.as_ref()) {
+            // Select search paths only. A topic is neither a fact nor a vote.
+            let mut subject = previous.clone();
+            subject.hear_whole(cue.text);
+            for (word, strength) in subject.held() {
+                if let Some(information) = self.all.voice.subject_information(word) {
+                    *pull.entry(word.to_owned()).or_default() += strength * information;
+                }
+            }
+        }
         self.speak_pulled(cue, &pull, limit)
     }
 

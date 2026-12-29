@@ -115,6 +115,7 @@ pub struct Local {
     choices: Option<choice::Choices>,
     ownership: bool,
     pub(super) search_work: Option<usize>,
+    pub(super) visitor_subject: Option<Subject>,
     roles: roles::Roles,
     facts: BTreeMap<String, Fact>,
     deeds: Deeds,
@@ -124,6 +125,11 @@ pub struct Local {
     shared: Arc<Links<f64>>,
 }
 impl Local {
+    /// The visitor alone supplies these decaying word weights.
+    pub fn track_subject(&mut self) {
+        assert!(self.frozen);
+        self.visitor_subject = Some(Subject::default());
+    }
     /// Compare complete search rounds on a frozen copy. Zero traces the original limit.
     pub fn trace_search_work(&mut self, work: usize) {
         assert!(self.frozen);
@@ -187,6 +193,9 @@ impl Local {
         }
     }
     pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        if let Some(subject) = &mut self.visitor_subject {
+            subject.hear_whole(text);
+        }
         if let Some(choices) = &mut self.choices {
             choices.observe(text);
         }
@@ -429,5 +438,45 @@ impl MemoryStore {
             );
         }
         stats
+    }
+}
+
+#[cfg(test)]
+mod subject_checks {
+    use super::*;
+
+    #[test]
+    fn visitor_subject_is_volatile_decays_and_ignores_repetition_within_a_turn() {
+        let mut a = Local::default();
+        let mut b = Local::default();
+        let base = Weights::default();
+        for chat in [&mut a, &mut b] {
+            chat.freeze_weights();
+            chat.track_subject();
+        }
+        let weight = |chat: &Local, word: &str| {
+            chat.visitor_subject
+                .as_ref()
+                .unwrap()
+                .held()
+                .into_iter()
+                .find(|(w, _)| *w == word)
+                .map(|(_, v)| v)
+        };
+        a.learn("Copper copper copper.", Vadugwi::NEUTRAL, &base);
+        assert_eq!(weight(&a, "copper"), Some(1.));
+        let mut before = 1.;
+        for _ in 0..48 {
+            a.learn("The wind moves the leaves.", Vadugwi::NEUTRAL, &base);
+            let now = weight(&a, "copper").unwrap();
+            assert!(now < before && now > 0.);
+            before = now;
+            assert_eq!(weight(&a, "wind"), Some(1.));
+            assert_eq!(weight(&b, "wind"), None);
+        }
+        a.learn("Copper conducts heat.", Vadugwi::NEUTRAL, &base);
+        assert_eq!(weight(&a, "copper"), Some(1.));
+        assert!(a.links.is_empty() && a.eligible.is_empty());
+        assert_eq!(weight(&b, "copper"), None);
     }
 }

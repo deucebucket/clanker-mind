@@ -2,6 +2,26 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #13 #87 · Visitor context brought a word back in the wrong sense
+
+Experimental, frozen only. Each chat carries its own visitor subject. A word just used has strength 1, older words decay by 0.85 per visitor turn, and repetitions within a turn count once. A known reply word adds strength × −ln((uses + 0.5)/(replies + 1)) × uses/(uses + 1) to its ordinary search pull. The voice applies its existing mind coefficient. No word gets a bonus from this route solely for appearing in books. Neither the mind’s own responses nor its idle thoughts supply this context. The bonus changes search without creating facts, writing lessons or overriding the winner.
+
+Use the depth trial with WORK 0, CLANKER_SEARCH_STAGES=1, and --visitor-subject following the new prefix. Compare against the original using --compare OLD NEW 0 and --stages NEW. No review labels enter generation. This is now a development set. Only 29 larger and 28 smaller turns still had identical preceding replies, so interpret the remaining changes as conversation outcomes.
+
+| Final request, out of 24 | Larger baseline → trial | Smaller baseline → trial |
+|---|---:|---:|
+| At least one topic word with positive gain | 15 → 24 | 14 → 24 |
+| Selected to guide search | 3 → 11 | 3 → 10 |
+| Present in a completed path | 4 → 10 | 4 → 11 |
+| Present in a scored draft | 3 → 10 | 3 → 9 |
+| Present in the reply | 0 → 4 | 0 → 1 |
+| Fully answered | 0 → 0 | 0 → 0 |
+
+Eighteen larger and twenty smaller final winners changed. No winner copied a full normalized visitor turn or repeated a three-word run internally. We still saw unsupported claims, fragments and incorrect roles. The larger bank answered a question about yellow plant leaves with “Wow, she leaves.” In that same pool it generated “The leaves are changing color.” That alternative uses the right sense but gives no cause. Asked for a planting plan, the mind claimed to have a garden. The smaller bank produced “Well, basically the bread.” instead of explaining dough. The settled files retained their original checksums.
+
+Keep this off production. Test binding a particular word occurrence to its grammatical role and neighboring concepts in both the question and each draft. Record when no candidate supplies the missing relation. A paraphrase can be right without repeating any particular token. Verify on new multi-turn topics, corrections, denials, shifts and unrelated controls before interpreting higher overlap as progress on answering.
+
+Release verification passed 71 memory, 16 presence and six state scope tests plus strict Clippy. The new test checks per-turn repetition, 48 intervening turns, restored strength, isolation from another visitor and separation from transferable links.
 ### 29 Dec · #13 · What changes when search can go farther?
 
 Offline, original selector and scoring throughout. An independent author supplied 24 conversations with 90 turns covering explanations, comparisons, plans and brief requests. Each frozen bank saw every conversation twice. A budget of 7,800 path expansions per search replaced the length limit. Search stops before a round it cannot finish. Only actual endings qualify. The default uses the original limit. This isolates depth from the experimental deliberation mode’s other changes.

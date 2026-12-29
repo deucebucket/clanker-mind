@@ -2202,6 +2202,15 @@ impl Voice {
         token >= FIRST_WORD && !is_small(&self.words[token as usize])
     }
 
+    /// Self-information in the learned reply distribution, discounted for
+    /// sparse evidence. Book-only vocabulary has no reply support.
+    #[cfg(feature = "experimental-presence")]
+    pub(crate) fn subject_information(&self, word: &str) -> Option<f64> {
+        let &id = self.ids.get(word)?;
+        let count = f64::from(self.used[id as usize]);
+        (count > 0. && self.tells(id)).then(|| -self.usual(id).ln() * count / (count + 1.))
+    }
+
     /// The share of replies a word, or a pair of them, turns up in.
     fn usual(&self, token: Token) -> f64 {
         let used = if token & PAIR == 0 {
