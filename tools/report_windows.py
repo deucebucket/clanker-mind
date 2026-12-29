@@ -41,6 +41,8 @@ def overlaps(targets, sources):
 
 
 def report(folder, *sources):
+    paths = [r.split("\t")[3].split() for r in (folder / "cues").read_text().splitlines()]
+    assert len(paths) == 2000 and all(len(p) == 3 for p in paths)
     banks = {name: read(folder / name) for name in ("baseline", "recent", "small")}
     texts = {v[0] for rows in banks.values() for v in rows.values() if v[0]}
     copies = overlaps(texts, sources)
@@ -48,6 +50,18 @@ def report(folder, *sources):
         for name, rows in banks.items():
             samples = [rows[tick, arm] for tick in range(8000)]
             voiced = [row for row in samples if row[0]]
+            if len(samples[0]) > 4:
+                both_possible = 0
+                two_possible = 0
+                for tick, row in enumerate(samples):
+                    path = paths[tick // 4]
+                    walks = [set(w.split()) for w in row[4].split("|")]
+                    assert len(walks) == 3
+                    both = any({path[0], path[2]} <= w for w in walks)
+                    assert not row[3] or both
+                    both_possible += both
+                    two_possible += any(len(set(path) & w) >= 2 for w in walks)
+                print(name, arm, "raw both / any two", both_possible, two_possible)
             print(name, arm, "voiced", len(voiced), "unique", len({r[0] for r in voiced}),
                   "gap/end/both", *(sum(r[i] for r in voiced) for i in range(1, 4)),
                   "overlap", sum(r[0] in copies for r in voiced),
