@@ -12,8 +12,9 @@ use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
 // Only single words and role counts survive a lesson.
+type Counts = BTreeMap<String, [usize; 2]>;
 #[derive(Default)]
-struct Lexicon(BTreeMap<String, [usize; 2]>, BTreeMap<String, [usize; 2]>);
+struct Lexicon(Counts, Counts, Counts);
 impl Lexicon {
     fn learn(&mut self, text: &str, p: &Parsed) {
         if boundary(text) != Boundary::Closed
@@ -55,10 +56,16 @@ impl Lexicon {
     }
 }
 
-type Frame = (usize, usize, Option<usize>);
+// Only token positions are retained during reduction. An appositive
+// describes the existing actor. A conjunction instead extends the actor set.
+type Frame = (usize, usize, Option<usize>, Option<usize>);
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Form {
     N(Vec<usize>), // n
+    Comma,
+    AfterComma(usize),
+    Apposition(usize),
+    Named(usize, usize),
     PredicateModifier,
     Modify,                              // n/n
     TakesObject(Vec<usize>),             // (n\s)/n
@@ -69,6 +76,18 @@ enum Form {
 use Form::*;
 fn apply(a: &Form, b: &Form) -> Option<Form> {
     match (a, b) {
+        (Comma, N(heads)) if heads.len() == 1 => Some(AfterComma(heads[0])),
+        (AfterComma(head), Comma) => Some(Apposition(*head)),
+        (N(heads), Apposition(alias)) if heads.len() == 1 => Some(Named(heads[0], *alias)),
+        (Named(head, alias), Predicate(_)) => {
+            let Clause(mut frames) = apply(&N(vec![*head]), b)? else {
+                return None;
+            };
+            for frame in &mut frames {
+                frame.3 = Some(*alias);
+            }
+            Some(Clause(frames))
+        }
         (PredicateModifier, Predicate(_)) => Some(b.clone()),
         (Modify, N(_)) => Some(b.clone()),
         (TakesObject(v), N(objects)) => Some(Predicate(
@@ -79,10 +98,10 @@ fn apply(a: &Form, b: &Form) -> Option<Form> {
             for &s in subjects {
                 for (v, objects) in verbs {
                     if objects.is_empty() {
-                        out.push((s, *v, None))
+                        out.push((s, *v, None, None))
                     }
                     for &o in objects {
-                        out.push((s, *v, Some(o)))
+                        out.push((s, *v, Some(o), None))
                     }
                 }
             }
@@ -180,10 +199,11 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
         }
         if j > 0 && p.words.get(i).is_some_and(|w| w.part != Part::Joiner) {
             // A comma alone cannot license a list without a later join.
-            if !p.words[i..].iter().any(|w| w.part == Part::Joiner) {
-                return none("unsupported");
+            let mut punctuation = Cell::from([(Comma, 0.)]);
+            if p.words[i..].iter().any(|w| w.part == Part::Joiner) {
+                punctuation.insert(Join, 0.);
             }
-            cells.push(Cell::from([(Join, 0.)]));
+            cells.push(punctuation);
         }
         for raw in chunk
             .split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '’'))
@@ -196,6 +216,13 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
                 return none("held");
             }
             let mut cell = Cell::new();
+            if let Some(&[yes, no]) = lex.2.get(&t.word).filter(|n| n[0] > n[1]) {
+                offer(
+                    &mut cell,
+                    Modify,
+                    ((1. + yes as f64) / (1. + no as f64)).ln(),
+                );
+            }
             let learned = lex.1.get(&t.word).filter(|counts| counts[0] > counts[1]);
             if let Some(&[yes, no]) = learned {
                 offer(
@@ -219,13 +246,21 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
                 }
             } else {
                 match t.part {
+                    _ if t.possessive() => offer(&mut cell, Modify, 0.),
                     Part::Joiner => offer(&mut cell, Join, 0.),
                     Part::Marker => offer(&mut cell, Modify, 0.),
                     Part::Describer => offer(&mut cell, Modify, 0.),
                     Part::Speaker | Part::Other | Part::Listener | Part::Thing => {
                         offer(&mut cell, N(vec![i]), 0.)
                     }
-                    Part::Action if !t.sure || learned.is_some() => {}
+                    Part::Action if !t.sure || learned.is_some() || !cell.is_empty() => {}
+                    Part::Action
+                        if i > 0
+                            && (lex.2.contains_key(&p.words[i - 1].word)
+                                || lex.0.contains_key(&p.words[i - 1].word)) =>
+                    {
+                        offer(&mut cell, N(vec![i]), 0.)
+                    }
                     _ => return none("unsupported"),
                 }
                 // A tentative tag can reflect the first action guessed by the
@@ -315,15 +350,25 @@ fn main() -> io::Result<()> {
                 let frames: Vec<_> = r
                     .frames
                     .iter()
-                    .map(|&(a, v, o)| [word(a), word(v), o.map(word).unwrap_or("")])
+                    .map(|&(a, v, o, _)| [word(a), word(v), o.map(word).unwrap_or("")])
                     .collect();
+                let mut aliases: Vec<_> = r
+                    .frames
+                    .iter()
+                    .filter_map(|&(a, _, _, extra)| extra.map(|id| [a, id]))
+                    .collect();
+                aliases.sort();
+                aliases.dedup();
+                let mut actions: Vec<_> = r.frames.iter().map(|f| f.1).collect();
+                actions.sort();
+                actions.dedup();
                 let baseline = [
                     p.actor.as_deref().unwrap_or(""),
                     p.action.as_deref().unwrap_or(""),
                 ];
                 println!(
-                    r#"{{"status":"{}","frames":{:?},"baseline":{:?},"alternatives":{},"question":{}}}"#,
-                    r.status, frames, baseline, r.alternatives, p.question
+                    r#"{{"status":"{}","frames":{:?},"baseline":{:?},"alternatives":{},"question":{},"actions":{:?},"aliases":{:?}}}"#,
+                    r.status, frames, baseline, r.alternatives, p.question, actions, aliases
                 );
                 io::stdout().flush()?;
             }

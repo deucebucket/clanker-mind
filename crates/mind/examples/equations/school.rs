@@ -38,7 +38,7 @@ impl Lexicon {
         let parsed = store.parse(base);
         let longer = store.parse(extended);
         let original = analyze(self, base, &parsed);
-        let [(_, verb, _)] = original.frames.as_slice() else {
+        let [(actor, verb, object, _)] = original.frames.as_slice() else {
             return;
         };
         if parsed.question
@@ -48,28 +48,36 @@ impl Lexicon {
         {
             return;
         }
-        let Some(extra) = longer.words.get(*verb) else {
-            return;
-        };
-        if !matches!(extra.part, Part::Thing | Part::Describer | Part::Action)
-            || self.0.contains_key(&extra.word)
-            || !parsed.words.iter().map(|t| &t.word).eq(longer
+        let possible = [Some(*actor), Some(*verb), *object];
+        let mut matches = possible.into_iter().flatten().filter(|pos| {
+            parsed.words.iter().map(|t| &t.word).eq(longer
                 .words
                 .iter()
                 .enumerate()
-                .filter(|(i, _)| i != verb)
+                .filter(|(i, _)| i != pos)
                 .map(|(_, t)| &t.word))
-        {
+        });
+        let Some(at) = matches.next() else { return };
+        if matches.next().is_some() {
             return;
         }
-        let counts = self.1.entry(extra.word.clone()).or_default();
+        let extra = &longer.words[at];
+        if !matches!(extra.part, Part::Thing | Part::Describer | Part::Action) {
+            return;
+        }
+        let map = if at == *verb {
+            &mut self.1
+        } else {
+            &mut self.2
+        };
+        let counts = map.entry(extra.word.clone()).or_default();
         let i = usize::from(!preserved);
         counts[i] = counts[i].saturating_add(1);
     }
     pub(super) fn save(&self, path: &Path) -> io::Result<()> {
         let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
         writeln!(file, "CLANKER-ROLES-1")?;
-        for (key, map) in [("V", &self.0), ("M", &self.1)] {
+        for (key, map) in [("V", &self.0), ("M", &self.1), ("N", &self.2)] {
             for (word, [a, b]) in map {
                 writeln!(file, "{key}\t{word}\t{a}\t{b}")?;
             }
@@ -98,6 +106,7 @@ impl Lexicon {
             let map = match *kind {
                 "V" => &mut lex.0,
                 "M" => &mut lex.1,
+                "N" => &mut lex.2,
                 _ => return Err(bad.into()),
             };
             if counts[0].checked_add(counts[1]).is_none_or(|n| n == 0)
