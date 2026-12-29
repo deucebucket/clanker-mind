@@ -72,13 +72,78 @@ pub(super) fn self_attribution(sentence: &str) -> bool {
         ("", s) | (s, "") => s,
         _ => return false,
     };
-    let words = speaker.split_whitespace().collect::<Vec<_>>();
-    matches!(
-        words.as_slice(),
-        ["i", "said" | "replied" | "reported" | "answered" | "wrote"]
-            | ["i", "told" | "texted", "him" | "her" | "them" | "you"]
-            | ["i", "told" | "texted", "the" | "my" | "our" | "a", _]
-    )
+    speech(speaker)
+}
+
+// Both a quoted span and a finite complement require an affirmative
+// reporting verb and an overt first-person subject. A recipient may be
+// attached to the verb but cannot be the source of the reported state.
+fn speech(matrix: &str) -> bool {
+    let terms = matrix.split_whitespace().collect::<Vec<_>>();
+    let ["i", verb, args @ ..] = terms.as_slice() else {
+        return false;
+    };
+    let recipient = |arg: &[&str]| match arg {
+        ["the" | "my" | "our" | "a", name] | [name] => {
+            name.chars().all(char::is_alphabetic)
+                && !matches!(
+                    *name,
+                    "nobody"
+                        | "nothing"
+                        | "no"
+                        | "not"
+                        | "neither"
+                        | "none"
+                        | "never"
+                        | "that"
+                        | "only"
+                        | "if"
+                        | "whether"
+                        | "why"
+                        | "how"
+                        | "what"
+                        | "when"
+                        | "where"
+                        | "fiction"
+                        | "lies"
+                        | "story"
+                        | "joke"
+                        | "lie"
+                        | "script"
+                )
+        }
+        _ => false,
+    };
+    match *verb {
+        "said" | "replied" | "reported" | "answered" | "wrote" | "explained" | "mentioned" => {
+            args.is_empty() || args.strip_prefix(&["to"]).is_some_and(recipient)
+        }
+        "told" | "texted" | "informed" => recipient(args),
+        _ => false,
+    }
+}
+
+pub(super) fn complement(sentence: &str) -> &str {
+    // An attribution following a dash can describe the statement to
+    // its left. Never discard a suffix whose relation is unresolved.
+    if let Some((left, right)) = sentence.split_once('—') {
+        let tail = right.trim().trim_end_matches(['.', '!']);
+        if tail
+            .strip_prefix("that is what ")
+            .or_else(|| tail.strip_prefix("that was what "))
+            .is_some_and(speech)
+        {
+            return left.trim();
+        }
+    }
+    for (at, _) in sentence.match_indices(" i ") {
+        let matrix = sentence[..at].trim_end();
+        let matrix = matrix.strip_suffix(" that").unwrap_or(matrix);
+        if speech(matrix) {
+            return sentence[at + 1..].trim();
+        }
+    }
+    sentence
 }
 
 pub(super) fn disowns_quote(words: &[&str]) -> bool {

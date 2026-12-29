@@ -38,7 +38,7 @@ fn recall_request(text: &str) -> bool {
     let terms = words.split_whitespace().collect::<Vec<_>>();
     // Both the reporter and the subject of the embedded state must be
     // the speaker. A request for an inference or cause cannot use this route.
-    let ["how", "did", "i", verb, rest @ ..] = terms.as_slice() else {
+    let [ask, "did", "i", verb, rest @ ..] = terms.as_slice() else {
         return false;
     };
     let clause = match (*verb, rest) {
@@ -46,7 +46,19 @@ fn recall_request(text: &str) -> bool {
         ("tell", ["you", tail @ ..]) => tail,
         _ => return false,
     };
-    let clause = clause.strip_prefix(&["that"]).unwrap_or(clause);
+    let clause = match *ask {
+        "how" => clause.strip_prefix(&["that"]).unwrap_or(clause),
+        "what" => {
+            let Some(topic) = clause.strip_prefix(&["about"]) else {
+                return false;
+            };
+            let Some(state) = topic.strip_prefix(&["how"]) else {
+                return false;
+            };
+            state
+        }
+        _ => return false,
+    };
     matches!(
         clause,
         ["i", "felt" | "feel"] | ["i", "was" | "am", "feeling"]
@@ -185,6 +197,7 @@ impl Reports {
         // Preserve source order and the one turn number. A final question
         // cannot erase an earlier statement. A later withdrawal can.
         for sentence in raw.split_inclusive(['.', '!', '?', ';']) {
+            let terminated = sentence.ends_with(';');
             let sentence = sentence.trim_end_matches(';');
             let sentence = sentence.trim();
             if sentence.is_empty() {
@@ -194,6 +207,25 @@ impl Reports {
                 .trim_end_matches(['.', '!', '?', ':'])
                 .split_whitespace()
                 .collect::<Vec<_>>();
+            let sentence = match sentence.split_once(',') {
+                Some((time, body))
+                    if matches!(
+                        time.split_whitespace().next(),
+                        Some("when" | "after" | "before" | "while" | "once")
+                    ) && !time.contains(scope::OBJECT)
+                        && !time.split_whitespace().any(|w| {
+                            matches!(w, "if" | "would" | "said" | "told" | "imagine" | "pretend")
+                        })
+                        && (tag(time, &base.kinds).actor.is_some()
+                            || time
+                                .split_whitespace()
+                                .nth(1)
+                                .is_some_and(|t| t.ends_with("ed"))) =>
+                {
+                    body.trim()
+                }
+                _ => sentence,
+            };
             let objects = sentence.matches(scope::OBJECT).count();
             if objects > 0 {
                 let mut spans = quotes.by_ref().take(objects);
@@ -248,24 +280,8 @@ impl Reports {
             if sentence.ends_with('?') {
                 continue;
             }
-            let sentence = match sentence.split_once(',') {
-                Some((time, body))
-                    if matches!(
-                        time.split_whitespace().next(),
-                        Some("when" | "after" | "before" | "while" | "once")
-                    ) && !time.contains(scope::OBJECT)
-                        && !time.split_whitespace().any(|w| {
-                            matches!(
-                                w,
-                                "if" | "would" | "said" | "told" | "asked" | "imagine" | "pretend"
-                            )
-                        })
-                        && tag(time, &base.kinds).actor.is_some() =>
-                {
-                    body.trim()
-                }
-                _ => sentence,
-            };
+            let statement_end = sentence.ends_with(['.', '!']) || terminated;
+            let sentence = scope::complement(sentence);
             if let Some((left, right)) = sentence.split_once(", but ") {
                 let rhs = tag(right, &base.kinds);
                 // A determiner may start a whole clause. The first parse
@@ -289,22 +305,12 @@ impl Reports {
                         || rhs.action.is_some()
                         || rhs.words.iter().any(|w| w.part == Part::Helper));
                 if separate {
-                    self.clause(
-                        left,
-                        reading,
-                        base,
-                        closed && sentence.ends_with(['.', '!']),
-                    );
+                    self.clause(left, reading, base, closed && statement_end);
                     self.clause(right, reading, base, closed);
                     continue;
                 }
             }
-            self.clause(
-                sentence,
-                reading,
-                base,
-                closed && sentence.ends_with(['.', '!']),
-            );
+            self.clause(sentence, reading, base, closed && statement_end);
         }
     }
 
