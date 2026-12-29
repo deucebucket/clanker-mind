@@ -201,15 +201,26 @@ impl Reports {
         self.gap = reason;
     }
 
+    fn restricted(&self, text: &str) -> bool {
+        self.withheld
+            || self
+                .events
+                .as_ref()
+                .is_some_and(|index| index.restricted(text, self.last.as_ref()))
+    }
+
     pub(super) fn lookup(&self, text: &str) -> Option<&StateReport> {
+        if self.restricted(text) {
+            return None;
+        }
         if let Some(index) = &self.events {
             if let Some(key) = events::Event::question(text) {
-                return if self.withheld { None } else { index.get(&key) };
+                return index.get(&key);
             }
         }
         self.last
             .as_ref()
-            .filter(|_| self.enabled && !self.withheld && recall_request(text))
+            .filter(|_| self.enabled && recall_request(text))
     }
     pub(in crate::store) fn observe(&mut self, text: &str, reading: &Reading, base: &Weights) {
         if !self.enabled {
@@ -363,6 +374,14 @@ impl Reports {
                 .trim_end_matches(['.', '!', '?'])
                 .split_whitespace()
                 .collect::<Vec<_>>();
+            if let Some(allow) = self
+                .events
+                .as_mut()
+                .and_then(|index| index.discussion(&act, sentence.ends_with('?'), closed))
+            {
+                self.declined_now = !allow;
+                continue;
+            }
             if let Some(allow) = revision::discussion(&act, sentence.ends_with('?')) {
                 if !allow || closed {
                     self.withheld = !allow;
@@ -746,6 +765,9 @@ impl Local {
 
     /// Query permission is scoped to this disposable conversation.
     pub fn report_gap_open(&self) -> bool {
+        if self.reports.events.is_some() {
+            return self.inquiry() == Inquiry::Open;
+        }
         self.reports.prefer
             && !self.reports.withheld
             && self.reports.gap == Gap::Unknown
@@ -1058,7 +1080,7 @@ impl MemoryStore {
             || (preview.events.is_some() && events::Event::question(text).is_some());
         ReportGuard {
             declined: preview.declined_now
-                || (recall && (preview.withheld || preview.gap != Gap::Unknown)),
+                || (recall && (preview.restricted(text) || preview.gap != Gap::Unknown)),
             missing: recall && preview.answer.is_none(),
         }
     }

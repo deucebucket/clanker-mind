@@ -49,7 +49,7 @@ impl Tracker {
     fn step(&mut self, reports: &Reports, text: &str) -> Inquiry {
         use Inquiry::*;
         let turn = reports.turn;
-        if reports.withheld || reports.declined_now {
+        if reports.restricted(text) || reports.declined_now {
             self.pending = None;
             self.event_request = None;
             return Closed;

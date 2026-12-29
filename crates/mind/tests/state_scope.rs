@@ -377,6 +377,31 @@ fn event_reports_stay_local_across_turns_and_after_reopening() {
     assert_eq!((r.predicate.as_str(), r.turn), ("happy", 1));
     assert_eq!(r.felt, first.heard.felt);
     assert_eq!(b.state_report().unwrap().predicate, "sad");
+    // Both windows refer to the same visitor and the same event. Only
+    // the speaker in the first window declined this conversation.
+    mind.hear_present(&mut a, &bank, "I won't discuss the trip.")
+        .unwrap();
+    for _ in 0..6 {
+        mind.hear_present(&mut a, &bank, "I felt sad about the concert.")
+            .unwrap();
+    }
+    mind.hear_present(&mut a, &bank, q).unwrap();
+    assert_eq!(a.inquiry(), Inquiry::Closed);
+    assert!(a.state_report().is_none());
+    assert!(!a.report_gap_open());
+    mind.hear_present(&mut b, &bank, q).unwrap();
+    assert_eq!(b.state_report().unwrap().predicate, "sad");
+    mind.hear_present(&mut a, &bank, "I am ready to discuss the trip.")
+        .unwrap();
+    mind.hear_present(&mut a, &bank, q).unwrap();
+    assert_eq!(a.inquiry(), Inquiry::Known);
+    assert_eq!(a.state_report().unwrap().turn, 1);
+    mind.hear_present(&mut a, &bank, "Don't ask me about the airport.")
+        .unwrap();
+    mind.hear_present(&mut a, &bank, "How did I feel about the airport?")
+        .unwrap();
+    assert_eq!(a.inquiry(), Inquiry::Closed);
+    assert!(!a.report_gap_open());
     drop((a, b, plain, mind));
     assert_eq!(before, std::fs::read(&file).unwrap());
     let mut reopened = Mind::open(

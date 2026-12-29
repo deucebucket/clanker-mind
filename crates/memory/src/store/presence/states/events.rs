@@ -81,10 +81,140 @@ impl Event {
 pub(super) struct Index {
     // Conflicting reports stay unresolved unless explicitly corrected.
     entries: BTreeMap<Event, Option<StateReport>>,
+    // A refusal changes access, never the underlying observation.
+    closed: bool,
+    exceptions: BTreeMap<Event, bool>,
+    latest: Option<Event>,
 }
 
 impl Index {
+    pub(super) fn discussion(
+        &mut self,
+        words: &[&str],
+        question: bool,
+        complete: bool,
+    ) -> Option<bool> {
+        if words
+            .iter()
+            .any(|w| matches!(*w, "if" | "unless" | "whether" | "pretend"))
+        {
+            return None;
+        }
+        // Preserve both boundaries in a contrast, even if the second
+        // clause is unrelated. Only a complete assertion may grant access.
+        let mut words = words;
+        let mut decision = None;
+        while let Some(at) = words.windows(3).position(|w| {
+            w[0].ends_with(',')
+                && matches!(w[1], "and" | "but")
+                && matches!(w[2], "i" | "i'd" | "i'm" | "for")
+        }) {
+            let mut left = words[..=at].to_vec();
+            left[at] = left[at].trim_end_matches(',');
+            decision = self.act(&left, question, complete).or(decision);
+            words = &words[at + 2..];
+        }
+        self.act(words, question, complete).or(decision)
+    }
+
+    fn act(&mut self, words: &[&str], question: bool, complete: bool) -> Option<bool> {
+        let words = words.strip_prefix(&["for", "now"]).unwrap_or(words);
+        let (allow, target) = revision::discussion_target(words, question, |object, allow| {
+            let tail = match object {
+                ["my", "own", "feelings" | "emotions", tail @ ..]
+                | ["the", "emotions" | "feelings", "i", "had", tail @ ..]
+                | ["my", "feelings" | "emotions" | "mood" | "reaction", tail @ ..]
+                | ["how", "i", "felt" | "feel", tail @ ..]
+                | ["what" | "how", "i'm", "feeling", tail @ ..] => tail,
+                ["how", subject @ .., "made", "me", "feel"]
+                | ["what", subject @ .., "brought", "up", "for", "me"]
+                    if !allow =>
+                {
+                    subject
+                }
+                ["that" | "this", "feeling" | "reaction", ..] | ["that" | "it" | "this"]
+                    if !allow =>
+                {
+                    return Some((false, None))
+                }
+                _ => object,
+            };
+            let target = match tail {
+                ["there" | "here"]
+                | ["about", "it" | "that" | "this"]
+                | ["about", "that", "news"]
+                    if !allow =>
+                {
+                    None
+                }
+                ["to" | "around", rest @ ..] if tail != object => {
+                    let mut terms = vec!["about"];
+                    terms.extend_from_slice(rest);
+                    Some(Event::from_tail(&terms, true)?)
+                }
+                [] | ["yesterday" | "today" | "earlier"] if tail != object => None,
+                ["the" | "a" | "an" | "my", _, ..] => {
+                    let mut terms = vec!["about"];
+                    terms.extend_from_slice(tail);
+                    Some(Event::from_tail(&terms, true)?)
+                }
+                _ => Some(Event::from_tail(tail, true)?),
+            };
+            Some((allow, target))
+        })?;
+        if allow && !complete {
+            return None;
+        }
+        if let Some(key) = target {
+            if !allow {
+                self.exceptions
+                    .retain(|other, allowed| !*allowed || !Self::overlaps(&key, other));
+            }
+            self.exceptions.insert(key, allow);
+        } else {
+            self.closed = !allow;
+            self.exceptions.clear();
+        }
+        Some(allow)
+    }
+
+    pub(super) fn restricted(&self, text: &str, last: Option<&StateReport>) -> bool {
+        let key = Event::question(text);
+        let topic = if let Some(key) = &key {
+            key
+        } else if recall_request(text) {
+            let Some(key) = self
+                .latest
+                .as_ref()
+                .filter(|k| last.is_some() && self.get(k) == last)
+            else {
+                return self.closed || self.exceptions.values().any(|allow| !allow);
+            };
+            key
+        } else {
+            return false;
+        };
+        // Time in a noun phrase can narrow a boundary. Grammatical
+        // tense alone cannot turn a closed subject into an open one.
+        let mut topic = topic.clone();
+        topic.past = true;
+        if let Some(allow) = self.exceptions.get(&topic) {
+            return !allow;
+        }
+        self.closed
+            || self
+                .exceptions
+                .iter()
+                .any(|(key, allow)| !allow && Self::overlaps(key, &topic))
+    }
+
+    fn overlaps(key: &Event, topic: &Event) -> bool {
+        (key.relation.is_none() || topic.relation.is_none() || key.relation == topic.relation)
+            && (key.terms.is_subset(&topic.terms) || topic.terms.is_subset(&key.terms))
+    }
+
     pub(super) fn remember(&mut self, event: Event, report: &StateReport, correction: bool) {
+        self.latest = Some(event.clone());
         let entry = self
             .entries
             .entry(event)

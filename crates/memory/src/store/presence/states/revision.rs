@@ -26,6 +26,14 @@ fn reference(words: &[&str]) -> bool {
 // A separate speech act can decline discussion without making a claim
 // about the underlying feeling. Only a specific subject can reopen it.
 pub(super) fn discussion(words: &[&str], question: bool) -> Option<bool> {
+    discussion_target(words, question, topic)
+}
+
+pub(super) fn discussion_target<T>(
+    words: &[&str],
+    question: bool,
+    topic: impl Fn(&[&str], bool) -> Option<T>,
+) -> Option<T> {
     if words
         .iter()
         .any(|w| matches!(*w, "if" | "unless" | "whether" | "pretend"))
@@ -60,16 +68,19 @@ pub(super) fn discussion(words: &[&str], question: bool) -> Option<bool> {
             let at = object.windows(2).position(|w| w == ["out", "of"])?;
             return topic(&object[..at], false);
         }
-        ["don't", "ask", "me", tail @ ..] | ["do", "not", "ask", "me", tail @ ..] => {
-            return topic(tail.strip_prefix(&["about"]).unwrap_or(tail), false)
+        ["don't", "ask", tail @ ..]
+        | ["do", "not", "ask", tail @ ..]
+        | ["stop", "asking", tail @ ..] => {
+            let tail = tail.strip_prefix(&["me"]).unwrap_or(tail);
+            return topic(tail.strip_prefix(&["about"]).unwrap_or(tail), false);
         }
         ["i", "prefer" | "want", "to", "keep", object @ .., "private"]
         | ["i", "would", "like", "to", "keep", object @ .., "private"]
         | ["i", "would", "like", "to", "leave", object @ .., "private" | "unspoken" | "alone"] => {
             return topic(object, false)
         }
-        ["i", "would", "rather", "not", tail @ ..]
-        | ["i'd", "rather", "not", tail @ ..]
+        ["i", "would", "rather", "not" | "skip", tail @ ..]
+        | ["i'd", "rather", "not" | "skip", tail @ ..]
         | ["i", "prefer" | "choose", "not", "to", tail @ ..]
         | ["i", "don't", "want", "to", tail @ ..]
         | ["i", "do", "not", "want", "to", tail @ ..]
@@ -92,7 +103,8 @@ pub(super) fn discussion(words: &[&str], question: bool) -> Option<bool> {
         ["talk" | "speak" | "talking" | "speaking", "about", rest @ ..]
         | ["go" | "get", "into", rest @ ..]
         | ["tell", "you", rest @ ..]
-        | ["discuss" | "share" | "discussing" | "sharing" | "unpack", rest @ ..] => rest,
+        | ["discuss" | "share" | "discussing" | "sharing" | "unpack" | "say" | "describe"
+        | "explain" | "revisit", rest @ ..] => rest,
         _ => return None,
     };
     topic(object, allow)
