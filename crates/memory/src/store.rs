@@ -2,7 +2,7 @@
 mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{
-    Disagreement, DreamBank, Local, PastForms, RoleReceipt, StateReport, Suspension,
+    Disagreement, DreamBank, Local, PastForms, ReportGuard, RoleReceipt, StateReport, Suspension,
 };
 mod projection;
 pub use projection::{WebEdge, WebView};

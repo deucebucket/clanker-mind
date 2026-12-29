@@ -5,7 +5,7 @@ use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 mod states;
-pub use states::StateReport;
+pub use states::{ReportGuard, StateReport};
 mod forms;
 pub use forms::PastForms;
 mod roles;

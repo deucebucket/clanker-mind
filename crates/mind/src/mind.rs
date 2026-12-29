@@ -564,8 +564,14 @@ impl<R: Reader> Mind<R> {
         }
         #[cfg(feature = "experimental-presence")]
         let requested = self.store.preferred_report(text);
-        let said = drafts
-            .iter()
+        #[cfg(feature = "experimental-presence")]
+        let guard = self
+            .store
+            .report_guard(text, lexical.as_ref().unwrap_or(&heard));
+        let candidates = drafts.iter();
+        #[cfg(feature = "experimental-presence")]
+        let candidates = candidates.filter(|draft| guard.permits(&draft.text));
+        let said = candidates
             .max_by(|a, b| {
                 #[cfg(feature = "experimental-presence")]
                 if let Some(report) = requested {
@@ -579,6 +585,10 @@ impl<R: Reader> Mind<R> {
                 a.worth().total_cmp(&b.worth())
             })
             .cloned();
+        #[cfg(feature = "experimental-presence")]
+        if said.is_none() {
+            filled = None;
+        }
         let witnessed = last.as_ref().filter(|l| l.witnessed);
         #[cfg(feature = "experimental-deliberation")]
         if !frozen {

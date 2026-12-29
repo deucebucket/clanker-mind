@@ -31,6 +31,14 @@ impl Presence {
     pub fn prefer_reports(&mut self) {
         self.local.as_mut().unwrap().prefer_reports();
     }
+    /// Preview current discussion boundaries before scoring frozen drafts.
+    pub fn guard_reports(&mut self) {
+        self.local.as_mut().unwrap().guard_reports();
+    }
+    /// Inspect the user act after the ordinary turn commits.
+    pub fn declined_now(&self) -> bool {
+        self.local.as_ref().is_some_and(|l| l.declined_now())
+    }
     /// A declined, disputed or withdrawn report is not an invitation to ask.
     pub fn report_gap_open(&self) -> bool {
         self.local.as_ref().is_some_and(|l| l.report_gap_open())

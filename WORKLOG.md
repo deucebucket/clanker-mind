@@ -2,6 +2,31 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #89 #68 · Check the entire ordinary draft before selection
+
+Frozen experimental-presence, SER5 full bank. The read-only question inspector could suppress a proposed clarification while the ordinary composer still asked what happened. Ordinary selection ran before the current input reached Reports. With --guard-reports a temporary copy of the speaker's report state observes the current input, using the same reading. The ordinary path commits the observation once. Every candidate stays visible, but the selector can reject whole drafts with questions, some prompts for details and unsupported attributions. An event-specific refusal can affect this turn without rewriting a feeling. The grammar and constraints are authored. No responses are supplied. No scoring change is enabled outside the opted-in frozen trial.
+
+**Unseen first, then replay**
+
+The hospital example changed from a question about the event to “Okay, sorry.” The next recall request still got generic filler. Two independent authors provided 32 histories each (16 declines and 16 controls). We measured final replies containing a question mark. This can miss indirect pressure and can count helpful questions about a new topic.
+
+| Ordinary replies with a question after a decline | Ordinary | First frozen test | After inspecting failures |
+| --- | ---: | ---: | ---: |
+| Set A, 39 turns | 5/16 | 4/16 | 1/16 |
+| Set B, 47 turns | 6/16 | 5/16 | 1/16 |
+
+D first saw A. E expanded the discussion grammar, detected 13/16 on A and first saw B. It detected only 2/16 on B. F separated a refusal to disclose the reason or event from ongoing access to a feeling, detected 15/16 on B and 13/16 on A. No final control wording changed on either first test. These are development sets now. Only the selected drafts were counted, with the full pool retained in memory for comparison. When no earlier reply changed we also checked the pools were identical. No changes to source records across selection modes.
+
+One F reply on B still asked “Talk?” after a topic switch. Another suggested talking about it without using a question mark. A third answered “That way.” A replacement on A introduced grief without evidence. Lower question counts do not demonstrate better answers. Current constraints can also exclude an appropriate question about a different topic and can misread negative statements. Do not promote. Next measure joint success on boundaries, grounding, complete clauses and a new requested task, including free-form follow-ups and human judgments.
+
+Reproduce using tools/check_boundary_voice.py BINARY BANK ENGINE --only-voice with and without --new. Add --reader for current act detection, or use --only-history for the 36 earlier recall histories. --strict checks for empty guarded replies, changed final controls and lost matching answers. The data are evaluation fixtures only. Do not use the generated answers as learning examples.
+
+**Recall replay with F** (77 turns per arm). Of 18 required reports 10 final answers matched in both arms. No matched answer was lost. In the 18 no-report controls the surface attribution count went from 18 to zero, but all 18 used “tough” after filtering. Across all 36 final answers, “tough” increased from 24 to 26. This is a regression. The check suppressed some unsupported claims and shifted the winner toward a generic response. The current lexical check can mistake a valid action for a claim about speech. A narrow count of “you did” cannot establish truth or correctness.
+
+SER5 release runs passed 82 Rust tests, strict Clippy, and 1,182 boundary checks. The ordinary voice A and recall replays ran with strict assertions. B had no empty replies on the final turn, and no changed final controls. Dashboard evidence shipped in #120 after 16 browser checks and a mobile screenshot inspection. The voice experiment stays in draft #82.
+
+The complete strict regression rerun recorded 75 misses and no flagged incorrect records in 1,926 cases.
+
 ### 29 Dec · #89 and #68 · Keep recall, evidence and willingness separate
 
 Only the experimental reader and frozen question inspector changed. A recall carries a reference to the observation into the next user turn. It cannot change the report's source turn, make it more certain or count as user evidence. A subsequent withdrawal can invalidate the recalled observation. The permission to search for a question is per conversation. A declined topic stays closed until an explicit reopening or an accepted new self-report. An unrelated comment cannot reopen it. A bare pronoun can conservatively close the topic but cannot authorize reopening. This can overblock after unrelated pronouns. These are hand-specified discourse rules with known coverage gaps.

@@ -25,11 +25,13 @@ enum Gap {
     Uncertain,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(in crate::store) struct Reports {
     pub enabled: bool,
     compete: bool,
     prefer: bool,
+    guard: bool,
+    declined_now: bool,
     turn: u64,
     last: Option<StateReport>,
     last_quoted: bool,
@@ -200,6 +202,7 @@ impl Reports {
             return;
         }
         self.turn += 1;
+        self.declined_now = false;
         // A recall points back to an observation. Never change its source
         // turn or count the mind's answer as a second observation.
         let mut recalled = self.answer.is_some() && self.answer == self.last;
@@ -325,16 +328,22 @@ impl Reports {
                 }
                 _ => sentence,
             };
+            let act = detached(sentence)
+                .trim_end_matches(['.', '!', '?'])
+                .split_whitespace()
+                .collect::<Vec<_>>();
+            if let Some(allow) = revision::discussion(&act, sentence.ends_with('?')) {
+                if !allow || closed {
+                    self.withheld = !allow;
+                    self.declined_now = !allow;
+                }
+                continue;
+            }
+            if !sentence.ends_with('?') && revision::declines_disclosure(&act) {
+                self.declined_now = true;
+            }
             if !sentence.ends_with('?') && closed {
                 use revision::Effect::*;
-                let act = detached(sentence)
-                    .trim_end_matches(['.', '!'])
-                    .split_whitespace()
-                    .collect::<Vec<_>>();
-                if let Some(allow) = revision::discussion(&act) {
-                    self.withheld = !allow;
-                    continue;
-                }
                 let named_report =
                     act.ends_with(&["my", "report"]) || act.ends_with(&["my", "feelings"]);
                 let recent_attempt = self.attempted.is_some_and(|t| t + 1 >= self.turn);
@@ -624,6 +633,17 @@ impl Local {
         self.compete_reports();
         self.reports.prefer = true;
     }
+    /// Enable the pre-selection experiment only in disposable chats.
+    pub fn guard_reports(&mut self) {
+        self.prefer_reports();
+        self.reports.guard = true;
+    }
+
+    /// Current user act, independent of whether any draft was rejected.
+    pub fn declined_now(&self) -> bool {
+        self.reports.declined_now
+    }
+
     /// Query permission is scoped to this disposable conversation.
     pub fn report_gap_open(&self) -> bool {
         self.reports.prefer
@@ -871,5 +891,108 @@ mod audit {
                 }
             }
         }
+    }
+}
+
+/// Transient selection constraints. Never save a generated draft as evidence.
+#[derive(Clone, Copy, Default)]
+pub struct ReportGuard {
+    declined: bool,
+    missing: bool,
+}
+
+impl ReportGuard {
+    /// Check every clause, including a question following an acknowledgment.
+    pub fn permits(self, draft: &str) -> bool {
+        if !self.declined && !self.missing {
+            return true;
+        }
+        if self.declined && draft.contains('?') {
+            return false;
+        }
+        let lower = draft.to_lowercase().replace('’', "'");
+        for clause in lower.split(['.', ',', '!', '?', ':', ';', '—', '\n']) {
+            let words: Vec<_> = clause.split_whitespace().collect();
+            if words.windows(2).any(|w| {
+                matches!(
+                    w,
+                    [
+                        "you",
+                        "said" | "told" | "reported" | "mentioned" | "felt" | "did"
+                    ]
+                )
+            }) {
+                return false;
+            }
+            if self.declined
+                && (words.windows(2).any(|w| {
+                    matches!(
+                        w,
+                        ["tell" | "show" | "explain", "me" | "more"]
+                            | ["you" | "you're", "feel" | "feeling"]
+                            | ["what", "happened"]
+                    )
+                }) || matches!(words.as_slice(), ["explain" | "describe" | "share", ..]))
+            {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+impl MemoryStore {
+    /// Look at the current user turn before choosing a reply. Observe only
+    /// a temporary copy. The ordinary hear path commits the turn once.
+    pub fn report_guard(&self, text: &str, reading: &Reading) -> ReportGuard {
+        let Some(local) = self
+            .local
+            .as_ref()
+            .filter(|l| l.reports.guard && self.weights_frozen())
+        else {
+            return ReportGuard::default();
+        };
+        let mut preview = local.reports.clone();
+        preview.observe(text, reading, &self.all);
+        let recall = recall_request(text);
+        ReportGuard {
+            declined: preview.declined_now
+                || (recall && (preview.withheld || preview.gap != Gap::Unknown)),
+            missing: recall && preview.answer.is_none(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod guard_tests {
+    use super::*;
+    #[test]
+    fn filter_whole_drafts_without_mutating_observations() {
+        let guard = ReportGuard {
+            declined: true,
+            missing: false,
+        };
+        for prefix in ["", "Okay. ", "All right! ", "I understand, "] {
+            for request in [
+                "What happened?",
+                "Please tell me more.",
+                "Explain that.",
+                "I understand you're feeling sad.",
+                "You said you felt happy.",
+                "You did.",
+                "Why? Fine.",
+            ] {
+                let draft = format!("{prefix}{request}");
+                assert!(!guard.permits(&draft));
+                assert!(ReportGuard::default().permits(&draft));
+            }
+        }
+        assert!(guard.permits("I understand."));
+        let unknown = ReportGuard {
+            missing: true,
+            declined: false,
+        };
+        assert!(unknown.permits("How are you feeling?"));
+        assert!(!unknown.permits("Okay. You told me about it."));
     }
 }
