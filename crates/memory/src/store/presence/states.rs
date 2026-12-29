@@ -636,6 +636,31 @@ impl MemoryStore {
         self.all.voice.report_edges(word)
     }
 
+    /// Inspect the learned question graph offline. The caller checks for
+    /// a missing record. No proposed word can affect ranking or memory.
+    pub fn recall_question_trial(&self, prompt: &str, coherent: bool) -> Vec<(f64, String)> {
+        if !recall_request(prompt) {
+            return Vec::new();
+        }
+        let normalized = prompt.trim().trim_end_matches('?').to_lowercase();
+        let terms: Vec<_> = normalized.split_whitespace().collect();
+        let [_, _, _, reporting, .., state] = terms.as_slice() else {
+            return Vec::new();
+        };
+        let pull = HashMap::new();
+        let moment = Moment {
+            text: prompt,
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &self.all.names,
+        };
+        self.all
+            .voice
+            .questions(&moment, [reporting, state], coherent)
+    }
+
     /// Offline reachability check. Never send these unverified strings.
     pub fn report_paths(&self, report: &StateReport) -> Vec<(f64, String)> {
         self.report_trial(report, false)

@@ -2,6 +2,15 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #68 and #107 · Can the learned voice ask about a missing report?
+
+On both SER5 frozen banks, inspected whole lists of candidate questions in memory only. The shadow search uses the reporting verb and state verb in the recognized request, the existing question edges, and either local or longer-range evidence. No invented transitions or changes to scores, training or chat. The search uses neutral affect and no earlier context. This tests availability only.
+
+Each bank ran 384 cases. The 48 valid request forms each had four histories (empty, confirmed, other speaker and withdrawn), plus four ineligible variants each. Confirmed reports and ineligible requests produced no clarification search. The other histories yielded identical lists per request. Bank snapshots were unchanged. These are variations on one question family.
+
+The local search returned candidates for all 48 forms on each bank. It confused the reporting verb with a noun and asked about a report. The stricter search returned candidates on 48 large-bank and 42 small-bank forms. Its most frequent first question asked about the current feeling (18/48 on each). Checking all candidates for how + auxiliary + you + matching verb in order, both modes on both banks yielded 12/24 present and 0/24 past. The stricter mode's 12 present matches used the same wording. This check can accept unrelated additions and miss paraphrases. It does not verify conversational fit.
+
+The search allows the exact anchors and small words. An inflected verb in a report can require a different form after an auxiliary. Test reviewed, unambiguous form links and reassess the graph before changing ranking. No new production behavior. Reproduce with tools/check_recall_questions.py BINARY BANK ENGINE using release frozen_chat with experimental-presence. Strict Clippy passed.
 ### 29 Dec · #107 · Reset the reference after an intervening sentence
 
 Offline development only. The stale nervous report persisted because the reader did not recognize a negative judgment on the speaker's report to the left of a colon. The experimental reader now checks the owner, polarity, target and immediately preceding sentence. It carries one adjacency bit across user turns. The judgment grammar is hand-specified. No new reply wording or saved utterance.

@@ -79,6 +79,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         if args.get(4).is_some_and(|s| s == "reports") {
+            if args.iter().skip(5).any(|s| s == "--inspect-gaps") {
+                if !read_only || !args.iter().skip(5).any(|s| s == "--prefer-reports") {
+                    return Err("gap inspection requires frozen read-only report trials".into());
+                }
+                let known = chat.state_report().is_some();
+                let inspect = |coherent| {
+                    if known {
+                        Vec::new()
+                    } else {
+                        m.memory().recall_question_trial(text, coherent)
+                    }
+                };
+                println!(
+                    "{}\t{:?}\t{:?}",
+                    u8::from(known),
+                    inspect(false),
+                    inspect(true)
+                );
+                continue;
+            }
             if args.iter().skip(5).any(|s| s == "--reach") {
                 let paths = chat
                     .state_report()
