@@ -260,8 +260,29 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>We used 2,000 paths and four samples per path. Swapping the first cue for one from another route gave five matches on the larger bank. The smaller bank went from three to seven matches with longer search, against six with swapped cues. Word overlap alone cannot establish relevance.</p>
       <p>None of the 1,834 longer outputs matched a whole run of words in the comparison dialogue or 15 books. Some still trailed off. Median search time on the larger bank rose from 0.43 to 1.39 milliseconds. <a href="https://github.com/deucebucket/clanker-mind/issues/101">See the offline comparison</a></p>
     </details>
+    <h3 id="idle-exposure">Which words get a chance? <small class="below">29 Dec · offline</small></h3>
+    <p>After 32 readings, one word had 32 recorded starts and zero uses toward idle selection. We tried counting starts alongside appearances inside sentences, including starts after punctuation in a reply.</p>
+    <div class="checks">
+      <div><b>55 and 40</b>Extra words reaching 20 uses on two banks</div>
+      <div><b>42 and 33</b>Extra words that could start a thought on their own</div>
+      <div><b>368 and 435</b>Changed winners per 8,000 searches</div>
+      <div><b>0</b>Net gain in thoughts containing both route words</div>
+    </div>
     <details><summary>Do opening words count?</summary>
-      <p>After 32 readings of the same test sentence, the first word had 32 recorded starts and zero uses toward idle selection. Counting openings alongside interior appearances would bring at least 45 more words on one bank and 27 on the other to the threshold of 20. Other checks still apply. <a href="https://github.com/deucebucket/clanker-mind/issues/111">Follow the counting investigation</a></p>
+      <p>The first check found 45 and 27 extra words. Including later sentences in the same reply raised those counts to 55 and 40. We tested each word alone with 32 starting conditions. Some words still lacked a supported continuation.</p>
+      <p>In a separate sample of 2,000 routes and four attempts per route, three winners on the larger bank and six on the smaller included both endpoints under either rule. Changing which words qualified did little for relevance. <a href="https://github.com/deucebucket/clanker-mind/issues/111">Counting investigation</a></p>
+    </details>
+    <h3 id="route-isolation">Can unrelated words change a thought? <small class="below">29 Dec · offline</small></h3>
+    <p>We added 64 unfamiliar words with no connections. The search used the size of the vocabulary to decide where to start. Even these disconnected words shifted the search across the map.</p>
+    <div class="checks">
+      <div><b>9,600</b>Idle steps per simulated run</div>
+      <div><b>9,599</b>Route changes with the usual search</div>
+      <div><b>0</b>Route changes on a separate map of confirmed links</div>
+      <div><b>0 of 24,000</b>Changed drafts with recent weights on fixed routes under the new counting rule</div>
+    </div>
+    <details><summary>How did we separate search from wording?</summary>
+      <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
+      <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
     <h3 id="source-swaps">Can Clanker tell a memory from a script? <small class="below">29 Dec · offline</small></h3>
     <p>In 30 written test conversations, the revised reader helped Clanker recall a feeling more often. Then we changed who owned the words or whether the speaker still stood by them.</p>
