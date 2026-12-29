@@ -2,7 +2,7 @@
 
 A small mind that learns words from conversation and answers in its own sentences. It is written in Rust, uses no language model, and shows you every step it takes.
 
-**[Talk to it at clanker.deucebucket.com](https://clanker.deucebucket.com)**
+**[Talk to it at clanker.deucebucket.com](https://clanker.deucebucket.com)** · [Test results](https://clanker.deucebucket.com/tests)
 
 ![The live page: a trace of the mind on the left, the chat on the right](docs/chat.png)
 
