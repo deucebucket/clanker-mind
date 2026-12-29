@@ -31,7 +31,7 @@ struct Prediction {
 #[derive(Default)]
 struct TrialWorld {
     /// Current holder only. No event sentence or token history is kept here.
-    holders: BTreeMap<String, String>,
+    holders: BTreeMap<BTreeSet<String>, String>,
 }
 
 impl TrialWorld {
@@ -40,7 +40,7 @@ impl TrialWorld {
             .things
             .iter()
             .find(|phrase| phrase.via.is_none())
-            .map(|phrase| phrase.words.join(" "))
+            .map(|phrase| phrase.words.iter().cloned().collect())
         else {
             return false;
         };
@@ -52,7 +52,8 @@ impl TrialWorld {
     }
 
     fn holder(&self, object: &str) -> Option<&str> {
-        self.holders.get(object).map(String::as_str)
+        let cues: BTreeSet<_> = object.split_whitespace().map(str::to_owned).collect();
+        self.holders.get(&cues).map(String::as_str)
     }
 }
 
