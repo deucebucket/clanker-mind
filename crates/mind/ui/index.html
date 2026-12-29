@@ -880,6 +880,8 @@ function explainThought(row, index) {
       else outcome="All "+counts.length+" three-word sequences had been seen. The full wording could still be a new combination.";
     }
     intro.append(document.createTextNode(outcome));
+    const focus=thoughtFocus(row);
+    if(focus) intro.append(el("p",null,focus));
     details.append(intro);
   }
   h("Why this path");
