@@ -161,3 +161,27 @@ The immediate priority is [getting grounded content into replies](https://github
 | 5 | [#56 — sentence roles](https://github.com/deucebucket/clanker-mind/issues/56), [#58 — memory privacy](https://github.com/deucebucket/clanker-mind/issues/58), [#67 — complete training sources](https://github.com/deucebucket/clanker-mind/issues/67), [#68 — missing information](https://github.com/deucebucket/clanker-mind/issues/68) | These cover what counts become, how they are scoped, what source lines are complete, and whether a question really has enough context. |
 
 See [the cognitive-process map](cognitive-processes.md) for active between-turn behavior and its evidence, and [the source audit](source-audit.md) for candidate training-source counts and limits. This document describes storage and code paths. It is not a claim that a learned association is true or that the mind understands a conversation as a person would.
+
+## Experimental conversation memory
+
+The following route requires `experimental-presence` and an explicit lab caller. The public service does not start this route. See [Presence](../crates/mind/src/mind/presence.rs), [private word evidence](../crates/memory/src/store/presence.rs), [event reports](../crates/memory/src/store/presence/roles.rs) and [conditional forecasts](../crates/mind/src/mind/presence/expectation.rs).
+
+| Stage | Information available | When it changes |
+|---|---|---|
+| Start | Existing disposition, participant prior, listener parameters and read access to the settled word web | A fresh Presence starts with an empty conversation index even for the same speaker |
+| Listen | Subject, personal attributes, reported actions, current mood and recent turn context | Each successful turn. Freezing weights leaves this discourse context active |
+| Locate an actor | A user report indexed by action and object, with separate actor, relative time word and report turn | The experimental role index accepts a restricted positive clause. A draft never becomes a witness |
+| Return to an earlier topic | Older chat-local reports for the same action and object | After four intervening turns without access the lab moves an entry out of active attention. A new lookup restores it and keeps the original turn |
+| Compare | A private receipt lists eligible witnesses, time qualifiers, retrieval tier and withdrawals. A separate check compares a direct present claim about the mind with an initialized self attribute | Competing actors block a unique projection. The latest discrepancy is exposed for inspection only |
+| Compose | One resolved actor can enter the draft pool as a single word alongside learned proposals | The normal scoring terms still apply. Retrieved names have no generation score. A correct lookup does not guarantee a correct reply |
+| Forecast | Counts of success and failure by previous result and reported changes, plus recent comparative prediction error | Requires explicit outcome review. Reading a forecast never supplies its label |
+| Share | A separate DreamBank can carry a weak association supported by two independent reviewed sources | Requires a dreaming cycle. No actor, personal attribute or private discrepancy transfers through this route |
+| End | Dropping the Presence discards its working state | The lab has no durable conversation index. Keeping a review archive is a separate decision |
+
+### What time means here
+
+Joachim Lambek's [The Mathematics of Sentence Structure](https://doi.org/10.1080/00029890.1958.11989160), *American Mathematical Monthly* 65(3), 154–170 (1958), distinguishes agreement on pp. 157–158, sketches the need for additional verb types on p. 158 and illustrates a modifier on either side of a sentence on p. 160. In his notation `s/s` consumes a sentence on the right and `s\s` consumes one on the left. Each produces a sentence.
+
+The role experiment preserves “today” and “yesterday” as labels after this operation. It has no calendar anchor. A relative label can become misleading across midnight. Time references, tense, completion, negation, probability and whether anyone witnessed an event require distinct evidence. In particular, a report of a present problem and an expectation about the next attempt may coexist. Neither one supplies the result of a future attempt.
+
+The parser handles a simple actor, action, article and object inside this modifier. Passive voice and reworded questions remain open. Explicit regular past retractions and one correction construction are engineering assumptions under test. The experiment does not yet learn the full set of verb forms from experience.
