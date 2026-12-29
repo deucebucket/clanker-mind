@@ -2149,6 +2149,27 @@ impl Voice {
         self.pick_deliberation(gains)
     }
 
+    // Inspect the same seed calculation without changing ordering or sampling.
+    // Each tuple is (known, pulled, content, positive gain, selected).
+    #[cfg(feature = "experimental-presence")]
+    pub(crate) fn option_seeds(&self, moment: &Moment<'_>, words: [&str; 2]) -> [[bool; 5]; 2] {
+        let value = given(moment.text, moment.names);
+        let gains = Gains::new(self, moment, value.as_deref());
+        let selected = self.pick_active(&gains);
+        words.map(|w| {
+            let Some(&token) = self.ids.get(w) else {
+                return [false; 5];
+            };
+            [
+                true,
+                gains.pulls(token),
+                self.tells(token),
+                gains.of(token) > 0.,
+                selected.iter().any(|(id, _)| *id == token),
+            ]
+        })
+    }
+
     /// Whether a word says something by itself.
     fn tells(&self, token: Token) -> bool {
         token >= FIRST_WORD && !is_small(&self.words[token as usize])

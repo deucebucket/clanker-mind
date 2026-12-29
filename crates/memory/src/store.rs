@@ -918,6 +918,26 @@ impl MemoryStore {
     ) -> Vec<(f64, String)> {
         let moment = self.moment(cue, pull);
         let mut out = self.all.voice.speak(&moment, limit * 2);
+        #[cfg(feature = "experimental-presence")]
+        if let Some((a, b)) = self.local.as_ref().and_then(|l| l.prior_options(cue.text)) {
+            if std::env::var_os("CLANKER_TRACE_OPTIONS").is_some() {
+                let words = [a.as_str(), b.as_str()];
+                let seeds = self.all.voice.option_seeds(&moment, words);
+                let seen = words.map(|w| out.iter().any(|(_, s)| tokenize(s).any(|t| t == w)));
+                // Two anonymous bit sets, in mention order. No utterance or identity.
+                let bits = seeds
+                    .into_iter()
+                    .zip(seen)
+                    .map(|(flags, found)| {
+                        flags
+                            .into_iter()
+                            .chain([found])
+                            .fold(0u8, |n, b| 2 * n + u8::from(b))
+                    })
+                    .collect::<Vec<_>>();
+                eprintln!("option-stages {} {}", bits[0], bits[1]);
+            }
+        }
         out.retain(|(_, text)| {
             claims(text, &self.all.names).iter().all(|c| {
                 c.owner == Owner::Listener
