@@ -348,6 +348,8 @@ struct Case {
 
 #[derive(Default)]
 pub(crate) struct Voice {
+    #[cfg(feature = "experimental-presence")]
+    slots: std::sync::OnceLock<slots::SlotTable>,
     ids: HashMap<String, Token>,
     words: Vec<String>,
     cases: Vec<Case>,
@@ -1122,6 +1124,8 @@ impl Voice {
     }
 
     fn step(&mut self, a: &mut Token, b: &mut Token, token: Token, comma: bool, asks: bool) {
+        #[cfg(feature = "experimental-presence")]
+        self.invalidate_slots();
         let step = Step {
             count: 1,
             asked: u32::from(asks),
@@ -1182,6 +1186,8 @@ impl Voice {
     }
 
     fn intern(&mut self, word: &str) -> Token {
+        #[cfg(feature = "experimental-presence")]
+        self.invalidate_slots();
         if self.words.is_empty() {
             self.words = vec![String::new(); FIRST_WORD as usize];
             self.cases = vec![Case::default(); FIRST_WORD as usize];
@@ -1400,6 +1406,8 @@ impl Voice {
 
     /// Let go of anything met fewer than `least` times.
     pub fn fade(&mut self, least: u32) {
+        #[cfg(feature = "experimental-presence")]
+        self.invalidate_slots();
         fn thin(f: &mut Followers, least: u32) -> bool {
             f.next.retain(|_, s| s.count >= least);
             f.total = f.next.values().map(|s| s.count).sum();
@@ -1460,6 +1468,8 @@ impl Voice {
 
     /// Add another voice's counts to this one.
     pub fn absorb(&mut self, other: &Voice) {
+        #[cfg(feature = "experimental-presence")]
+        self.invalidate_slots();
         let ids: Vec<Token> = other
             .words
             .iter()
@@ -1551,6 +1561,8 @@ impl Voice {
     /// Number words by the alphabet and pairs by their words, so that their
     /// order tells nothing of what was heard.
     pub fn put_in_order(&mut self) {
+        #[cfg(feature = "experimental-presence")]
+        self.invalidate_slots();
         use std::mem::take;
         fn keys<K: Ord, V>(held: BTreeMap<K, V>, to: impl Fn(K) -> K) -> BTreeMap<K, V> {
             held.into_iter().map(|(k, v)| (to(k), v)).collect()
@@ -2929,6 +2941,11 @@ impl Voice {
         text
     }
 }
+
+#[cfg(feature = "experimental-presence")]
+mod slots;
+#[cfg(feature = "experimental-presence")]
+pub use slots::SlotEvidence;
 
 #[cfg(test)]
 mod tests {

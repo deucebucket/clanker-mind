@@ -590,6 +590,37 @@ impl<R: Reader> Mind<R> {
             })
             .cloned();
         #[cfg(feature = "experimental-presence")]
+        let said = if let Some(first) = said
+            .as_ref()
+            .filter(|_| filled.is_none() && requested.is_none())
+        {
+            let repairs =
+                self.store
+                    .role_repairs(text, &first.text, drafts.iter().map(|d| d.text.as_str()));
+            if repairs.is_empty() {
+                said
+            } else {
+                let mask: Vec<_> = drafts
+                    .iter()
+                    .zip(repairs)
+                    .map(|(draft, ok)| {
+                        u8::from(ok && guard.permits(&draft.text) && ownership.permits(&draft.text))
+                    })
+                    .collect();
+                eprintln!("role-mask {mask:?}");
+                drafts
+                    .iter()
+                    .zip(mask)
+                    .filter(|(_, ok)| *ok == 1)
+                    .map(|(d, _)| d)
+                    .max_by(|a, b| a.worth().total_cmp(&b.worth()))
+                    .cloned()
+                    .or(said)
+            }
+        } else {
+            said
+        };
+        #[cfg(feature = "experimental-presence")]
         if said.is_none() {
             filled = None;
         }

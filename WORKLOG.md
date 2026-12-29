@@ -2,6 +2,31 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #87 #13 · Position changes the meaning of a repeated word
+
+Frozen experiment. Each word contributes its learned noun and action counts divided by all its recorded role counts plus one. For each neighbor, take the square root of the number of times the pair occurred and weight these votes. Subtract the target’s own edge, smooth with one observation distributed according to the bank-wide proportions and compare the resulting noun and action odds relative to that prior. No example-specific vocabulary is used. This is a grammatical signal. It cannot tell two noun senses apart or establish factual support. The method is an experimental use of directional context, distinct from Lambek’s calculus cited in #87.
+
+Two authors supplied separate 108-pair sets with 24 targets apiece. Spelling checks caught inflected targets in the first set and a possessive in a later conversation fixture. We corrected those inputs before scoring, kept the expected roles and used different sentences for each direction. The second set was unseen when we chose the equal two-sided sum and 2:1 decision threshold. Numbers below show exact classifications. Open readings count against recall.
+
+| Bank and set | Current parser, changes / controls / mixed | Both neighbors | Left only |
+|---|---:|---:|---:|
+| Larger, first | 29 / 29 / 5 | 39 / 40 / 9 | 44 / 44 / 12 |
+| Smaller, first | 31 / 30 / 5 | 41 / 41 / 11 | 44 / 44 / 12 |
+| Larger, second | 31 / 32 / 4 | 39 / 40 / 8 | 47 / 47 / 10 |
+| Smaller, second | 31 / 32 / 4 | 38 / 39 / 6 | 47 / 47 / 10 |
+
+Denominators are 48 role changes, 48 same-role controls and 12 mixed. For the larger second set the original parser raised five false alarms on controls. Both neighbors raised zero and left eight open. Strong left cues in prepared pairs make this a poor proxy for conversation. Some cases involve a modal or an attributive noun. An agreement label alone can also hide two wrong readings.
+
+Re-ranking any shared role above other drafts failed on the earlier 24 chats. It changed 62 of 90 larger and 63 of 90 smaller winners, including vacuous echoes. A narrower shadow comparison checked a second cue elsewhere in the clause and kept the original winner unless another draft resolved a conflicting role. It still promoted fragments such as “The two.” The 84 prepared thread comparisons all passed even without prior turns, so those did not demonstrate a memory benefit.
+
+For the connected experiment only, weight left and right evidence 1 and 0.25 based on the component comparison. Use an earlier adjacent content tie confirmed by both the parser and neighbor evidence, plus that cue in the new clause. Clear current evidence takes precedence. Apply this only when both noun and action uses have been observed. Preserve direct fact lookup, report preference, existing exclusions, candidate scores and the original tie rule. Unresolved conflicts can still pass through. Never use this experimental check as a general safety gate.
+
+Across both banks all 180 original pools and scores matched. On the larger bank “Wow, she leaves.” changed to the existing draft “The leaves are changing color.” The earlier visitor turn had linked yellow with leaves. This is one development example. No complete explanation was available in the drafts with that term. On the smaller bank no winner changed. On 42 additional conversations per bank (98 turns apiece), the check flagged zero conflicts. Both banks offered a draft with the target word in 40/42 final pools, but only 11 larger and 8 smaller winners used it. Asking about a drink drew “Here, drink up.” A direct article between concepts or a nonadjacent cue can leave no usable earlier tie. No generalization claim or production change.
+
+Reproduce with the release role_positions and frozen_chat examples and experimental-presence. Run tools/check_role_positions.py READER BANK with and without --new. Run tools/check_role_drafts.py READER BANK PREFIX and tools/check_role_threads.py READER BANK PREFIX on the #13 visitor-subject captures. Replay tools/check_dialogue_search.py BINARY BANK ENGINE 0 NEW_PREFIX --visitor-subject --thread-roles and compare with --compare PREFIX NEW_PREFIX 0. Run tools/check_thread_transfer.py BINARY BANK ENGINE TRANSFER_PREFIX. Only the visitor turns enter the live decision path in the frozen trial. The provided candidate sentences are evaluation material only.
+
+Verification on the isolated worker passed 95 release tests and strict Clippy. After moving the derived neighbor table into each bank, both 90-turn replay outputs matched byte for byte and both input bank checksums held.
+
 ### 29 Dec · #13 #87 · Visitor context brought a word back in the wrong sense
 
 Experimental, frozen only. Each chat carries its own visitor subject. A word just used has strength 1, older words decay by 0.85 per visitor turn, and repetitions within a turn count once. A known reply word adds strength × −ln((uses + 0.5)/(replies + 1)) × uses/(uses + 1) to its ordinary search pull. The voice applies its existing mind coefficient. No word gets a bonus from this route solely for appearing in books. Neither the mind’s own responses nor its idle thoughts supply this context. The bonus changes search without creating facts, writing lessons or overriding the winner.

@@ -100,6 +100,10 @@ impl Presence {
     pub fn freeze_weights(&mut self) {
         self.local.as_mut().unwrap().freeze_weights();
     }
+    /// Check overlapping role evidence across visitor turns on frozen copies.
+    pub fn track_thread_roles(&mut self) {
+        self.local.as_mut().unwrap().track_thread_roles();
+    }
     /// Track visitor-only subject weights in an isolated frozen conversation.
     pub fn track_subject(&mut self) {
         self.local.as_mut().unwrap().track_subject();

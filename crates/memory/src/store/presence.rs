@@ -6,6 +6,7 @@ use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 mod choice;
 mod ownership;
+mod thread_roles;
 pub use ownership::OwnershipGuard;
 mod states;
 pub use states::{Inquiry, ReportGuard, StateReport};
@@ -112,6 +113,7 @@ impl DreamBank {
 pub struct Local {
     pub(super) reports: states::Reports,
     frozen: bool,
+    thread_roles: Option<thread_roles::ThreadRoles>,
     choices: Option<choice::Choices>,
     ownership: bool,
     pub(super) search_work: Option<usize>,
@@ -193,6 +195,9 @@ impl Local {
         }
     }
     pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        if let Some(roles) = &mut self.thread_roles {
+            roles.observe(text, base);
+        }
         if let Some(subject) = &mut self.visitor_subject {
             subject.hear_whole(text);
         }
@@ -438,6 +443,13 @@ impl MemoryStore {
             );
         }
         stats
+    }
+}
+
+impl MemoryStore {
+    /// Derive position evidence for this isolated bank.
+    pub fn slot_evidence(&self) -> crate::SlotEvidence<'_> {
+        self.all.voice.slot_evidence(&self.all.kinds)
     }
 }
 

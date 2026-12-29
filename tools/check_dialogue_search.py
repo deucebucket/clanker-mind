@@ -27,9 +27,13 @@ def groups():
     return rows
 
 
-def run(binary, bank, engine, work, prefix, *options):
-    assert options in ((), ("--visitor-subject",))
-    data = "\n\n".join("\n".join(h) for _, h, _ in groups()) + "\n"
+def run(binary, bank, engine, work, prefix, *options, scenarios=groups):
+    assert options in (
+        (),
+        ("--visitor-subject",),
+        ("--visitor-subject", "--thread-roles"),
+    )
+    data = "\n\n".join("\n".join(h) for _, h, _ in scenarios()) + "\n"
     path = Path(bank)
     before = snapshot(path)
     assert path.is_file() and before
@@ -46,23 +50,29 @@ def run(binary, bank, engine, work, prefix, *options):
             )
     finally:
         assert snapshot(path) == before
-    list(read(prefix, int(work)))
+    list(read(prefix, int(work), scenarios))
 
 
 def tokens(s):
     return re.findall(r"[\w']+", s.lower())
 
 
-def read(prefix, work):
+def read(prefix, work, scenarios=groups):
     results = iter(Path(prefix + ".out").read_text().splitlines())
     timings = iter(Path(prefix + ".err").read_text().splitlines())
     assert next(timings).startswith("settled=")
-    for i, (label, turns, keys) in enumerate(groups()):
+    for i, (label, turns, keys) in enumerate(scenarios()):
         for j, line in enumerate(turns):
             filled, said, pool = map(ast.literal_eval, next(results).split("\t"))
             counts = Counter()
             evidence = {}
+            mask = None
             for t in timings:
+                if t.startswith("role-mask "):
+                    assert mask is None and not filled
+                    mask = ast.literal_eval(t.partition(" ")[2])
+                    assert len(mask) == len(pool) and set(mask) <= {0, 1}
+                    continue
                 if t.startswith("evidence "):
                     assert not evidence
                     evidence = dict(ast.literal_eval(t.partition(" ")[2]))
@@ -83,7 +93,15 @@ def read(prefix, work):
             assert counts["us"] > 0 and (counts["searches"] or filled)
             for _, score, terms in pool:
                 assert len(terms) == 14 and abs(score - sum(v for _, v in terms)) < 1e-8
-            assert said == max(reversed(pool), key=lambda r: r[1], default=("",))[0]
+            candidates = pool
+            if mask is not None:
+                counts["role_conflicts"] = 1
+                if any(mask):
+                    counts["role_replaced"] = 1
+                    candidates = [d for d, allowed in zip(pool, mask) if allowed]
+            assert (
+                said == max(reversed(candidates), key=lambda r: r[1], default=("",))[0]
+            )
             words = tokens(said)
             long = sum(len(tokens(s)) > 22 for s, _, _ in pool)
             counts.update(
@@ -133,6 +151,8 @@ def summary(rows):
             "finished",
             "extended",
             "drafts",
+            "role_conflicts",
+            "role_replaced",
             "long_drafts",
             "long_winners",
             "words",

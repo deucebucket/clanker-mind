@@ -47,6 +47,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         chat.freeze_weights();
         if let Some(work) = work {
             chat.trace_search_work(work);
+            if args.iter().skip(6).any(|s| s == "--thread-roles") {
+                chat.track_thread_roles();
+            }
             if args.iter().skip(6).any(|s| s == "--visitor-subject") {
                 chat.track_subject();
             }

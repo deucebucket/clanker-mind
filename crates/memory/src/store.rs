@@ -240,6 +240,8 @@ impl Weights {
         if syntax {
             for sentence in sentences(text) {
                 let parsed = tag(sentence, &self.kinds);
+                #[cfg(feature = "experimental-presence")]
+                self.voice.invalidate_slots();
                 self.kinds.learn(&parsed);
             }
         }

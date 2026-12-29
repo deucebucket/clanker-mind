@@ -44,3 +44,6 @@ pub use store::{
     Disagreement, DreamBank, Inquiry, Local, OwnershipGuard, PastForms, ReportGuard, RoleReceipt,
     StateReport, Suspension,
 };
+
+#[cfg(feature = "experimental-presence")]
+pub use voice::SlotEvidence;
