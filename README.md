@@ -6,6 +6,8 @@ A small mind that learns words from conversation and answers in its own sentence
 
 ![The live page: a trace of the mind on the left, the chat on the right](docs/chat.png)
 
+[How Clanker thinks between turns](docs/cognitive-processes.md) covers active processes, deterministic tests and missing abilities. Open **Thoughts** and select an entry to inspect its evidence. See the [idle tests](https://clanker.deucebucket.com/tests#idle-test) for results.
+
 ## What it is
 
 Most chat programs predict text with a very large neural network. This one counts words and does arithmetic. It runs on an ordinary processor, and each reply takes a few tenths of a second.

@@ -1,6 +1,6 @@
 //! Output-only journal for the shared idle worker. The memory crate never
 //! opens it. A cursor is an exclusive byte position, stable across appends.
-use super::{list, quote, ReflectionSample};
+use super::{list, quote, Activity, IdleOutput, Origin, Reflection, ReflectionSample, Review};
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::OpenOptionsExt;
@@ -9,15 +9,72 @@ use std::path::Path;
 const WINDOW: u64 = 32 * 1024;
 const PAGE: usize = 30;
 
+pub(super) fn review_fields(r: &Review, version: &str) -> String {
+    format!(
+        r#""checked":0,"inferred":0,"strength":0,"path":[],"fragment":[],"phase":"review","source":"feedback","continued":false,"version":{},"review":{{"alternatives":{},"miss":{:.2},"shift":{:.2},"margin":{:.4}}}"#,
+        quote(version),
+        r.alternatives,
+        r.miss,
+        r.shift,
+        r.margin
+    )
+}
+
+pub(super) fn fields(out: &IdleOutput, endings: u32, version: &str) -> String {
+    let r = &out.thought;
+    let details = evidence(out, endings, version);
+    format!(
+        r#""checked":{},"inferred":{},"strength":{},"path":{},"fragment":{},{details}"#,
+        r.checked,
+        r.inferred,
+        r.strength,
+        list(r.path.iter().map(|w| quote(w))),
+        list(r.fragment.iter().map(|w| quote(w)))
+    )
+}
+
+fn evidence(out: &IdleOutput, endings: u32, version: &str) -> String {
+    let phase = if out.dreaming { "dream" } else { "idle" };
+    let source = out.origin.name();
+    let continued = out.origin == Origin::Thread;
+    let grounded = out.grounded();
+    let version = quote(version);
+    format!(
+        r#""phase":"{phase}","source":"{source}","continued":{continued},"grounded":{grounded},"version":{version},"evidence":{{"endings":{endings},"links":{:?},"orders":{:?},"support":{},"prior_at":{}}}"#,
+        out.links, out.orders, out.thought.strength, out.prior_at
+    )
+}
+
 pub(super) fn append(file: &Path, now: u64, sample: &ReflectionSample) -> io::Result<()> {
-    let line = format!(
-        "{}\t{}\t{}\t{}\t{}\n",
-        now,
-        sample.checked,
-        sample.inferred,
-        sample.path.join(" "),
-        sample.fragment.join(" ")
-    );
+    let line = match &sample.output {
+        Activity::Review(r) => format!(
+            "{}\treview\t{}\t{:.2}\t{:.2}\t{:.4}\t{}\n",
+            now, r.alternatives, r.miss, r.shift, r.margin, sample.version
+        ),
+        Activity::Association(out, endings) => {
+            let r = &out.thought;
+            format!(
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                now,
+                r.checked,
+                r.inferred,
+                r.path.join(" "),
+                r.fragment.join(" "),
+                out.origin.name(),
+                out.prior_at,
+                r.strength,
+                out.links[0],
+                out.links[1],
+                out.orders
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                endings,
+                sample.version
+            )
+        }
+    };
     if decode(line.trim_end_matches('\n')).is_none() {
         return Err(io::Error::other("invalid thought"));
     }
@@ -39,9 +96,37 @@ pub(super) fn append(file: &Path, now: u64, sample: &ReflectionSample) -> io::Re
     f.write_all(line.as_bytes())
 }
 
+fn valid_version(version: &str) -> bool {
+    !version.is_empty()
+        && version.len() <= 96
+        && version
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".+-_".contains(&b))
+}
+
 fn decode(line: &str) -> Option<String> {
     let fields: Vec<_> = line.split('\t').collect();
-    let [at, checked, inferred, path, fragment] = fields.as_slice() else {
+    if let [at, "review", count, miss, shift, margin, version] = fields.as_slice() {
+        let at = at.parse::<u64>().ok()?;
+        let r = Review {
+            alternatives: count.parse().ok()?,
+            miss: miss.parse().ok()?,
+            shift: shift.parse().ok()?,
+            margin: margin.parse().ok()?,
+        };
+        if at > 8_640_000_000_000_000
+            || !(1..=24).contains(&r.alternatives)
+            || !(0.0..=255.0).contains(&r.miss)
+            || !(0.0..=255.0).contains(&r.shift)
+            || !r.margin.is_finite()
+            || r.margin < 0.0
+            || !valid_version(version)
+        {
+            return None;
+        }
+        return Some(format!(r#"{{"at":{at},{}}}"#, review_fields(&r, version)));
+    }
+    let [at, checked, inferred, path, fragment, extra @ ..] = fields.as_slice() else {
         return None;
     };
     let at = at.parse::<u64>().ok()?;
@@ -61,10 +146,61 @@ fn decode(line: &str) -> Option<String> {
     {
         return None;
     }
+    // Old entries cannot be reconstructed honestly from today's weights.
+    let metadata = match extra {
+        [] => r#""phase":"idle","source":"legacy","continued":false"#.to_owned(),
+        [source, time, support, first, second, pairs, endings, version] => {
+            let origin = match *source {
+                "explore" => Origin::Explore,
+                "thread" => Origin::Thread,
+                "recent" => Origin::Recent,
+                "revisit" => Origin::Revisit,
+                _ => return None,
+            };
+            let dreaming = matches!(origin, Origin::Recent | Origin::Revisit);
+            let prior_at = time.parse::<u64>().ok()?;
+            let strength = support.parse::<f64>().ok()?;
+            let links = [first.parse::<u32>().ok()?, second.parse::<u32>().ok()?];
+            let orders = pairs
+                .split_whitespace()
+                .map(str::parse::<u32>)
+                .collect::<Result<Vec<_>, _>>()
+                .ok()?;
+            if !strength.is_finite()
+                || strength < 0.
+                || links.contains(&0)
+                || !valid_version(version)
+                || (prior_at != 0) != matches!(origin, Origin::Thread | Origin::Revisit)
+                || orders.len() != fragment.len().saturating_sub(1)
+                || prior_at > 8_640_000_000_000_000
+            {
+                return None;
+            }
+            let out = IdleOutput {
+                origin,
+                dreaming,
+                prior_at,
+                links,
+                orders,
+                thought: Reflection {
+                    checked,
+                    inferred,
+                    strength,
+                    path: path.iter().map(|w| w.to_string()).collect(),
+                    fragment: fragment.iter().map(|w| w.to_string()).collect(),
+                },
+            };
+            if !fragment.is_empty() && !out.grounded() {
+                return None;
+            }
+            evidence(&out, endings.parse().ok()?, version)
+        }
+        _ => return None,
+    };
     let path = list(path.into_iter().map(quote));
     let fragment = list(fragment.into_iter().map(quote));
     Some(format!(
-        r#"{{"at":{at},"checked":{checked},"inferred":{inferred},"path":{path},"fragment":{fragment}}}"#
+        r#"{{"at":{at},"checked":{checked},"inferred":{inferred},"path":{path},"fragment":{fragment},{metadata}}}"#
     ))
 }
 
@@ -115,6 +251,21 @@ pub(super) fn page(file: &Path, before: Option<u64>) -> io::Result<String> {
 mod tests {
     use super::*;
     #[test]
+    fn legacy_and_invalid_observations() {
+        let old = decode("41\t18\t2\tsky air sun\tblue moon").unwrap();
+        assert!(old.contains(r#""source":"legacy""#));
+        assert!(!old.contains("evidence"));
+        for bad in ["NaN", "inf", "-7"] {
+            assert!(decode(&format!(
+                "41\t18\t2\tsky air sun\tsky light\tthread\t32\t{bad}\t3\t5\t7\t0\tv1"
+            ))
+            .is_none());
+        }
+        assert!(
+            decode("41\t18\t2\tsky air sun\tsky light\tthread\t32\t0.1\t3\t5\t1\t0\tv1").is_none()
+        );
+    }
+    #[test]
     fn two_pages_survive_append_restart_and_bad_tail() {
         let file = std::env::temp_dir().join(format!(
             "mind-thoughts-{}-{}",
@@ -125,11 +276,24 @@ mod tests {
         let sample = ReflectionSample {
             tick: 12,
             at: std::time::Instant::now(),
-            checked: 12,
-            inferred: 2,
-            strength: 0.4,
-            path: ["sun", "rain", "cloud"].map(String::from).to_vec(),
-            fragment: vec!["sky".into(), "blue".into()],
+            version: "0.1.0+abcd".into(),
+            output: Activity::Association(
+                IdleOutput {
+                    origin: Origin::Revisit,
+                    prior_at: 1,
+                    dreaming: true,
+                    links: [21, 7],
+                    orders: vec![4],
+                    thought: Reflection {
+                        checked: 12,
+                        inferred: 2,
+                        strength: 0.4,
+                        path: ["sun", "rain", "cloud"].map(String::from).to_vec(),
+                        fragment: vec!["cloud".into(), "blue".into()],
+                    },
+                },
+                3,
+            ),
         };
         for i in 1..=60 {
             append(&file, i, &sample).unwrap();
@@ -148,7 +312,9 @@ mod tests {
             .unwrap();
         append(&file, 61, &sample).unwrap();
         let latest = page(&file, Some(u64::MAX)).unwrap();
-        assert!(latest.starts_with(r#"{"rows":[{"at":61,"checked":12,"inferred":2,"path":["sun","rain","cloud"],"fragment":["sky","blue"]}"#));
+        assert!(latest.starts_with(r#"{"rows":[{"at":61,"checked":12,"inferred":2,"path":["sun","rain","cloud"],"fragment":["cloud","blue"],"#));
+        assert!(latest.contains(r#""phase":"dream","source":"revisit""#));
+        assert!(latest.contains(r#""links":[21, 7],"orders":[4],"support":0.4,"prior_at":1"#));
         assert!(!latest.contains("script") && !latest.contains("partial"));
         let page2 = page(&file, Some(before)).unwrap();
         assert_eq!(page2.matches("\"at\"").count(), 30);

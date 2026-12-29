@@ -540,6 +540,295 @@ impl<'a> Gains<'a> {
 }
 
 impl Voice {
+    fn settled_transition(&self, from: Token, to: Token, fresh: &Self) -> u32 {
+        let total = self
+            .one
+            .get(&from)
+            .and_then(|followers| followers.next.get(&to))
+            .map_or(0, |step| step.count);
+        let removed = fresh
+            .one
+            .get(&fresh_token(fresh, self, from))
+            .and_then(|f| f.next.get(&fresh_token(fresh, self, to)))
+            .map_or(0, |s| s.count);
+        total.saturating_sub(removed)
+    }
+
+    // Support for a continuation (including a sentence boundary) after
+    // this exact pair. Subtract unsettled counts even for punctuation.
+    fn settled_after(&self, pair: (Token, Token), next: Token, fresh: &Self) -> u32 {
+        let total = self
+            .two
+            .get(&pair)
+            .and_then(|f| f.next.get(&next))
+            .map_or(0, |s| s.count);
+        let removed = fresh
+            .two
+            .get(&fresh_pair(fresh, self, pair))
+            .and_then(|f| f.next.get(&fresh_token(fresh, self, next)))
+            .map_or(0, |s| s.count);
+        total.saturating_sub(removed)
+    }
+
+    pub(crate) fn endings(&self, words: &[String], fresh: &Self) -> u32 {
+        let [.., a, b] = words else { return 0 };
+        let (Some(&a), Some(&b)) = (self.ids.get(a), self.ids.get(b)) else {
+            return 0;
+        };
+        (1..STOP)
+            .map(|next| self.settled_after((a, b), next, fresh))
+            .sum()
+    }
+
+    // Compare all supported stopping points on the generated chain. Reward
+    // evidence for the whole sequence, including each three-word transition.
+    fn finish_idle(&self, words: &mut Vec<String>, fresh: &Self) -> f64 {
+        let mut best = None;
+        let mut support = 0.;
+        for n in 2..=words.len() {
+            let end = self.endings(&words[..n], fresh);
+            let pair = (self.ids[&words[n - 2]], self.ids[&words[n - 1]]);
+            let joined = self.settled_transition(pair.0, pair.1, fresh);
+            let uses = self.one.get(&pair.0).map_or(0, |f| f.total).saturating_sub(
+                fresh
+                    .one
+                    .get(&fresh_token(fresh, self, pair.0))
+                    .map_or(0, |f| f.total),
+            );
+            let single = f64::from(joined) / f64::from(uses.max(1));
+            let chance = if n >= 3 {
+                let prior = (self.ids[&words[n - 3]], pair.0);
+                let step = self.settled_after(prior, pair.1, fresh);
+                let total = self.pair_total(prior, fresh);
+                (f64::from(step) + JOIN_DOUBT * single) / (f64::from(total) + JOIN_DOUBT)
+            } else {
+                single
+            };
+            support += chance.max(RARE).ln();
+            if n >= 3 && end >= 2 {
+                let total = self.pair_total(pair, fresh);
+                let score = (support + (f64::from(end) / f64::from(total.max(1))).ln()) / n as f64;
+                if best.is_none_or(|(_, s)| score > s) {
+                    best = Some((n, score));
+                }
+            }
+        }
+        if let Some((n, score)) = best {
+            words.truncate(n);
+            score
+        } else {
+            f64::NEG_INFINITY
+        }
+    }
+
+    fn pair_total(&self, pair: (Token, Token), fresh: &Self) -> u32 {
+        self.two.get(&pair).map_or(0, |f| f.total).saturating_sub(
+            fresh
+                .two
+                .get(&fresh_pair(fresh, self, pair))
+                .map_or(0, |f| f.total),
+        )
+    }
+
+    pub(crate) fn supported_triplets(&self, words: &[String], fresh: &Self) -> bool {
+        words.len() >= 3
+            && words.windows(3).all(|w| {
+                let (Some(&a), Some(&b), Some(&c)) = (
+                    self.ids.get(&w[0]),
+                    self.ids.get(&w[1]),
+                    self.ids.get(&w[2]),
+                ) else {
+                    return false;
+                };
+                self.settled_after((a, b), c, fresh) > 0
+            })
+    }
+
+    fn settled_uses(&self, token: Token, fresh: &Self) -> u32 {
+        let uses = self.used.get(token as usize).copied().unwrap_or(0);
+        let inside = self.cases.get(token as usize).map_or(0, |case| case.seen);
+        let fresh_uses = self
+            .words
+            .get(token as usize)
+            .and_then(|word| fresh.ids.get(word))
+            .map_or(0, |&id| fresh.used.get(id as usize).copied().unwrap_or(0));
+        let fresh_inside = self
+            .words
+            .get(token as usize)
+            .and_then(|word| fresh.ids.get(word))
+            .and_then(|&id| fresh.cases.get(id as usize))
+            .map_or(0, |case| case.seen);
+        uses.saturating_sub(fresh_uses)
+            .max(inside.saturating_sub(fresh_inside))
+    }
+
+    /// Whether every learned adjacent join in the phrase has settled support.
+    pub(crate) fn settled_chain(&self, words: &[String], fresh: &Self) -> bool {
+        words.len() >= 2
+            && self
+                .settled_orders(words, fresh)
+                .iter()
+                .all(|&count| count >= 2)
+    }
+
+    /// Settled one-word transition counts for each adjacent pair in a phrase.
+    pub(crate) fn settled_orders(&self, words: &[String], fresh: &Self) -> Vec<u32> {
+        words
+            .windows(2)
+            .map(|pair| {
+                let Some(&from) = self.ids.get(&pair[0].to_lowercase()) else {
+                    return 0;
+                };
+                let Some(&to) = self.ids.get(&pair[1].to_lowercase()) else {
+                    return 0;
+                };
+                self.settled_transition(from, to, fresh)
+            })
+            .collect()
+    }
+
+    /// Build a short fragment that starts with a word from the actual path
+    /// and keeps every emitted join on a settled, learned word transition.
+    pub(crate) fn reflect_grounded(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
+        // The same path can support different continuations. Compare three
+        // bounded walks by the evidence for each full prefix and its end.
+        let mut best = Vec::new();
+        let mut best_score = f64::NEG_INFINITY;
+        for salt in [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53] {
+            let mut words = self.idle_walk(path, tick ^ salt, fresh);
+            let score = self.finish_idle(&mut words, fresh);
+            if best.is_empty() || score > best_score {
+                best = words;
+                best_score = score;
+            }
+        }
+        best
+    }
+
+    pub(crate) fn idle_walk(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
+        let mut path_tokens: Vec<Token> = path
+            .iter()
+            .rev()
+            .take(12)
+            .filter_map(|word| self.ids.get(&word.to_lowercase()).copied())
+            .collect();
+        path_tokens.reverse();
+        if path_tokens.is_empty() {
+            return Vec::new();
+        }
+
+        let mut state = tick ^ 0xd1b5_4a32_d192_ed03;
+        for anchor_at in 0..path_tokens.len() {
+            let anchor_index = path_tokens.len() - 1 - anchor_at;
+            let anchor = path_tokens[anchor_index];
+            let anchor_word = &self.words[anchor as usize];
+            if self.settled_uses(anchor, fresh) < 20
+                || anchor_word.is_empty()
+                || !anchor_word.bytes().all(|c| c.is_ascii_alphabetic())
+            {
+                continue;
+            }
+            let mut context: Vec<Token> = path_tokens[..=anchor_index].to_vec();
+            let mut out = vec![anchor_word.clone()];
+            for _ in 0..6 {
+                let Some(&last) = context.last() else { break };
+                let Some(followers) = self.one.get(&last) else {
+                    break;
+                };
+                let span = self.words.len().saturating_sub(FIRST_WORD as usize).max(1) as u64;
+                let start = FIRST_WORD + ((state ^ u64::from(last)) % span) as Token;
+                let mut weights: BTreeMap<Token, u64> = BTreeMap::new();
+                let pair = if context.len() > 1 {
+                    (context[context.len() - 2], last)
+                } else {
+                    (START, last)
+                };
+                let ordered = self
+                    .two
+                    .get(&pair)
+                    .into_iter()
+                    .flat_map(|f| f.next.keys().copied())
+                    .take(24);
+                let adjacent = followers
+                    .next
+                    .range(start..)
+                    .take(16)
+                    .chain(followers.next.range(FIRST_WORD..start).rev().take(16))
+                    .map(|(&t, _)| t);
+                for next in ordered.chain(adjacent) {
+                    if weights.contains_key(&next) {
+                        continue;
+                    }
+                    if next < FIRST_WORD || next >= self.words.len() as Token {
+                        continue;
+                    }
+                    let word = &self.words[next as usize];
+                    if word.is_empty()
+                        || word.len() > 48
+                        || !word.bytes().all(|c| c.is_ascii_alphabetic())
+                        || out.last().is_some_and(|previous| previous == word)
+                        || self.settled_uses(next, fresh) < 20
+                    {
+                        continue;
+                    }
+                    let settled = self.settled_transition(last, next, fresh);
+                    if settled < 2 {
+                        continue;
+                    }
+                    let pair_support = self.settled_after(pair, next, fresh);
+                    let far_support: u32 = context
+                        .windows(2)
+                        .map(|pair| {
+                            let total = self
+                                .far
+                                .get(&(pair[0], pair[1]))
+                                .and_then(|later| later.next.get(&next))
+                                .copied()
+                                .unwrap_or(0);
+                            let removed = fresh_pair(fresh, self, (pair[0], pair[1]));
+                            let fresh_total = fresh
+                                .far
+                                .get(&removed)
+                                .and_then(|later| later.next.get(&fresh_token(fresh, self, next)))
+                                .copied()
+                                .unwrap_or(0);
+                            total.saturating_sub(fresh_total)
+                        })
+                        .max()
+                        .unwrap_or(0);
+                    *weights.entry(next).or_default() += u64::from(settled)
+                        + u64::from(pair_support) * 24
+                        + u64::from(far_support) * 2;
+                }
+                let total: u64 = weights.values().sum();
+                if total == 0 {
+                    break;
+                }
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                let mut pick = state % total;
+                let chosen = weights
+                    .into_iter()
+                    .find_map(|(token, weight)| {
+                        if pick < weight {
+                            Some(token)
+                        } else {
+                            pick -= weight;
+                            None
+                        }
+                    })
+                    .unwrap();
+                out.push(self.words[chosen as usize].clone());
+                context.push(chosen);
+            }
+            if out.len() >= 2 {
+                return out;
+            }
+        }
+        Vec::new()
+    }
+
     /// Let settled word order carry a short idle thought from the given path.
     /// Counts in `fresh` are held back because they have not had time to settle.
     pub(crate) fn reflect(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
@@ -2257,6 +2546,43 @@ mod tests {
         let reflection = voice.reflect(&path, 3, &Voice::default());
         assert!(reflection.len() <= 7);
         assert!(reflection.first().is_some_and(|w| w == "leaves"));
+    }
+
+    #[test]
+    fn grounded_reflection_keeps_a_settled_path_word_in_its_chain() {
+        let mut voice = Voice::default();
+        for _ in 0..32 {
+            voice.read("a penny saved is a penny earned");
+            voice.read("a penny saved is a penny kept");
+        }
+        let path = vec!["a".to_owned(), "penny".to_owned(), "saved".to_owned()];
+        let fragment = voice.reflect_grounded(&path, 7, &Voice::default());
+        assert!(fragment.len() >= 2 && fragment.len() <= 7);
+        assert_eq!(fragment[0], "saved");
+        assert!(voice.settled_chain(&fragment, &Voice::default()));
+        assert_eq!(
+            voice.settled_orders(&fragment, &voice),
+            vec![0; fragment.len() - 1]
+        );
+        assert!(voice.reflect_grounded(&path, 7, &voice).is_empty());
+    }
+
+    #[test]
+    fn stop_uses_observed_punctuation_and_holds_out_new_counts() {
+        let mut voice = Voice::default();
+        for _ in 0..22 {
+            voice.read("bright stars shine.");
+        }
+        let mut words = ["bright", "stars", "shine", "bright"]
+            .map(String::from)
+            .to_vec();
+        let fresh = Voice::default();
+        assert_eq!(voice.endings(&words, &fresh), 0);
+        voice.finish_idle(&mut words, &fresh);
+        assert_eq!(words.len(), 3);
+        assert_eq!(voice.endings(&words, &fresh), 22);
+        assert_eq!(voice.endings(&words, &voice), 0);
+        assert!(!voice.settled_chain(&[], &fresh));
     }
 
     #[test]

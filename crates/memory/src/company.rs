@@ -34,6 +34,7 @@ const IN_MIND: usize = 64;
 /// Bound each idle reflection to a small slice of the graph.
 const REFLECT_NEIGHBORS: usize = 8;
 const REFLECT_FOCI: usize = 8;
+const DREAM_SEEDS: usize = 32;
 
 /// The first [`FROM_LINE`] telling words of a text, each once.
 fn telling(text: &str) -> BTreeSet<String> {
@@ -97,13 +98,47 @@ impl Company {
     /// no direct tie from the focus word. Strength adds the products of the
     /// two learned link strengths, so multiple independent routes matter.
     pub fn reflect(&self, fresh: &Company, tick: u64) -> (usize, usize, f64, Vec<String>) {
+        self.reflect_window(fresh, tick, None)
+    }
+
+    /// Explore only paths beginning at one settled word. Both ties in each
+    /// path must have settled weight; fresh counts are subtracted before any
+    /// strength is considered.
+    pub(crate) fn reflect_from(
+        &self,
+        fresh: &Company,
+        tick: u64,
+        seed: &str,
+    ) -> (usize, usize, f64, Vec<String>) {
+        let seed = seed.to_lowercase();
+        let Some(&source) = self.ids.get(&seed) else {
+            return (0, 0, 0.0, Vec::new());
+        };
+        let source = source as usize;
+        if !self.reflect_word(source, fresh) || self.with[source].is_empty() {
+            return (0, 0, 0.0, Vec::new());
+        }
+
+        self.reflect_window(fresh, tick, Some(source))
+    }
+
+    fn reflect_window(
+        &self,
+        fresh: &Company,
+        tick: u64,
+        seed: Option<usize>,
+    ) -> (usize, usize, f64, Vec<String>) {
         if self.words.is_empty() {
             return (0, 0, 0.0, Vec::new());
         }
         let mut checked = 0;
         let len = self.words.len();
-        let first_source = (tick.wrapping_mul(7919) % len as u64) as usize;
-        let phase = (tick / len as u64) as usize;
+        let first_source = seed.unwrap_or((tick.wrapping_mul(7919) % len as u64) as usize);
+        let phase = if seed.is_some() {
+            (tick % len as u64) as usize
+        } else {
+            (tick / len as u64) as usize
+        };
         let mut inferred = 0;
         let mut strongest = 0.0f64;
         let mut strongest_path = Vec::new();
@@ -112,7 +147,8 @@ impl Company {
         // Spread probes across the vocabulary. Skip rare starting points
         // without letting a sparse graph turn into an unbounded search.
         let mut focused = 0;
-        for offset in 0..len.min(64) {
+        let probes = if seed.is_some() { 1 } else { len.min(64) };
+        for offset in 0..probes {
             let source = (first_source + offset * (len / 64).max(1)) % len;
             if !self.reflect_word(source, fresh) {
                 continue;
@@ -129,7 +165,7 @@ impl Company {
                 .take(REFLECT_NEIGHBORS);
             let mut support: BTreeMap<Id, BTreeMap<Id, f64>> = BTreeMap::new();
             for (&middle, &first_count) in middles {
-                if !self.reflect_word(middle as usize, fresh) {
+                if middle as usize == source || !self.reflect_word(middle as usize, fresh) {
                     continue;
                 }
                 let second = &self.with[middle as usize];
@@ -149,7 +185,10 @@ impl Company {
                     .take(REFLECT_NEIGHBORS)
                 {
                     checked += 1;
-                    if target == source as Id || !self.reflect_word(target as usize, fresh) {
+                    if target == middle
+                        || target == source as Id
+                        || !self.reflect_word(target as usize, fresh)
+                    {
                         continue;
                     }
                     let second_count = second_count.saturating_sub(
@@ -172,7 +211,10 @@ impl Company {
                 }
             }
             for (target, paths) in support {
-                if paths.len() >= 2 && !first.contains_key(&target) {
+                if paths.len() >= 2
+                    && first.get(&target).copied().unwrap_or(0)
+                        <= fresh.link(&self.words[source], &self.words[target as usize])
+                {
                     inferred += 1;
                     let combined = paths.values().sum::<f64>();
                     if combined > strongest {
@@ -194,6 +236,50 @@ impl Company {
             strongest_path = fallback_path;
         }
         (checked, inferred, strongest, strongest_path)
+    }
+
+    /// Pick a bounded, rotating sample of fresh words that have also become
+    /// common in settled memory. Fresh-only vocabulary is never returned.
+    pub(crate) fn dream_seed(&self, fresh: &Company, tick: u64) -> Option<String> {
+        let len = fresh.words.len();
+        if len == 0 {
+            return None;
+        }
+        let start = (tick % len as u64) as usize;
+        let mut candidates = Vec::new();
+        for offset in 0..len.min(DREAM_SEEDS) {
+            let id = (start + offset) % len;
+            if fresh.came[id] < 2 || !self.reflect_word_for_word(&fresh.words[id], fresh) {
+                continue;
+            }
+            candidates.push(fresh.words[id].clone());
+        }
+        if candidates.is_empty() {
+            None
+        } else {
+            let slot = ((tick / len as u64) as usize) % candidates.len();
+            Some(candidates[slot].clone())
+        }
+    }
+
+    fn reflect_word_for_word(&self, word: &str, fresh: &Company) -> bool {
+        self.ids
+            .get(word)
+            .is_some_and(|&id| self.reflect_word(id as usize, fresh))
+    }
+
+    /// Settled co-occurrence counts for the two edges in a reflection path.
+    /// Malformed paths and missing ties return zero counts.
+    pub(crate) fn settled_links(&self, path: &[String], fresh: &Company) -> [u32; 2] {
+        if path.len() != 3 {
+            return [0, 0];
+        }
+        [
+            self.link(&path[0], &path[1])
+                .saturating_sub(fresh.link(&path[0], &path[1])),
+            self.link(&path[1], &path[2])
+                .saturating_sub(fresh.link(&path[1], &path[2])),
+        ]
     }
 
     fn link(&self, a: &str, b: &str) -> u32 {
@@ -656,5 +742,97 @@ mod tests {
             .iter()
             .chain(&later.3)
             .all(|word| { word.chars().count() >= 2 && word.chars().all(char::is_alphabetic) }));
+    }
+
+    #[test]
+    fn seeded_reflection_stays_connected_rotates_and_has_a_fixed_work_bound() {
+        let mut company = Company::default();
+        for n in 0..32 {
+            let word = format!(
+                "bridge{}{}",
+                char::from(b'a' + n / 26),
+                char::from(b'a' + n % 26)
+            );
+            company.learn(&Subject::default(), &format!("alpha {word}"));
+        }
+        for _ in 0..20 {
+            for n in 0..16 {
+                let word = format!(
+                    "bridge{}{}",
+                    char::from(b'a' + n / 26),
+                    char::from(b'a' + n % 26)
+                );
+                company.learn(&Subject::default(), &format!("{word} targeta"));
+            }
+            for n in 16..32 {
+                let word = format!(
+                    "bridge{}{}",
+                    char::from(b'a' + n / 26),
+                    char::from(b'a' + n % 26)
+                );
+                company.learn(&Subject::default(), &format!("{word} targetb"));
+            }
+        }
+        for _ in 0..2000 {
+            company.learn(&Subject::default(), "unrelated background");
+        }
+        let fresh = Company::default();
+        let first = company.reflect_from(&fresh, 0, "alpha");
+        assert_eq!(first, company.reflect_from(&fresh, 0, "alpha"));
+        let later = company.reflect_from(&fresh, 17, "alpha");
+        assert!(first.0 <= REFLECT_NEIGHBORS * REFLECT_NEIGHBORS);
+        assert!(later.0 <= REFLECT_NEIGHBORS * REFLECT_NEIGHBORS);
+        assert!(first.2 > 0.0 && later.2 > 0.0);
+        assert_eq!(first.3[0], "alpha");
+        assert_eq!(later.3[0], "alpha");
+        assert_ne!(first.3[2], later.3[2], "seeded windows rotate by tick");
+        assert!(first.3[1] != first.3[2] && later.3[1] != later.3[2]);
+        assert!(company
+            .settled_links(&first.3, &fresh)
+            .iter()
+            .all(|&n| n > 0));
+    }
+
+    #[test]
+    fn seeded_reflection_rejects_unknown_rare_and_fresh_only_edges() {
+        let mut company = Company::default();
+        for _ in 0..20 {
+            company.learn(&Subject::default(), "alpha supporta");
+            company.learn(&Subject::default(), "middle supportm");
+            company.learn(&Subject::default(), "target supportt");
+        }
+        company.learn(&Subject::default(), "rare");
+        company.learn(&Subject::default(), "alpha middle");
+        company.learn(&Subject::default(), "middle target");
+        let mut fresh = Company::default();
+        fresh.learn(&Subject::default(), "alpha middle");
+        fresh.learn(&Subject::default(), "middle target");
+        assert!(company.reflect_from(&fresh, 0, "unknown").3.is_empty());
+        assert!(company.reflect_from(&fresh, 0, "rare").3.is_empty());
+        assert!(company.reflect_from(&fresh, 0, "alpha").3.is_empty());
+    }
+
+    #[test]
+    fn dream_seed_requires_settled_commonality_and_two_fresh_mentions() {
+        let mut company = Company::default();
+        for _ in 0..20 {
+            company.learn(&Subject::default(), "alpha background");
+        }
+        let mut fresh = Company::default();
+        fresh.learn(&Subject::default(), "alpha newcomer");
+        fresh.learn(&Subject::default(), "alpha newcomer");
+        company.learn(&Subject::default(), "alpha newcomer");
+        company.learn(&Subject::default(), "alpha newcomer");
+        assert_eq!(company.dream_seed(&fresh, 0).as_deref(), Some("alpha"));
+
+        let mut one_mention = Company::default();
+        one_mention.learn(&Subject::default(), "alpha newcomer");
+        assert_eq!(company.dream_seed(&one_mention, 0), None);
+
+        let mut only_new = Company::default();
+        for _ in 0..2 {
+            only_new.learn(&Subject::default(), "newcomer novelty");
+        }
+        assert_eq!(company.dream_seed(&only_new, 0), None);
     }
 }

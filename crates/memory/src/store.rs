@@ -1,3 +1,5 @@
+mod idle;
+pub use idle::{IdleCycle, IdleOutput, Origin};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{self, Write};

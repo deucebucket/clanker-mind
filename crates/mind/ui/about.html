@@ -67,8 +67,10 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
   <p class="note">The mechanical brain shows measurements from each turn. Select a part to see what it measures. Replies appear as soon as they arrive.</p>
 
   <h2>Between turns</h2>
-  <p>When the server is free, it follows two links between familiar words and looks for a connection supported by several routes. The voice assembles up to seven words from learned transitions. These fragments can be incoherent or wrong.</p>
-  <p>The <b>Thoughts</b> tab shows the same public history to everyone. The server saves generated fragments, their word paths, counts and times separately from chat. This log persists across restarts. Clanker never reads it to learn or choose replies. Pause affects only your screen.</p>
+  <p>Every three seconds, if the server is free, Clanker can follow a word association or review an earlier decision. It can pick up the last word of an earlier path and look for another connection. It weighs short continuations using learned word order and sentence endings. Fragments can still be incoherent or wrong.</p>
+  <p>After a minute without a turn, Clanker enters an 18-second nap. It revisits familiar words that recently gained weight or an earlier association. “Dreaming” means this smaller search through memory. A new remark interrupts it.</p>
+  <p>When a person replies, Clanker can check its earlier prediction against its next estimate of the speaker’s state. During a review, it recalculates how alternative drafts might have landed. The log shows the differences. Clanker has no way to observe what those unsent replies would really have done.</p>
+  <p>The <b>Thoughts</b> tab is shared by everyone. Select an entry to inspect its evidence. The server keeps generated words, association counts, times and numerical comparisons separately from chat. This output history survives restarts. Clanker never reads it to learn or choose replies. Pause affects only your screen.</p>
   <h2>The seven scales</h2>
   <p>Every word, remark and reply gets a place on each scale, from 0 to 255. The middle is 128, except urgency, which rests at 0. Together they are called VADUGWI.</p>
   <dl>

@@ -117,14 +117,21 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Each of 400 short development conversations was held out as a whole in one of five groups. We measured root mean squared error over the seven VADUGWI coordinates of later remarks. This offline experiment predicted emotional readings only. It did not simulate a response, infer a speaker’s intentions or choose what to say.</p>
       <p>Across 5,000 resamples of whole conversations, the middle 95% of error changes ranged from −0.40 to +0.04 at one turn, −0.10 to +0.27 at two and −0.30 to +0.77 at three. Each range includes zero. This predictor remains off.</p>
     </details>
-    <h3 id="idle-test">Idle associations <small>29 Dec · frozen weights</small></h3>
+    <h3 id="idle-test">Idle thoughts &amp; dreams <small>29 Dec · simulated days on SER5</small></h3>
     <div class="checks">
-      <div><b>2,000 / 2,000</b>Checks with a path and generated words</div>
-      <div><b>1,132</b>Distinct three-word paths</div>
-      <div><b>2,000</b>Distinct generated fragments</div>
-      <div><b>0.342 ms</b>95th percentile time in memory</div>
+      <div><b>115,200</b>Paired steps with identical results across four conditions</div>
+      <div><b>19,787</b>Waking steps continuing a previous path on frozen memory</div>
+      <div><b>6,553</b>Dream paths in 6,642 nap steps</div>
+      <div><b>0.652 ms</b>95th percentile time in memory per step</div>
     </div>
-    <p class="note">These checks used one frozen memory on SER5. Timing excludes disk and network. Variety does not measure coherence. The shared log displays idle output and never trains the mind.</p>
+    <p class="note">In the first 2,000 checks, 1,979 fragments included a path word and used previously observed word pairs throughout. The earlier generator scored 0 on that combined check. These are structural tests. A fragment can still be incoherent.</p>
+    <details><summary>Repetition, missing evidence and timing</summary>
+      <p>On frozen memory, 28,579 of 28,800 steps produced words. All had evidence for the ending. There were 5,347 repeats after the first occurrence. Trying three continuations improved endings but increased repetition. On reinforced memory, 5,755 dreams followed recent evidence. Empty memory and a store without a usable word graph stayed silent.</p>
+      <p>Each simulated day advances in three-second steps. After 60 quiet seconds Clanker naps for 18 seconds. Timing excludes disk and network. A separate server ran unattended for 73 seconds and accepted a chat during a nap.</p>
+    </details>
+    <details><summary>Reviewing a conversation</summary>
+      <p>Four interleaved speakers, one reset and three independently checked prediction errors. The review compares estimates of the listener’s state. An alternative reply has no observed outcome. Neither the alternatives nor the shared thought log train Clanker.</p>
+    </details>
     <h3 id="ranking">Choosing a draft <small class="below">29 Dec · rejected change</small></h3>
     <p>Does discounting words repeated from the current remark help Clanker pick a better answer?</p>
     <div class="checks">

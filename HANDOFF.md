@@ -17,6 +17,8 @@ It is live at [clanker.deucebucket.com](https://clanker.deucebucket.com). Where 
 
 The sealed final sets have not been opened. Do that once, when the third line is met on the development sets.
 
+[How Clanker thinks between turns](docs/cognitive-processes.md) covers active processes, deterministic tests and missing abilities. Open **Thoughts** and select an entry to inspect its evidence. See the [idle tests](https://clanker.deucebucket.com/tests#idle-test) for results.
+
 ## Pick up here
 
 1. **Teach the next round.** This is the one thing that has kept paying. 5,200 new remarks are answered and 11,063 pairs of drafts are laid out; some are already read. Finish the reading, make lessons, teach a copy, compare. [#26](https://github.com/deucebucket/clanker-mind/issues/26)

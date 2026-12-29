@@ -303,6 +303,7 @@ input::placeholder, textarea::placeholder {color:#657774}
 #idle {font:11px var(--mono);color:#7fbdba;position:absolute;right:18px;bottom:39px}
 #reflection {position:absolute;bottom:0;width:100%;padding:10px 18px;border-top:1px solid #2f5558;background:#0b242ae6;display:flex;align-items:center;gap:14px;min-height:48px}
 #reflection b {font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:#f6bd7a;flex-shrink:0}
+#reflection[data-phase=dream] b {color:#80e6cd}
 #reflection div {min-width:0;flex:1}
 #idea {display:block;font:18px/1.23 Georgia,serif;color:#f0f4ec;overflow-wrap:anywhere}
 #path {display:block;color:#80e6cd;font:12px/1.45 var(--mono);overflow-wrap:anywhere}
@@ -344,6 +345,20 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
 #history {overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 24px 20px;overflow-wrap:anywhere}
 .thought {padding:17px 0;border-bottom:1px solid var(--line)}
 .thoughtmeta {font:11px/1.4 var(--mono);color:var(--dim);flex-wrap:wrap}
+.thoughtmeta .thought-kind {color:var(--you)}
+.thoughtmeta .thought-ground {color:var(--dim)}
+.thought[data-phase=dream] .thoughtmeta .thought-phase {color:#176356}
+.thought[tabindex] {cursor:pointer}
+.thought[aria-expanded=true] .expandmark {transform:rotate(225deg)}
+.expandmark {width:8px;height:8px;margin:0 4px;border-right:2px solid var(--you);border-bottom:2px solid var(--you);transform:rotate(45deg)}
+.thought[aria-expanded=true] .route {font-weight:600}
+.thought:focus-visible {outline:2px solid var(--signal);outline-offset:3px}
+.thought .why {margin:10px 0 0;padding:10px 12px;border-left:2px solid var(--signal);background:var(--panel);font-size:13px;color:var(--dim)}
+.thought .why h3 {margin:9px 0 3px;color:var(--text);font:600 12px/1.4 var(--mono)}
+.thought .why h3:first-child {margin-top:0}
+.thought .why p {font:13px/1.5 var(--font);margin:3px 0}
+.thought .why ul {margin:3px 0;padding-left:19px}
+.thought .why time {color:var(--text)}
 .thought p {font:22px/1.25 Georgia,serif;margin:7px 0}
 .thought .route {font:13px/1.4 var(--mono);color:var(--you);margin-top:6px}
 #journalstatus:empty {display:none}
@@ -397,7 +412,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
         <g id="sites"></g>
       </svg>
       <div id="idle"></div>
-      <div id="reflection"><b>Idle thought</b><div><span id="idea"></span><span id="path">Waiting for an association</span></div><button type="button" id="pause" title="Pause idle updates on this screen" aria-pressed="false">Pause</button></div>
+      <div id="reflection" data-phase="idle"><b id="thought-state">Idle</b><div><span id="idea"></span><span id="path">Waiting for an association</span></div><button type="button" id="pause" title="Pause idle updates on this screen" aria-pressed="false">Pause</button></div>
       <div class="num" id="clock">At rest</div>
       <div id="now" aria-live="polite">Select a point to explore how a reply takes shape.</div>
     </div>
@@ -430,7 +445,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
   <section class="chat" aria-label="Conversation">
     <div class="chathead"><nav id="chatviews" aria-label="Conversation views" role="tablist"><button role="tab" data-view="chat" aria-selected="true">Chat</button><button role="tab" data-view="thoughts" aria-selected="false">Thoughts</button></nav><div id="keeping" hidden><button class="ghost" id="clear" type="button">New conversation</button></div></div>
     <section id="thoughts" aria-label="Shared thought log">
-      <div class="journalhead"><div><h2>Thought log</h2><span>Shared by everyone · Idle output only</span></div><button id="latest" class="ghost" type="button" hidden>Latest ↑</button></div>
+      <div class="journalhead"><div><h2>Thought log</h2><span>Shared by everyone · Select an entry to see why</span></div><button id="latest" class="ghost" type="button" hidden>Latest ↑</button></div>
       <div id="history" tabindex="0"><div id="entries"></div>
         <p id="journalstatus" role="status"></p>
         <div id="pagination"><button class="ghost" id="newer" hidden>Newer</button><button class="ghost" id="older" hidden>Older</button></div>
@@ -567,10 +582,90 @@ function activate(r,parts,measured,ties,margin) {
   wire("M872 910 C850 793 994 842 1036 608 Q1057 567 1090 541",Number(SITES.learn.g.dataset.level));
 }
 let lastTick=0, sampling=false, paused=false;
+function thoughtState(phase) {
+  const bar=$("reflection"), label=$("thought-state");
+  bar.dataset.phase=phase;
+  label.textContent=phase === "dream" ? "Dreaming" : phase==="review" ? "Review" : "Idle";
+}
+function routeKind(row) {
+  const source=row.source || "legacy";
+  if (source === "legacy") return "Earlier entry";
+  if (row.continued) return "Connected";
+  if (source === "recent" || source === "revisit") return "Revisited";
+  return "New association";
+}
+function thoughtGround(row) {
+  if (row.grounded === true) return "Linked words";
+  if (row.grounded === false) return "Possible";
+  return "Unrecorded";
+}
+function explainThought(row, index) {
+  const details=el("div","why"); details.id="why-"+row.at+"-"+index; details.hidden=true;
+  const h=(name)=>details.append(el("h3",null,name));
+  const p=(value)=>details.append(el("p",null,value));
+  const source=row.source || "legacy";
+  if(row.review){
+    const r=row.review;
+    h("Why Clanker revisited this decision");
+    p("A later turn gave Clanker a chance to check an earlier prediction. It reviews the largest prediction errors first.");
+    h("What happened");
+    p("The original prediction differed from the next estimate of the speaker’s state by "+r.miss.toFixed(2)+" points across seven scales.");
+    h("What might have changed");
+    p("Clanker recalculated the effect of its reply and "+r.alternatives+(r.alternatives===1?" alternative":" alternatives")+" using its latest weights. The highest scoring alternative originally trailed by "+r.margin.toFixed(4)+" points.");
+    p("The two updated predictions differ by "+r.shift.toFixed(2)+" points. Only one reply was sent, so Clanker cannot know how the other would have landed.");
+    p("Both distances use root mean square error on a 0–255 scale. No chat text is kept in this log.");
+    return details;
+  }
+  h("Why this path");
+  const sourceText={
+    explore:"It scanned a rotating slice of associations.",
+    thread:"It continued from the last word of the previous path.",
+    recent:"It returned to a familiar word that came up at least twice since the last memory update.",
+    revisit:"It started from a middle word in an earlier path.",
+    legacy:"This older entry has no recorded source details."
+  }[source] || "The source details are unavailable.";
+  p(sourceText);
+  const evidence=row.evidence;
+  if(!evidence) { p("Detailed evidence was not recorded for this entry."); }
+  else {
+    if(Number(evidence.prior_at)>0) {
+      const prior=new Date(evidence.prior_at);
+      p("The earlier cue came from "+prior.toLocaleString()+".");
+    }
+    const path=Array.isArray(row.path)?row.path:[];
+    const links=Array.isArray(evidence.links)?evidence.links:[];
+    h("How often each path pair appeared together");
+    if(path.length>1 && links.length) {
+      const list=el("ul");
+      for(let i=0;i<Math.min(path.length-1,links.length);i++) list.append(el("li",null,`${path[i]} and ${path[i+1]} · ${links[i].toLocaleString()} ${links[i]===1?"time":"times"}`));
+      details.append(list);
+    } else p("No counts for path pairs were recorded.");
+    if(Number(evidence.support)>0) p(`Several routes led here. Their combined weight was ${Number(evidence.support).toFixed(3)}.`);
+    else p("It followed a single path. No new link had enough independent routes in this check.");
+    const fragment=Array.isArray(row.fragment)?row.fragment:[];
+    const orders=Array.isArray(evidence.orders)?evidence.orders:[];
+    if(fragment.length){
+      h("Why these words");
+      p("Clanker began with “"+fragment[0]+"” from the path. It used learned word order to compare three possible continuations and where to stop.");
+    }
+    h("How often each word followed the last");
+    if(fragment.length>1 && orders.length) {
+      const list=el("ul");
+      for(let i=0;i<Math.min(fragment.length-1,orders.length);i++) list.append(el("li",null,`${fragment[i]} then ${fragment[i+1]} · ${orders[i].toLocaleString()} times`));
+      details.append(list);
+      if(evidence.endings>=2) p("Clanker saw a sentence end after the final pair "+evidence.endings+" times.");
+      else p("It stopped without a well established ending.");
+    } else p("No wording met the evidence threshold.");
+  }
+  if(evidence) p("Word links alone cannot establish whether the idea is true.");
+  return details;
+}
 $("pause").addEventListener("click",()=>{
   paused=!paused;
   $("pause").setAttribute("aria-pressed",paused);
   $("pause").textContent=paused?"Resume":"Pause";
+  $("thought-state").textContent=paused?"Paused":"Idle";
+  $("reflection").dataset.phase="idle";
   if(!paused) {reflection(); updateLog();}
 });
 async function reflection() {
@@ -581,15 +676,29 @@ async function reflection() {
     if(!response.ok) throw Error();
     const sample=await response.json();
     if (paused || playing) return;
-    if(!sample.tick || sample.age_ms>8500 || !sample.checked) {
+    if(sample.review && sample.age_ms<=8500){
+      thoughtState("review");
+      if(sample.tick===lastTick) return;
+      lastTick=sample.tick;
+      $("idle").textContent="Comparing predictions";
+      $("idea").textContent="Prediction error · "+sample.review.miss.toFixed(2);
+      $("idea").title=$("idea").textContent;
+      $("path").textContent=sample.review.alternatives+(sample.review.alternatives===1?" alternative":" alternatives")+" · predicted difference "+sample.review.shift.toFixed(2);
+      if(!still) SITES.judge.light.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:1450});
+      updateLog(); return;
+    }
+    if(!sample.tick || !Number.isFinite(sample.age_ms) || sample.age_ms>8500 || !sample.checked) {
+      thoughtState("idle");
       $("idle").textContent=""; $("idler").setAttribute("opacity",0); return;
     }
-    $("idle").textContent=sample.checked+" paths · "+sample.inferred+" candidates";
+    thoughtState(sample.phase);
+    if($("clock").textContent==="At rest") $("clock").textContent="Between turns";
+    $("idle").textContent=sample.checked+" paths · "+sample.inferred+" "+(sample.inferred === 1 ? "candidate" : "candidates");
     $("idle").title="Background check "+sample.tick+" · strongest indirect support "+sample.strength.toFixed(3);
     if(sample.tick===lastTick) return;
     lastTick=sample.tick;
     if(sample.path?.length) {
-      $("path").textContent=sample.path.join(" → ");
+      $("path").textContent=sample.path.join(" → ")+" · "+routeKind(sample);
       $("idea").textContent=(sample.fragment||[]).join(" ");
       $("idea").title=$("idea").textContent;
       updateLog();
@@ -606,7 +715,7 @@ async function reflection() {
     const angle=sample.checked%360;
     dial.setAttribute("transform","rotate("+angle+")");
     if(!still) dial.animate([{transform:"rotate(0deg)"},{transform:"rotate("+(360+angle)+"deg)"}],{duration:1950,easing:"ease-in-out"});
-  } catch { $("idle").textContent=""; }
+  } catch { thoughtState("idle"); $("idle").textContent=""; }
   finally { sampling=false; }
 }
 let selected = null, summary = $("now").textContent;
@@ -692,6 +801,8 @@ function showState(st) {
   for (const [k, v] of [["words", st.words.toLocaleString()], ["people met", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
     let b = stats.querySelector(`[data-of="${k}"]`);
     if (!b) { const s = el("span"); b = el("b"); b.dataset.of = k; s.append(b, " " + k); stats.append(s); if (k === "outlook") s.replaceChildren(k + " ", b); }
+    if(k==="people met") b.nextSibling.textContent=st.known===1?" person met":" people met";
+    if(k==="replies measured") b.nextSibling.textContent=st.turns===1?" reply measured":" replies measured";
     if (b.textContent === v) continue;
     if (b.textContent) { b.classList.add("new"); setTimeout(() => b.classList.remove("new"), 900); }
     b.textContent = v;
@@ -905,10 +1016,10 @@ $("say").addEventListener("submit", async e => {
   $("send").disabled = true; $("oops").textContent = ""; $("log").querySelector(".hello")?.remove(); $("text").value = "";
   const mine = bubble("you", who, text);
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
-  gauge("processor", "measuring", 0); playing = true;
+  gauge("processor", "measuring", 0); playing = true; $("thought-state").textContent="Replying"; $("reflection").dataset.phase="idle";
   try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure, out.measured, out.ties_added, out.roles); }
-  catch (err) { mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); }
-  finally { playing = false; $("send").disabled = false; if (!touch) $("text").focus(); }
+  catch (err) { mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); $("thought-state").textContent="Idle"; }
+  finally { playing = false; $("thought-state").textContent=paused?"Paused":"Idle"; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
 $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classList.toggle("open"); $("shelfbtn").setAttribute("aria-expanded", open); if (open) { tab("chat"); $("book").focus(); } });
 $("shelf").addEventListener("submit", async e => {
@@ -945,6 +1056,7 @@ const pages=[null];
 let logRequest=0, logTime=0, olderCursor=null;
 function updateLog(){
   if(document.body.dataset.tab!=="thoughts" || paused) return;
+  if($("entries").querySelector('.thought[aria-expanded="true"]')) { $("latest").hidden=false; return; }
   if(pages.length>1 || $("history").scrollTop>4) { $("latest").hidden=false; return; }
   showPage(false);
 }
@@ -954,19 +1066,34 @@ async function showPage(jump=true){
     const response=await fetch("/thoughts"+(cursor===null?"":"?before="+cursor));
     if(!response.ok) throw Error();
     const {rows,before}=await response.json();
-    if(request!==logRequest || (!jump && (paused || $("history").scrollTop>4))) return;
+    if(request!==logRequest || (!jump && (paused || $("history").scrollTop>4 || $("entries").querySelector('.thought[aria-expanded="true"]')))) return;
     const stamp=rows[0]?.at;
     if(!jump && stamp===logTime && !$("journalstatus").textContent) return;
     logTime=stamp;
-    const items=rows.map(row=>{
+    const items=rows.map((row,index)=>{
       const item=el("article","thought"), meta=el("div","thoughtmeta");
+      const phase=row.phase || "idle", source=row.source || "legacy";
+      item.dataset.phase=phase; item.dataset.source=source; item.dataset.continued=String(row.continued === true); item.dataset.grounded=String(row.grounded === true);
       const date=new Date(row.at);
       const time=el("time",null,date.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"}));
       time.dateTime=date.toISOString();
-      meta.append(time,el("span",null,row.checked+" paths · "+row.inferred+" candidates"));
+      meta.append(time,el("span","thought-phase",phase==="review"?"Decision review":phase==="dream"?"Dreaming":"Idle"));
       item.append(meta);
-      if(row.fragment.length) item.append(el("p",null,row.fragment.join(" ")));
-      item.append(el("div","route",row.path.join(" → ")));
+      if(row.review){
+        const r=row.review;
+        meta.append(el("span","thought-kind",r.alternatives+(r.alternatives===1?" alternative":" alternatives")));
+        item.append(el("p",null,"Prediction error · "+r.miss.toFixed(2)),el("div","route","Alternative forecast · "+r.shift.toFixed(2)+" points apart"));
+      }else{
+        meta.append(el("span","thought-kind",routeKind({...row,source})),el("span",null,`${row.checked} paths · ${row.inferred} ${row.inferred === 1 ? "candidate" : "candidates"}`));
+        if(row.fragment.length) item.append(el("p",null,row.fragment.join(" ")));
+        item.append(el("div","route",row.path.join(" → ")));
+      }
+      meta.append(el("span","expandmark"));
+      const why=explainThought(row,index); item.append(why);
+      item.setAttribute("role","button"); item.tabIndex=0; item.setAttribute("aria-expanded","false"); item.setAttribute("aria-controls",why.id);
+      const toggle=()=>{const open=item.getAttribute("aria-expanded")==="true";item.setAttribute("aria-expanded",String(!open));why.hidden=open;};
+      item.addEventListener("click",toggle);
+      item.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target===item){event.preventDefault();toggle();}});
       return item;
     });
     $("entries").replaceChildren(...items);
@@ -992,7 +1119,11 @@ function tab(name) {
 document.querySelectorAll(".tabs button,#chatviews button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab||b.dataset.view)));
 buildBrain(); buildChans(); drawWeb([]); inspect(null);
 reflection(); setInterval(reflection, 2100);
-refresh(); setInterval(refresh, 10000); document.addEventListener("visibilitychange", refresh);
+refresh(); setInterval(refresh, 10000); document.addEventListener("visibilitychange", () => {
+  refresh();
+  if (document.hidden) { thoughtState("idle"); }
+  else reflection();
+});
 $("reload").addEventListener("click", () => location.reload());
 </script>
 </body>

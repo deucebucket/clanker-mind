@@ -39,8 +39,11 @@
 //! carry the header `X-Clanker: 1`, which a page on another site cannot
 //! send.
 
+#[path = "clanker-mind/review.rs"]
+mod review;
 #[path = "clanker-mind/thoughts.rs"]
 mod thoughts;
+use review::{Review, Reviews};
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -51,9 +54,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use clanker_memory::Entry;
 #[cfg(test)]
 use clanker_memory::Part;
+use clanker_memory::{Entry, IdleCycle, IdleOutput, Origin, Reflection};
 use clanker_mind::{
     Audit, Composed, Disposition, EngineProcess, Meter, Mind, Rating, Ratings, Reply, Side, Tally,
     Usage, Version, KEPT,
@@ -184,6 +187,8 @@ struct Shared {
     mind: Mutex<Mind<EngineProcess>>,
     reflection: Mutex<Option<ReflectionSample>>,
     journal: PathBuf,
+    last_turn: Mutex<Instant>,
+    reviews: Mutex<Reviews>,
     pace: Mutex<Pace>,
     exposure: Exposure,
     tally: Mutex<Tally>,
@@ -196,14 +201,16 @@ struct Shared {
     version: Version,
 }
 
-/// The latest idle output, independent of chat and learning.
+enum Activity {
+    Association(IdleOutput, u32),
+    Review(Review),
+}
+
+/// Only the display and journal consume these outputs.
 struct ReflectionSample {
     tick: u64,
-    checked: usize,
-    inferred: usize,
-    strength: f64,
-    path: Vec<String>,
-    fragment: Vec<String>,
+    output: Activity,
+    version: String,
     at: Instant,
 }
 
@@ -360,6 +367,8 @@ fn main() -> io::Result<()> {
     let shared = Shared {
         mind: Mutex::new(mind),
         reflection: Mutex::new(None),
+        last_turn: Mutex::new(Instant::now()),
+        reviews: Mutex::new(Reviews::default()),
         journal: store.with_file_name({
             let mut name = store
                 .file_name()
@@ -391,7 +400,11 @@ fn main() -> io::Result<()> {
         let _reflector = std::thread::Builder::new()
             .name("idle-reflection".to_owned())
             .spawn_scoped(threads, move || {
-                let mut tick = since_1970();
+                // The same weights and sequence of inputs produce the same
+                // exploration. Wall time is only metadata and a nap clock.
+                let mut tick = 0u64;
+                let mut cycle = IdleCycle::default();
+                let mut epoch = *hold(&shared.last_turn);
                 loop {
                     std::thread::sleep(Duration::from_secs(3));
                     if busy.load(SeqCst) != 0 {
@@ -404,24 +417,42 @@ fn main() -> io::Result<()> {
                         continue;
                     }
                     tick = tick.saturating_add(1);
-                    let reflected = mind.memory().reflect(tick);
-                    drop(mind);
-                    if reflected.path.is_empty() {
-                        continue;
+                    let last = *hold(&shared.last_turn);
+                    if epoch != last {
+                        cycle = IdleCycle::default();
+                        epoch = last;
                     }
+                    let at = since_1970();
+                    // Give observed surprises priority over free association.
+                    // Only numbers cross from an earlier turn into this review.
+                    let review = hold(&shared.reviews).next(mind.learned_contagion());
+                    let output = if let Some(review) = review {
+                        cycle = IdleCycle::default();
+                        Activity::Review(review)
+                    } else {
+                        let Some(out) = cycle.step(mind.memory(), tick, at, last.elapsed()) else {
+                            continue;
+                        };
+                        let endings = mind.memory().ending_count(&out.thought.fragment);
+                        Activity::Association(out, endings)
+                    };
+                    drop(mind);
                     let sample = ReflectionSample {
                         tick,
-                        checked: reflected.checked,
-                        inferred: reflected.inferred,
-                        strength: reflected.strength,
-                        path: reflected.path,
-                        fragment: reflected.fragment,
+                        output,
+                        version: shared.version.program.clone(),
                         at: Instant::now(),
                     };
-                    if let Err(e) = thoughts::append(&shared.journal, since_1970(), &sample) {
+                    // Disk latency cannot hold up a turn. A chat arriving
+                    // during the write supersedes this sample on screen.
+                    if let Err(e) = thoughts::append(&shared.journal, at, &sample) {
                         eprintln!("idle log unavailable: {e}");
+                        cycle = IdleCycle::default();
                     }
-                    *hold(&shared.reflection) = Some(sample);
+                    let guard = hold(&shared.last_turn);
+                    if *guard == epoch {
+                        *hold(&shared.reflection) = Some(sample);
+                    }
                 }
             });
         for stream in listener.incoming() {
@@ -649,6 +680,8 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 );
             }
             let mut mind = hold(&shared.mind);
+            // Invalidate an in-flight dream before doing any turn work.
+            wake(shared);
             let turns_before = mind.turns_learned_from();
             let ties_before = mind.memory().talk_ties();
             let meter = Meter::start(mind.reader().id());
@@ -669,6 +702,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             );
             let reply = mind.hear(&who, text)?;
             let measured = mind.turns_learned_from() > turns_before;
+            hold(&shared.reviews).observe(&who, &reply, measured);
             let ties_added = mind.memory().talk_ties().saturating_sub(ties_before);
             let used = meter.read();
             hold(&shared.tally).add(&used);
@@ -724,6 +758,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             }
             let lines = lines_of(lines);
             let mut mind = hold(&shared.mind);
+            hold(&shared.reviews).clear(&who);
             let done = if path == "/new" {
                 mind.begin(&who)?;
                 true
@@ -756,6 +791,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 return respond(stream, "400 Bad Request", "text/plain", "give a text");
             }
             let mut mind = hold(&shared.mind);
+            wake(shared);
             let read = mind.read_book(&body)?;
             let json = format!(
                 "{{\"read\":{read},\"state\":{}}}",
@@ -1009,19 +1045,23 @@ fn state(
     )
 }
 
+fn wake(shared: &Shared) {
+    *hold(&shared.last_turn) = Instant::now();
+    *hold(&shared.reflection) = None;
+}
+
 fn reflection_json(sample: &Option<ReflectionSample>) -> String {
     match sample {
-        Some(sample) => format!(
-            "{{\"tick\":{},\"checked\":{},\"inferred\":{},\"strength\":{},\"path\":{},\"fragment\":{},\"age_ms\":{}}}",
-            sample.tick,
-            sample.checked,
-            sample.inferred,
-            sample.strength,
-            list(sample.path.iter().map(|word| quote(word))),
-            list(sample.fragment.iter().map(|word| quote(word))),
-            sample.at.elapsed().as_millis()
-        ),
-        None => "{\"tick\":0,\"checked\":0,\"inferred\":0,\"strength\":0,\"path\":[],\"fragment\":[],\"age_ms\":null}".to_owned(),
+        Some(sample) => {
+            let tick=sample.tick;
+            let age=sample.at.elapsed().as_millis();
+            let fields=match &sample.output{
+                Activity::Association(out,endings)=>thoughts::fields(out,*endings,&sample.version),
+                Activity::Review(review)=>thoughts::review_fields(review,&sample.version),
+            };
+            format!(r#"{{"tick":{tick},{fields},"age_ms":{age}}}"#)
+        },
+        None => r#"{"tick":0,"checked":0,"inferred":0,"strength":0,"path":[],"fragment":[],"age_ms":null}"#.to_owned(),
     }
 }
 
@@ -1074,11 +1114,24 @@ mod tests {
         );
         let sample = Some(ReflectionSample {
             tick: 7,
-            checked: 12,
-            inferred: 3,
-            strength: 0.25,
-            path: vec!["start".to_owned(), "mid\"\nword".to_owned()],
-            fragment: vec!["end".to_owned()],
+            version: "test".into(),
+            output: Activity::Association(
+                IdleOutput {
+                    origin: Origin::Explore,
+                    dreaming: false,
+                    links: [2, 4],
+                    orders: vec![],
+                    prior_at: 0,
+                    thought: Reflection {
+                        checked: 12,
+                        inferred: 3,
+                        strength: 0.25,
+                        path: vec!["start".to_owned(), "mid\"\nword".to_owned()],
+                        fragment: vec!["end".to_owned()],
+                    },
+                },
+                0,
+            ),
             at: Instant::now(),
         });
         let json = reflection_json(&sample);

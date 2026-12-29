@@ -1,0 +1,210 @@
+//! Transient attention between turns. Only observed weights supply evidence.
+//! A cue is one word plus metadata. No generated wording returns to the cycle.
+use super::{MemoryStore, Reflection};
+use std::collections::VecDeque;
+use std::time::Duration;
+
+const CUES: usize = 16;
+const QUIET: u64 = 60;
+const NAP: u64 = 18;
+
+/// Why the graph walk started at this word.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Origin {
+    /// Sample different parts of settled memory.
+    Explore,
+    /// Continue from the last endpoint.
+    Thread,
+    /// Recently reinforced, already familiar word.
+    Recent,
+    /// Reconsider the middle word of an earlier association.
+    Revisit,
+}
+impl Origin {
+    /// Stable label for the public output journal.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Explore => "explore",
+            Self::Thread => "thread",
+            Self::Recent => "recent",
+            Self::Revisit => "revisit",
+        }
+    }
+}
+
+#[derive(Default)]
+/// A short-lived trail of individual cues. Reset it on a real conversation.
+pub struct IdleCycle {
+    tip: Option<(String, u64)>,
+    bridges: VecDeque<(String, u64)>,
+    visited: VecDeque<String>,
+    last_dream: Option<String>,
+}
+/// Evidence for the output display only. No field is used to train the mind.
+#[derive(Debug, PartialEq)]
+pub struct IdleOutput {
+    /// The actual walk and its generated words.
+    pub thought: Reflection,
+    /// How the first word was selected.
+    pub origin: Origin,
+    /// True during a quiet period of reduced graph work.
+    pub dreaming: bool,
+    /// Time of the specific earlier association supplying the cue, if any.
+    pub prior_at: u64,
+    /// Settled co-occurrences for the two path edges.
+    pub links: [u32; 2],
+    /// Settled observations of successive pairs of spoken words.
+    pub orders: Vec<u32>,
+}
+impl IdleOutput {
+    /// Local evidence only. This is not a test of meaning or truth.
+    pub fn grounded(&self) -> bool {
+        let words = &self.thought.fragment;
+        words.len() >= 2
+            && self.orders.len() + 1 == words.len()
+            && self.orders.iter().all(|n| *n >= 2)
+            && words.iter().any(|w| self.thought.path.contains(w))
+    }
+}
+impl MemoryStore {
+    /// Observed punctuation immediately following this final word pair.
+    pub fn ending_count(&self, words: &[String]) -> u32 {
+        self.all.voice.endings(words, &self.fresh.voice)
+    }
+    /// Count whether each three-word window occurs in settled evidence.
+    pub fn supported_triplets(&self, words: &[String]) -> bool {
+        self.all.voice.supported_triplets(words, &self.fresh.voice)
+    }
+    /// Check the word adjacency evidence for a fragment, including a baseline.
+    pub fn settled_chain(&self, words: &[String]) -> bool {
+        self.all.voice.settled_chain(words, &self.fresh.voice)
+    }
+}
+
+impl IdleCycle {
+    /// The quiet clock is monotonic and measured from the last conversation.
+    /// This schedules work only. It never prescribes words or modifies weights.
+    pub fn dreaming(quiet: Duration) -> bool {
+        quiet.as_secs() % (QUIET + NAP) >= QUIET
+    }
+
+    /// Inspect a single bounded graph slice. The timestamp identifies an
+    /// output for display. The seed changes the sample, never the counts.
+    pub fn step(
+        &mut self,
+        store: &MemoryStore,
+        tick: u64,
+        at: u64,
+        quiet: Duration,
+    ) -> Option<IdleOutput> {
+        let dreaming = Self::dreaming(quiet);
+        let graph = &store.all.company;
+        let fresh = &store.fresh.company;
+        let (origin, seed, prior_at) = if dreaming {
+            // Never consult a transcript or replay a previous fragment.
+            self.tip = None;
+            if let Some(word) = graph
+                .dream_seed(fresh, tick)
+                .filter(|w| self.last_dream.as_ref() != Some(w))
+            {
+                (Origin::Recent, word, 0)
+            } else {
+                let (word, time) = self.bridges.pop_front()?;
+                (Origin::Revisit, word, time)
+            }
+        } else if let Some((word, time)) = self.tip.take() {
+            (Origin::Thread, word, time)
+        } else {
+            (Origin::Explore, String::new(), 0)
+        };
+        if dreaming {
+            self.last_dream = Some(seed.clone());
+        }
+        let (checked, inferred, strength, path) = if origin == Origin::Explore {
+            graph.reflect(fresh, tick)
+        } else {
+            graph.reflect_from(fresh, tick.wrapping_mul(7919), &seed)
+        };
+        let [_, bridge, end] = path.as_slice() else {
+            return None;
+        };
+        let links = graph.settled_links(&path, fresh);
+        if links.contains(&0) {
+            return None;
+        }
+        if !dreaming {
+            // End a thread when it circles back. A different rotation will
+            // start on the next check. Keep only individual word cues.
+            if origin == Origin::Explore {
+                self.visited.clear();
+            }
+            if self.visited.is_empty() {
+                self.visited.push_back(path[0].clone());
+            }
+            if !self.visited.contains(end) && self.visited.len() < CUES {
+                self.tip = Some((end.clone(), at));
+                self.visited.push_back(end.clone());
+            }
+            if self.bridges.len() == CUES {
+                self.bridges.pop_front();
+            }
+            self.bridges.push_back((bridge.clone(), at));
+        }
+        let voice = &store.all.voice;
+        let mut fragment = voice.reflect_grounded(&path, tick, &store.fresh.voice);
+        let mut orders = voice.settled_orders(&fragment, &store.fresh.voice);
+        if fragment.len() < 2
+            || fragment.len() > 7
+            || orders.len() + 1 != fragment.len()
+            || orders.iter().any(|n| *n < 2)
+            || !fragment.iter().any(|w| path.contains(w))
+        {
+            fragment.clear();
+            orders.clear();
+        }
+        Some(IdleOutput {
+            thought: Reflection {
+                checked,
+                inferred,
+                strength,
+                path,
+                fragment,
+            },
+            origin,
+            dreaming,
+            prior_at,
+            links,
+            orders,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn naps_follow_quiet_time_and_do_not_depend_on_viewer_count() {
+        for cycle in 0..1200 {
+            for (s, nap) in [(0, false), (59, false), (60, true), (77, true), (78, false)] {
+                assert_eq!(
+                    IdleCycle::dreaming(Duration::from_secs(cycle * 78 + s)),
+                    nap
+                );
+            }
+        }
+    }
+    #[test]
+    fn quiet_without_any_learned_graph_is_silent() {
+        let empty = MemoryStore {
+            path: Default::default(),
+            all: Default::default(),
+            fresh: Default::default(),
+            settled: 0,
+            durable: false,
+        };
+        let mut idle = IdleCycle::default();
+        for t in 0..200 {
+            assert!(idle.step(&empty, t, t, Duration::from_secs(t)).is_none());
+        }
+    }
+}
