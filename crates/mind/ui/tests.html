@@ -76,7 +76,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
-    <p class="note">Latest trials · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
+    <p class="note">Latest trials · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -161,6 +161,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     </details>
     <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
     <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. That left 120,444 candidates for review. If a paragraph lost words during sentence splitting, the entire paragraph was held. A separate lab copy read 37 of 54 manually inspected paragraphs from three books. Review caught a fragment that the screen missed. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
+    <h3 id="perspective">Who feels happy? <small class="below">29 Dec · experimental</small></h3>
+    <p>Clanker read “I am happy.” as positive for the speaker but negative for the listener. The trial used learned word order to check whether the speaker described their own state. In this case it stopped treating the listener as the target.</p>
+    <div class="checks">
+      <div><b>103 → 164</b>Listener valence for “I am happy.” Neutral is 128. The speaker stayed at 171.</div>
+      <div><b>41 of 44</b>Below-neutral readings that crossed above neutral across 72 test inputs</div>
+      <div><b>328 of 328</b>Controls stayed unchanged, including negations, quotations and third parties</div>
+      <div><b>0 of 72</b>Replies changed in 24 three-turn conversations</div>
+    </div>
+    <details><summary>Did Clanker use the new reading?</summary>
+      <p>Across 400 paired inputs the listener reading changed 46 times. Speaker readings stayed the same. The trial used existing word counts and a narrow grammar rule. There were no independent human ratings of emotional fit.</p>
+      <p>In the conversations the effect reached Clanker’s own mood, but the reply scorer still used the speaker’s reading. After “I am not happy.” one response was “I am happy.” <a href="https://github.com/deucebucket/clanker-mind/issues/87">Perspective trial</a></p>
+      <p>In 12 chats Clanker was asked how the speaker had said they felt. No draft repeated the feeling word from the earlier report. Each positive and negative pair got the same final reply. This check can miss paraphrases.</p>
+      <p>A separate question search tried to clarify a doubtful report using learned word sequences. It mentioned the action or object in 18 of 36 cases. None contained both. Adding stricter checks removed all 18. No experimental question was sent to a visitor.</p>
+    </details>
     <h3 id="uncertainty">When a speaker doubts a report <small class="below">29 Dec · experimental</small></h3>
     <div class="checks">
       <div><b>84 of 96</b>Histories with the expected names and uncertainty status</div>
