@@ -4,7 +4,7 @@
 //! Only the owner may rate, so that strangers cannot spoil the mind. The key
 //! that proves it is made here the first time and never leaves by the public
 //! address. Ratings are written down apart from the mind, so they outlast it
-//! and can teach the next one.
+//! without storing the conversation.
 
 use crate::Version;
 use std::collections::VecDeque;
@@ -16,15 +16,13 @@ use std::path::{Path, PathBuf};
 /// Replies that can still be rated.
 const RATEABLE: usize = 500;
 
-/// A remark and the reply it got, waiting to be rated.
+/// Enough information to validate a rating without retaining the text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Exchange {
     /// Which reply it is.
     pub id: u64,
-    /// What was said to the mind.
-    pub heard: String,
-    /// What it answered.
-    pub said: String,
+    /// Number of selectable positions in the reply.
+    pub words: usize,
 }
 
 /// A verdict on one reply.
@@ -111,8 +109,8 @@ impl Ratings {
                 == 0
     }
 
-    /// Remember a reply so that it can be rated, and give its number.
-    pub fn said(&mut self, heard: &str, said: &str) -> u64 {
+    /// Record the reply length so it can be rated, and give its number.
+    pub fn said(&mut self, said: &str) -> u64 {
         let id = self.next;
         self.next += 1;
         if self.recent.len() >= RATEABLE {
@@ -120,8 +118,7 @@ impl Ratings {
         }
         self.recent.push_back(Exchange {
             id,
-            heard: heard.to_owned(),
-            said: said.to_owned(),
+            words: said.split_whitespace().count(),
         });
         id
     }
@@ -129,25 +126,18 @@ impl Ratings {
     /// Write a rating down with the `version` that gave the reply, and give back what it was about. The last rating
     /// of a reply is the one that counts. `None` when the reply is too old to
     /// rate or has no such words.
-    pub fn rate(
-        &self,
-        rating: &Rating,
-        version: &Version,
-        quote: impl Fn(&str) -> String,
-    ) -> io::Result<Option<Exchange>> {
+    pub fn rate(&self, rating: &Rating, version: &Version) -> io::Result<Option<Exchange>> {
         let Some(about) = self.recent.iter().find(|e| e.id == rating.id) else {
             return Ok(None);
         };
-        let words = about.said.split_whitespace().count();
+        let words = about.words;
         if rating.wrong.iter().any(|&w| w >= words) {
             return Ok(None);
         }
         let line = format!(
-            "{{{},\"id\":{},\"heard\":{},\"said\":{},\"good\":{},\"wrong\":{:?}}}\n",
+            "{{{},\"id\":{},\"words\":{words},\"good\":{},\"wrong\":{:?}}}\n",
             version.fields(),
             about.id,
-            quote(&about.heard),
-            quote(&about.said),
             rating.good.map_or("null".to_owned(), |g| g.to_string()),
             rating.wrong
         );
@@ -204,7 +194,7 @@ mod tests {
             taught: "def".to_owned(),
         };
         for n in 0..2_000u64 {
-            let id = ratings.said(&format!("remark {n}"), "one two three");
+            let id = ratings.said("one two three");
             assert_eq!(id, n + 7);
             let old = id.saturating_sub(RATEABLE as u64);
             for (id, places, fits) in [
@@ -217,15 +207,15 @@ mod tests {
                     good: Some(n % 2 == 0),
                     wrong: places,
                 };
-                let about = ratings
-                    .rate(&rating, &version, |t| format!("{t:?}"))
-                    .unwrap();
+                let about = ratings.rate(&rating, &version).unwrap();
                 assert_eq!(about.is_some(), fits, "{n}");
                 written += usize::from(fits);
             }
         }
         let text = fs::read_to_string(folder.join("ratings.jsonl")).unwrap();
         assert_eq!(text.lines().count(), written);
+        assert!(!text.contains("one two three"));
+        assert!(text.lines().all(|line| line.contains("\"words\":3,")));
         let marks = format!("{{{},", version.fields());
         assert!(text.lines().all(|line| line.starts_with(&marks)));
         fs::remove_dir_all(folder).unwrap();

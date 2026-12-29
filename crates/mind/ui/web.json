@@ -1,0 +1,881 @@
+{
+  "date": "2026-12-29",
+  "full": {
+    "All": {
+      "cases": 5362,
+      "order": 2916,
+      "hit": {
+        "before": 723,
+        "after": 785,
+        "gains": 84,
+        "losses": 22
+      },
+      "top": {
+        "before": 75,
+        "after": 77,
+        "gains": 4,
+        "losses": 2
+      },
+      "generated": 537,
+      "drafts": 100,
+      "winners": 17,
+      "lengths": [
+        6.423,
+        6.415
+      ]
+    },
+    "people": {
+      "cases": 3000,
+      "order": 1147,
+      "hit": {
+        "before": 207,
+        "after": 222,
+        "gains": 17,
+        "losses": 2
+      },
+      "top": {
+        "before": 26,
+        "after": 25,
+        "gains": 0,
+        "losses": 1
+      },
+      "generated": 300,
+      "drafts": 39,
+      "winners": 6,
+      "lengths": [
+        5.797,
+        5.793
+      ]
+    },
+    "story": {
+      "cases": 2362,
+      "order": 1769,
+      "hit": {
+        "before": 516,
+        "after": 563,
+        "gains": 67,
+        "losses": 20
+      },
+      "top": {
+        "before": 49,
+        "after": 52,
+        "gains": 4,
+        "losses": 1
+      },
+      "generated": 237,
+      "drafts": 61,
+      "winners": 11,
+      "lengths": [
+        7.215,
+        7.203
+      ]
+    },
+    "Unseen": {
+      "cases": 463,
+      "order": 195,
+      "hit": {
+        "before": 27,
+        "after": 32,
+        "gains": 5,
+        "losses": 0
+      },
+      "top": {
+        "before": 4,
+        "after": 4,
+        "gains": 0,
+        "losses": 0
+      },
+      "generated": 55,
+      "drafts": 5,
+      "winners": 1,
+      "lengths": [
+        5.291,
+        5.418
+      ]
+    },
+    "1\u20134": {
+      "cases": 584,
+      "order": 322,
+      "hit": {
+        "before": 82,
+        "after": 89,
+        "gains": 11,
+        "losses": 4
+      },
+      "top": {
+        "before": 7,
+        "after": 8,
+        "gains": 1,
+        "losses": 0
+      },
+      "generated": 51,
+      "drafts": 1,
+      "winners": 0,
+      "lengths": [
+        6.0,
+        6.0
+      ]
+    },
+    "5\u201349": {
+      "cases": 1138,
+      "order": 682,
+      "hit": {
+        "before": 136,
+        "after": 150,
+        "gains": 17,
+        "losses": 3
+      },
+      "top": {
+        "before": 11,
+        "after": 12,
+        "gains": 1,
+        "losses": 0
+      },
+      "generated": 105,
+      "drafts": 27,
+      "winners": 5,
+      "lengths": [
+        6.743,
+        6.8
+      ]
+    },
+    "50\u2013499": {
+      "cases": 1405,
+      "order": 794,
+      "hit": {
+        "before": 183,
+        "after": 198,
+        "gains": 22,
+        "losses": 7
+      },
+      "top": {
+        "before": 20,
+        "after": 21,
+        "gains": 1,
+        "losses": 0
+      },
+      "generated": 158,
+      "drafts": 29,
+      "winners": 4,
+      "lengths": [
+        5.867,
+        5.861
+      ]
+    },
+    "500+": {
+      "cases": 1772,
+      "order": 923,
+      "hit": {
+        "before": 295,
+        "after": 316,
+        "gains": 29,
+        "losses": 8
+      },
+      "top": {
+        "before": 33,
+        "after": 32,
+        "gains": 1,
+        "losses": 2
+      },
+      "generated": 168,
+      "drafts": 38,
+      "winners": 7,
+      "lengths": [
+        7.244,
+        7.149
+      ]
+    },
+    "Question": {
+      "cases": 1557,
+      "order": 673,
+      "hit": {
+        "before": 213,
+        "after": 230,
+        "gains": 23,
+        "losses": 6
+      },
+      "top": {
+        "before": 25,
+        "after": 24,
+        "gains": 0,
+        "losses": 1
+      },
+      "generated": 161,
+      "drafts": 28,
+      "winners": 4,
+      "lengths": [
+        6.484,
+        6.398
+      ]
+    },
+    "Statement": {
+      "cases": 3805,
+      "order": 2243,
+      "hit": {
+        "before": 510,
+        "after": 555,
+        "gains": 61,
+        "losses": 16
+      },
+      "top": {
+        "before": 50,
+        "after": 53,
+        "gains": 4,
+        "losses": 1
+      },
+      "generated": 376,
+      "drafts": 72,
+      "winners": 13,
+      "lengths": [
+        6.396,
+        6.423
+      ]
+    },
+    "Low valence": {
+      "cases": 1394,
+      "order": 875,
+      "hit": {
+        "before": 189,
+        "after": 217,
+        "gains": 34,
+        "losses": 6
+      },
+      "top": {
+        "before": 20,
+        "after": 21,
+        "gains": 1,
+        "losses": 0
+      },
+      "generated": 137,
+      "drafts": 30,
+      "winners": 5,
+      "lengths": [
+        6.686,
+        6.715
+      ]
+    },
+    "Middle valence": {
+      "cases": 2973,
+      "order": 1398,
+      "hit": {
+        "before": 395,
+        "after": 419,
+        "gains": 34,
+        "losses": 10
+      },
+      "top": {
+        "before": 46,
+        "after": 47,
+        "gains": 3,
+        "losses": 2
+      },
+      "generated": 293,
+      "drafts": 48,
+      "winners": 8,
+      "lengths": [
+        6.416,
+        6.413
+      ]
+    },
+    "High valence": {
+      "cases": 995,
+      "order": 643,
+      "hit": {
+        "before": 139,
+        "after": 149,
+        "gains": 16,
+        "losses": 6
+      },
+      "top": {
+        "before": 9,
+        "after": 9,
+        "gains": 0,
+        "losses": 0
+      },
+      "generated": 107,
+      "drafts": 22,
+      "winners": 4,
+      "lengths": [
+        6.103,
+        6.037
+      ]
+    },
+    "Short": {
+      "cases": 531,
+      "order": 42,
+      "hit": {
+        "before": 40,
+        "after": 40,
+        "gains": 0,
+        "losses": 0
+      },
+      "top": {
+        "before": 7,
+        "after": 7,
+        "gains": 0,
+        "losses": 0
+      },
+      "generated": 44,
+      "drafts": 1,
+      "winners": 0,
+      "lengths": [
+        6.159,
+        6.159
+      ]
+    },
+    "Medium": {
+      "cases": 2493,
+      "order": 1116,
+      "hit": {
+        "before": 278,
+        "after": 299,
+        "gains": 26,
+        "losses": 5
+      },
+      "top": {
+        "before": 27,
+        "after": 27,
+        "gains": 1,
+        "losses": 1
+      },
+      "generated": 254,
+      "drafts": 33,
+      "winners": 5,
+      "lengths": [
+        6.236,
+        6.256
+      ]
+    },
+    "Long": {
+      "cases": 2338,
+      "order": 1758,
+      "hit": {
+        "before": 405,
+        "after": 446,
+        "gains": 58,
+        "losses": 17
+      },
+      "top": {
+        "before": 41,
+        "after": 43,
+        "gains": 3,
+        "losses": 1
+      },
+      "generated": 239,
+      "drafts": 66,
+      "winners": 12,
+      "lengths": [
+        6.669,
+        6.632
+      ]
+    },
+    "First turn": {
+      "cases": 1444,
+      "order": 683,
+      "hit": {
+        "before": 143,
+        "after": 153,
+        "gains": 13,
+        "losses": 3
+      },
+      "top": {
+        "before": 15,
+        "after": 15,
+        "gains": 0,
+        "losses": 0
+      },
+      "generated": 142,
+      "drafts": 18,
+      "winners": 4,
+      "lengths": [
+        6.254,
+        6.261
+      ]
+    },
+    "Later": {
+      "cases": 3918,
+      "order": 2233,
+      "hit": {
+        "before": 580,
+        "after": 632,
+        "gains": 71,
+        "losses": 19
+      },
+      "top": {
+        "before": 60,
+        "after": 62,
+        "gains": 4,
+        "losses": 2
+      },
+      "generated": 395,
+      "drafts": 82,
+      "winners": 13,
+      "lengths": [
+        6.484,
+        6.471
+      ]
+    },
+    "Fifth or later": {
+      "cases": 1295,
+      "order": 766,
+      "hit": {
+        "before": 209,
+        "after": 223,
+        "gains": 23,
+        "losses": 9
+      },
+      "top": {
+        "before": 21,
+        "after": 21,
+        "gains": 1,
+        "losses": 1
+      },
+      "generated": 120,
+      "drafts": 29,
+      "winners": 3,
+      "lengths": [
+        6.375,
+        6.267
+      ]
+    }
+  },
+  "small": {
+    "All": {
+      "cases": 5362,
+      "order": 2928,
+      "hit": {
+        "before": 741,
+        "after": 801,
+        "gains": 81,
+        "losses": 21
+      },
+      "top": {
+        "before": 80,
+        "after": 82,
+        "gains": 6,
+        "losses": 4
+      },
+      "generated": 537,
+      "drafts": 116,
+      "winners": 22,
+      "lengths": [
+        3.723,
+        3.7
+      ]
+    },
+    "people": {
+      "cases": 3000,
+      "order": 1151,
+      "hit": {
+        "before": 212,
+        "after": 212,
+        "gains": 6,
+        "losses": 6
+      },
+      "top": {
+        "before": 28,
+        "after": 27,
+        "gains": 0,
+        "losses": 1
+      },
+      "generated": 300,
+      "drafts": 44,
+      "winners": 7,
+      "lengths": [
+        3.603,
+        3.587
+      ]
+    },
+    "story": {
+      "cases": 2362,
+      "order": 1777,
+      "hit": {
+        "before": 529,
+        "after": 589,
+        "gains": 75,
+        "losses": 15
+      },
+      "top": {
+        "before": 52,
+        "after": 55,
+        "gains": 6,
+        "losses": 3
+      },
+      "generated": 237,
+      "drafts": 72,
+      "winners": 15,
+      "lengths": [
+        3.873,
+        3.844
+      ]
+    },
+    "Unseen": {
+      "cases": 1016,
+      "order": 577,
+      "hit": {
+        "before": 129,
+        "after": 143,
+        "gains": 15,
+        "losses": 1
+      },
+      "top": {
+        "before": 14,
+        "after": 16,
+        "gains": 2,
+        "losses": 0
+      },
+      "generated": 99,
+      "drafts": 18,
+      "winners": 5,
+      "lengths": [
+        3.828,
+        3.798
+      ]
+    },
+    "1\u20134": {
+      "cases": 428,
+      "order": 204,
+      "hit": {
+        "before": 41,
+        "after": 45,
+        "gains": 5,
+        "losses": 1
+      },
+      "top": {
+        "before": 2,
+        "after": 2,
+        "gains": 0,
+        "losses": 0
+      },
+      "generated": 41,
+      "drafts": 4,
+      "winners": 1,
+      "lengths": [
+        3.317,
+        3.268
+      ]
+    },
+    "5\u201349": {
+      "cases": 1023,
+      "order": 579,
+      "hit": {
+        "before": 115,
+        "after": 123,
+        "gains": 15,
+        "losses": 7
+      },
+      "top": {
+        "before": 12,
+        "after": 11,
+        "gains": 0,
+        "losses": 1
+      },
+      "generated": 99,
+      "drafts": 19,
+      "winners": 2,
+      "lengths": [
+        3.515,
+        3.535
+      ]
+    },
+    "50\u2013499": {
+      "cases": 1507,
+      "order": 892,
+      "hit": {
+        "before": 207,
+        "after": 218,
+        "gains": 22,
+        "losses": 11
+      },
+      "top": {
+        "before": 28,
+        "after": 29,
+        "gains": 2,
+        "losses": 1
+      },
+      "generated": 161,
+      "drafts": 40,
+      "winners": 4,
+      "lengths": [
+        3.696,
+        3.665
+      ]
+    },
+    "500+": {
+      "cases": 1388,
+      "order": 676,
+      "hit": {
+        "before": 249,
+        "after": 272,
+        "gains": 24,
+        "losses": 1
+      },
+      "top": {
+        "before": 24,
+        "after": 24,
+        "gains": 2,
+        "losses": 2
+      },
+      "generated": 137,
+      "drafts": 35,
+      "winners": 10,
+      "lengths": [
+        3.949,
+        3.92
+      ]
+    },
+    "Question": {
+      "cases": 1557,
+      "order": 683,
+      "hit": {
+        "before": 218,
+        "after": 232,
+        "gains": 18,
+        "losses": 4
+      },
+      "top": {
+        "before": 25,
+        "after": 26,
+        "gains": 2,
+        "losses": 1
+      },
+      "generated": 161,
+      "drafts": 21,
+      "winners": 4,
+      "lengths": [
+        4.335,
+        4.298
+      ]
+    },
+    "Statement": {
+      "cases": 3805,
+      "order": 2245,
+      "hit": {
+        "before": 523,
+        "after": 569,
+        "gains": 63,
+        "losses": 17
+      },
+      "top": {
+        "before": 55,
+        "after": 56,
+        "gains": 4,
+        "losses": 3
+      },
+      "generated": 376,
+      "drafts": 95,
+      "winners": 18,
+      "lengths": [
+        3.46,
+        3.444
+      ]
+    },
+    "Low valence": {
+      "cases": 1394,
+      "order": 860,
+      "hit": {
+        "before": 195,
+        "after": 217,
+        "gains": 29,
+        "losses": 7
+      },
+      "top": {
+        "before": 19,
+        "after": 20,
+        "gains": 1,
+        "losses": 0
+      },
+      "generated": 137,
+      "drafts": 39,
+      "winners": 7,
+      "lengths": [
+        3.496,
+        3.504
+      ]
+    },
+    "Middle valence": {
+      "cases": 2973,
+      "order": 1410,
+      "hit": {
+        "before": 399,
+        "after": 424,
+        "gains": 32,
+        "losses": 7
+      },
+      "top": {
+        "before": 50,
+        "after": 51,
+        "gains": 4,
+        "losses": 3
+      },
+      "generated": 293,
+      "drafts": 52,
+      "winners": 9,
+      "lengths": [
+        3.887,
+        3.877
+      ]
+    },
+    "High valence": {
+      "cases": 995,
+      "order": 658,
+      "hit": {
+        "before": 147,
+        "after": 160,
+        "gains": 20,
+        "losses": 7
+      },
+      "top": {
+        "before": 11,
+        "after": 11,
+        "gains": 1,
+        "losses": 1
+      },
+      "generated": 107,
+      "drafts": 25,
+      "winners": 6,
+      "lengths": [
+        3.561,
+        3.467
+      ]
+    },
+    "Short": {
+      "cases": 531,
+      "order": 36,
+      "hit": {
+        "before": 35,
+        "after": 35,
+        "gains": 0,
+        "losses": 0
+      },
+      "top": {
+        "before": 7,
+        "after": 7,
+        "gains": 0,
+        "losses": 0
+      },
+      "generated": 44,
+      "drafts": 0,
+      "winners": 0,
+      "lengths": [
+        3.932,
+        3.932
+      ]
+    },
+    "Medium": {
+      "cases": 2493,
+      "order": 1117,
+      "hit": {
+        "before": 295,
+        "after": 316,
+        "gains": 23,
+        "losses": 2
+      },
+      "top": {
+        "before": 30,
+        "after": 31,
+        "gains": 2,
+        "losses": 1
+      },
+      "generated": 254,
+      "drafts": 46,
+      "winners": 9,
+      "lengths": [
+        3.917,
+        3.854
+      ]
+    },
+    "Long": {
+      "cases": 2338,
+      "order": 1775,
+      "hit": {
+        "before": 411,
+        "after": 450,
+        "gains": 58,
+        "losses": 19
+      },
+      "top": {
+        "before": 43,
+        "after": 44,
+        "gains": 4,
+        "losses": 3
+      },
+      "generated": 239,
+      "drafts": 70,
+      "winners": 13,
+      "lengths": [
+        3.477,
+        3.494
+      ]
+    },
+    "First turn": {
+      "cases": 1444,
+      "order": 678,
+      "hit": {
+        "before": 148,
+        "after": 152,
+        "gains": 10,
+        "losses": 6
+      },
+      "top": {
+        "before": 16,
+        "after": 15,
+        "gains": 0,
+        "losses": 1
+      },
+      "generated": 142,
+      "drafts": 21,
+      "winners": 4,
+      "lengths": [
+        3.563,
+        3.556
+      ]
+    },
+    "Later": {
+      "cases": 3918,
+      "order": 2250,
+      "hit": {
+        "before": 593,
+        "after": 649,
+        "gains": 71,
+        "losses": 15
+      },
+      "top": {
+        "before": 64,
+        "after": 67,
+        "gains": 6,
+        "losses": 3
+      },
+      "generated": 395,
+      "drafts": 95,
+      "winners": 18,
+      "lengths": [
+        3.78,
+        3.752
+      ]
+    },
+    "Fifth or later": {
+      "cases": 1295,
+      "order": 820,
+      "hit": {
+        "before": 208,
+        "after": 226,
+        "gains": 24,
+        "losses": 6
+      },
+      "top": {
+        "before": 21,
+        "after": 22,
+        "gains": 1,
+        "losses": 0
+      },
+      "generated": 120,
+      "drafts": 33,
+      "winners": 6,
+      "lengths": [
+        4.0,
+        3.992
+      ]
+    }
+  }
+}

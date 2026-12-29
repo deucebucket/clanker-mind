@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0C1424">
+<meta name="theme-color" content="#091e24">
 <title>Clanker: live trace</title>
 <link rel="icon" href="data:,">
 <style>
@@ -99,8 +99,6 @@ button, input, textarea { font: inherit; color: inherit; }
 .part i { font-style: normal; font-size: 10.5px; color: var(--dim); }
 .part.SOLID i { color: var(--signal); } .part.LIQUID i { color: var(--you); }
 .msg .meta .tag { border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
-.caret::after { content: ""; display: inline-block; width: 1.5px; height: 1em; background: currentColor; margin-left: 1px; vertical-align: -2px; animation: blink .8s steps(2) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
 .busy { align-self: flex-start; font-size: 12.5px; color: var(--dim); padding: 2px 4px; }
 #notice a { color: var(--you); }
 #notice { margin: 0; padding: 0 14px 6px; font-size: 11.5px; color: var(--dim); }
@@ -165,26 +163,144 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
   .typing .chat { grid-row: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .caret::after { animation: none; } .chan .m, .draft::after, .site .pin, .stats b, .use i { transition: none; } }
+/* Instrument and reading pane */
+:root {
+  --bg:#071a20; --panel:#0d252c; --raised:#153640; --line:#27424a; --dim:#abc3c5;
+  --text:#eef7f4; --signal:#ffb364; --hot:#ffe0b4; --land:#62e1c2; --mind:#c8abff;
+  --font: "Avenir Next","Segoe UI","Liberation Sans",system-ui,sans-serif;
+  --mono: "SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+.bar { padding:14px 24px; background:#091e24; gap:24px }
+.bar h1 { display:flex; gap:10px; align-items:center; font-size:24px; letter-spacing:-1px }
+.emblem { width:31px; height:31px; color:var(--land) }
+.ghost { border-radius:8px; padding:8px 14px; color:var(--text) }
+.stats b { font-family:var(--mono); color:var(--land); font-weight:400 }
+.stats span:nth-child(n+4) {display:none}
+.scan {background:radial-gradient(ellipse at 50% 54%,#103a42,#061920 74%); isolation:isolate}
+.scan::before {content:""; position:absolute; inset:0; background:radial-gradient(#6ba19c40 .8px, transparent 1px) 0 0 / 19px 19px; mask-image:linear-gradient(90deg,black,transparent 40%,transparent 60%,black)}
+#brain,#fibres,#network {position:absolute; inset:40px 0 29px; width:100%; height:calc(100% - 69px)}
+.views {position:absolute; left:18px; top:12px; display:flex; gap:3px; padding:3px; border:1px solid #34515a; border-radius:10px; background:#081d24; z-index:1}
+.views button {cursor:pointer; border:none; background:none; color:var(--dim); padding:6px 14px; font-size:13px; border-radius:7px}
+.views [aria-pressed=true] {background:#254750; color:#ecfffb; font-weight:bold}
+#clock {top:21px; font:12px var(--mono); color:var(--land)}
+#now {font-size:14px; text-align:center; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; color:#d0e6e6}
+.site { cursor:pointer; outline:none }
+.site .pin {stroke:#88eddc; fill:#0b3037; stroke-width:2.5}
+.site .halo {fill:#061920bd; stroke:#75ead655; stroke-width:1.5}
+.site:hover .halo,.site:focus-visible .halo,.site.selected .halo {stroke:var(--hot);stroke-width:3;fill:#75461c}
+.site text {stroke:#051b21; stroke-width:6px}
+.site text.name {font-size:19px;letter-spacing:.1px}
+.site text.got {display:none}
+.site.selected text {fill:var(--hot)}
+#network text {fill:#d9f6f2;font:17px var(--font)}
+#network .origin {fill:var(--signal);font-weight:600}
+#network .weight {fill:var(--dim);font:14px var(--mono)}
+.scan.web #fibres,.scan.web #brain,#network[hidden] {display:none}
+#usednote {display:none}
+.meter {padding:12px 20px; background:#0a2027}
+.use div i {background:var(--land)}
+.block {padding:14px 20px}
+.block h2 {color:var(--text);font-size:14px}
+.legend {font-size:11px; color:var(--dim); gap:4px 10px}
+.chan .rail {background:#37545a}
+.draft.win {background:#15403d}
+.chat {--bg:#f7f6f0; --panel:#fff; --raised:#fff; --text:#122e31; --dim:#506667; --line:#d5ddd8; --you:#176356; --signal:#9c4d16; background:var(--bg);color:var(--text)}
+#log {padding:24px;gap:20px}
+.hello {max-width:34ch; line-height:1.6; font-size:16px}
+.hello b {font:normal clamp(32px,3.3vw,55px)/1.07 Georgia,"Liberation Serif",serif; letter-spacing:-.045em; margin:15px 0}
+.hello .emblem {width:52px;height:52px;color:#127262}
+.kicker {font:600 11px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:#30605b}
+.chathead {display:flex;align-items:center;justify-content:space-between;padding:17px 24px;border-bottom:1px solid var(--line)}
+#keeping {padding:0}
+#keeping .ghost {font-size:13px;padding:6px 10px;border-color:#b2c7c2}
+.msg {padding:14px 17px;flex-shrink:0;overflow-wrap:anywhere;box-shadow:0 2px 5px #0e443005}
+.msg.you {background:#dfede8;border-color:#cfdfda}
+.msg .by {font-size:12px;font-weight:bold;color:#2c665c}
+.msg.own .words {font:22px/1.35 Georgia,"Liberation Serif",serif}
+.parts {border-color:#b9d1ca}
+#notice {padding:10px 24px 15px; font-size:12px; line-height:1.55}
+form#say {border:1px solid #c7d6cf;border-radius:16px;padding:9px;margin:0 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 3px 14px #16403409;align-items:center}
+form#say:focus-within {border-color:#21766b}
+input {background:white;border:none;padding:10px 8px; border-radius:0}
+#who {border-right:1px solid var(--line)}
+input::placeholder, textarea::placeholder {color:#657774}
+.go {background:#136457;color:white;border-radius:10px}
+.go:hover {background:#09493e}
+#oops {color:#953832}
+@media(min-width:700px) and (max-width:1099px){
+  .bar {gap:14px}
+  .stage {grid-template-rows:minmax(0,1fr) auto minmax(0,32%)}
+  .readout {overflow:auto; display:block}
+  .meter {font-size:11px;gap:7px}
+  .use {display:flex;flex-direction:column}
+  .use b {text-align:left;white-space:normal}
+  .use div {display:none}
+  #log {padding:15px}
+  form#say {margin:0 10px 12px;grid-template-columns:58px minmax(0,1fr) auto}
+}
+@media(max-width:699px){
+  .bar {padding:7px 12px;gap:9px}
+  .bar h1 {font-size:20px}
+  .emblem {width:25px;height:25px}
+  .stats {font-size:11px}
+  .stats span:nth-child(n+2) {display:none}
+  .bar .ghost {padding:6px 10px}
+  .scan {height:32dvh;min-height:176px}
+  .views {left:8px;top:5px;padding:2px}
+  .views button {padding:5px 10px;font-size:12px}
+  #clock {display:block;top:14px;right:12px;font-size:11px}
+  #brain,#fibres,#network {inset:31px 0 22px;height:calc(100% - 53px)}
+  #now {font-size:12px;bottom:5px}
+  .site .halo {r:27px}
+  .site .pin {r:10px}
+  #network text {font-size:24px}
+  #network .weight {font-size:20px}
+  .meter {padding:7px 10px;gap:7px}
+  .use {font-size:10px;gap:3px;display:flex;flex-direction:column}
+  .use b {text-align:left}
+  .chathead {padding:6px 14px}
+  .chathead:has(#keeping[hidden]) {display:none}
+  #log {padding:12px 14px;gap:10px}
+  .hello {font-size:14px}
+  .hello b {font-size:30px;margin:4px 0 8px}
+  .hello .emblem {display:none}
+  #notice {padding:6px 14px 10px;font-size:11px}
+  form#say {margin:0 9px calc(9px + env(safe-area-inset-bottom));padding:5px}
+}
+@media(max-height:620px){.meter,.chathead:has(#keeping[hidden]) {display:none}.scan{min-height:116px;height:24dvh}.stage{grid-template-rows:minmax(0,1fr) minmax(0,39%)}.readout{overflow:auto}}
+@media(min-width:700px) and (max-height:620px){.scan{height:auto}}
+@media(prefers-reduced-motion: reduce){*{transition:none!important}}
+.analysis {font-size:13px;color:var(--dim);margin-top:8px}
+.analysis summary {cursor:pointer;font-weight:600;color:#176356}
+.analysis div {padding-top:4px}
+@media(max-width:540px){.stats {display:none}.bar{gap:6px}.bar .ghost{padding:7px 8px}.bar h1{gap:5px}}
+@media(max-width:360px){.bar h1{font-size:17px}.bar .emblem{display:none}.bar .ghost{font-size:12px}}
 </style>
 </head>
 <body data-tab="chat">
 <div class="app">
   <header class="bar">
-    <h1>Clanker</h1>
+    <h1><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg>Clanker</h1>
     <div class="stats num" id="stats"></div>
     <div class="spacer"></div>
+    <a class="ghost" href="/tests">Tests</a>
     <a class="ghost" href="/about">About</a>
     <button class="ghost" id="shelfbtn" type="button" aria-expanded="false">Give it a book</button>
   </header>
 
   <section class="stage" aria-label="The mind at work">
-    <div class="scan">
+    <div class="scan" id="scan">
+      <div class="views" role="group" aria-label="Mind display">
+        <button type="button" id="anatomy" aria-pressed="true">Brain</button>
+        <button type="button" id="links" aria-pressed="false">Word web</button>
+      </div>
+      <svg id="network" viewBox="0 0 680 460" hidden role="img" aria-label="Words and the ties that recalled them"></svg>
       <canvas id="fibres" aria-hidden="true"></canvas>
-      <svg id="brain" viewBox="90 66 780 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of a brain drawn in nerve fibres. Each reply is traced from hearing, through feeling, the word web and what comes to mind, to aim, voice and judge, then to learning.">
+      <svg id="brain" viewBox="90 66 780 560" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Select a step in the reply">
         <g id="words"></g><g id="sites"></g>
       </svg>
-      <div class="num" id="clock"></div>
-      <div id="now" aria-live="polite">At rest. Its glow breathes with its mood.</div>
+      <div class="num" id="clock">At rest</div>
+      <div id="now" aria-live="polite">Select a point to explore how a reply takes shape.</div>
     </div>
     <div class="meter num" id="meter" aria-label="What the last reply cost this computer">
       <div class="use" id="use-processor"><span>CPU</span><b>idle</b><div><i></i></div></div>
@@ -194,12 +310,12 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
     </div>
     <div class="readout">
       <div class="block" id="signals">
-        <h2>Seven scales <span class="legend"><span><i style="background:var(--you)"></i>you</span><span><i style="border:1.5px solid var(--signal);border-radius:0;transform:rotate(45deg)"></i>ideal reply</span><span><i style="background:var(--land)"></i>after reply</span><span><i style="background:var(--mind);border-radius:1px"></i>its mood</span></span></h2>
+        <h2>Feeling <span class="legend"><span><i style="background:var(--you)"></i>you</span><span><i style="border:1.5px solid var(--signal);border-radius:0;transform:rotate(45deg)"></i>ideal reply</span><span><i style="background:var(--land)"></i>after reply</span><span><i style="background:var(--mind);border-radius:1px"></i>its mood</span></span></h2>
         <div id="chans"></div>
       </div>
       <div class="block" id="draftsblock">
-        <h2>Replies it weighed, best first</h2>
-        <div class="drafts" id="drafts"><div class="none">Nothing drafted yet.</div></div>
+        <h2>Drafts by score</h2>
+        <div class="drafts" id="drafts"><div class="none">Drafts will appear with the first reply.</div></div>
       </div>
     </div>
   </section>
@@ -211,18 +327,18 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
   </nav>
 
   <section class="chat" aria-label="Conversation">
+    <div class="chathead"><span class="kicker">Conversation</span><div id="keeping" hidden><button class="ghost" id="clear" type="button">New conversation</button></div></div>
     <form id="shelf">
       <textarea id="book" aria-label="Text to read" placeholder="Paste the text here" required></textarea>
       <div class="row"><button class="go" id="readit">Read it</button><span id="readnote"></span></div>
     </form>
-    <div id="log"><div class="hello"><b>Say something.</b>It reads how your words feel, lets them wake other words, and builds an answer one word at a time. You can watch each step on the brain. No language model is involved.</div></div>
-    <p id="notice" hidden>Everyone here teaches one mind, and your words can turn up in what it says to others. Chats are logged for 90 days so its replies can be checked. Type nothing private. <a href="/about">More about it</a></p>
-    <p id="keeping" hidden>This talk is kept in this browser. <button class="ghost" id="clear" type="button">New conversation</button></p>
+    <div id="log" role="log" aria-label="Messages"><div class="hello"><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><b>Talk to Clanker.</b>Each word wakes up others. Watch Clanker connect them, weigh possible replies and learn from what you say.</div></div>
+    <p id="notice" hidden>Everyone teaches the same mind. Your words can appear in other conversations. Please keep private details out. <a href="/about">More about it</a></p>
     <p id="updated" role="status" hidden>Clanker was updated. <button class="ghost" id="reload" type="button">Load the new version</button></p>
     <div id="oops" role="alert"></div>
     <form id="say">
       <input id="who" aria-label="Your name" placeholder="Name" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" maxlength="24">
-      <input id="text" aria-label="What you say" placeholder="Say something" autocomplete="off" autocapitalize="sentences" maxlength="400" enterkeyhint="send" required>
+      <input id="text" aria-label="What you say" placeholder="Message Clanker" autocomplete="off" autocapitalize="sentences" maxlength="400" enterkeyhint="send" required>
       <button class="go" id="send">Send</button>
     </form>
   </section>
@@ -240,14 +356,14 @@ const AXES = ["Valence", "Arousal", "Dominance", "Urgency", "Gravity", "Self-wor
 
 const SITES = {
   hear:   { x: 424, y: 432, name: "Hearing",     idle: "reads how words feel", side: -1 },
-  you:    { x: 646, y: 326, name: "Who you are", idle: "its picture of you", side: 1 },
+  you:    { x: 646, y: 326, name: "Listener", idle: "its picture of you", side: 1 },
   feel:   { x: 480, y: 300, name: "Feeling",     idle: "its own mood", side: -1 },
   web:    { x: 596, y: 214, name: "Word web",    idle: "words wake words", side: 1 },
   memory: { x: 548, y: 414, name: "In mind",     idle: "words that came up", side: 1 },
   aim:    { x: 236, y: 268, name: "Aim",         idle: "what a reply should feel like", side: 1 },
   judge:  { x: 356, y: 178, name: "Judge",       idle: "reads its own drafts", side: 1 },
-  voice:  { x: 284, y: 352, name: "Voice",       idle: "builds sentences", side: 1 },
-  learn:  { x: 712, y: 492, name: "Learning",    idle: "measures how replies land", side: 1 },
+  voice:  { x: 284, y: 352, name: "Voice",       idle: "builds sentences", side: -1 },
+  learn:  { x: 730, y: 492, name: "Learning",    idle: "measures how replies land", side: -1 },
 };
 const ROUTE = [["in", "hear"], ["hear", "you"], ["you", "feel"], ["feel", "web"], ["web", "memory"], ["memory", "aim"], ["aim", "voice"], ["voice", "judge"], ["judge", "voice"], ["voice", "out"], ["memory", "learn"]];
 const ENDS = { in: { x: 70, y: 540 }, out: { x: 120, y: 470 } };
@@ -317,11 +433,21 @@ function layFibres() {
   const box = sheet.getBoundingClientRect(); if (!box.width || !box.height) return;
   dots = Math.min(2, devicePixelRatio || 1); scale = Math.min(box.width / 780, box.height / 560); left = (box.width - 780 * scale) / 2 - 90 * scale; top_ = (box.height - 560 * scale) / 2 - 66 * scale;
   for (const c of [sheet, rest]) { c.width = Math.round(box.width * dots); c.height = Math.round(box.height * dots); }
-  const c = rest.getContext("2d"); place(c); c.globalCompositeOperation = "lighter"; c.lineWidth = Math.max(.8, .55 / scale);
+  const c = rest.getContext("2d"); place(c);
+  const grad = c.createLinearGradient(180,130,700,560);
+  grad.addColorStop(0,"#24575c"); grad.addColorStop(.48,"#0a3039"); grad.addColorStop(1,"#152c42");
+  c.fillStyle=grad; c.strokeStyle="#73cfc3"; c.lineWidth=2;
+  c.shadowColor="#26bdab"; c.shadowBlur=16*dots;
+  for(const shape of [CORTEX,LITTLE]) {const p=new Path2D(shape); c.fill(p);c.stroke(p);}
+  c.shadowBlur=0;
+  const folds = new Path2D("M155 292 Q202 248 237 265 T305 225 Q328 183 286 132 M222 174 Q245 190 253 217 M170 372 Q203 341 238 360 T300 333 Q330 303 308 274 M382 103 Q413 137 388 179 T403 247 Q438 277 380 321 M489 94 Q523 136 492 166 T476 227 Q517 255 491 309 M560 100 Q608 137 557 186 T574 265 M678 133 Q625 168 672 212 T657 285 Q606 303 624 362 T582 446 M777 226 Q719 206 720 268 T798 327 M305 433 Q408 419 540 347 T696 312 M728 341 Q692 383 749 408 M364 480 Q394 433 454 440 T553 397");
+  c.strokeStyle="#021820aa"; c.lineWidth=10; c.stroke(folds);
+  c.strokeStyle="#64b8b955"; c.lineWidth=2;c.stroke(folds);
+   c.globalCompositeOperation = "lighter"; c.lineWidth = Math.max(.8, .55 / scale);
   for (const line of fibres) {
     const n = line.length, flat = Math.abs(Math.cos(Math.atan2(line[n - 1] - line[1], line[n - 2] - line[0])));
     const mix = (a, b) => Math.round(a + (b - a) * flat);
-    c.strokeStyle = `rgba(${mix(112, 46)},${mix(108, 190)},${mix(246, 172)},.3)`; trail(c, line);
+    c.strokeStyle = `rgba(${mix(62, 32)},${mix(158, 204)},${mix(238, 157)},.21)`; trail(c, line);
   }
   paint(performance.now());
 }
@@ -339,8 +465,8 @@ function paint(now) {
   }
   for (const way of taken) {
     const lit = bundles[way];
-    ink.lineWidth = 1.3; ink.strokeStyle = "rgba(255,176,59,.34)"; for (const { line } of lit) trail(ink, line);
-    ink.lineWidth = 2.2; ink.strokeStyle = "rgba(255,206,130,.6)"; for (const { line } of lit.slice(0, 3)) trail(ink, line);
+    ink.lineWidth = 1.3; ink.strokeStyle = "rgba(255,176,59,.34)"; for (const { line } of lit.slice(0,4)) trail(ink, line);
+    ink.lineWidth = 2.2; ink.strokeStyle = "rgba(255,206,130,.6)"; for (const { line } of lit.slice(0, 1)) trail(ink, line);
   }
   for (const p of pulses) {
     const k = (now - p.t0) / p.ms;
@@ -357,7 +483,7 @@ function paint(now) {
 let drawn = 0, before = 0;
 function beat(now) {
   const lively = pulses.size || Object.values(heat).some(h => h > KEPT + .01);
-  if (now - drawn > (lively ? 15 : 66)) {
+  if (!$("scan").classList.contains("web") && now - drawn > (lively ? 24 : 125)) {
     const gone = Math.min(100, now - before); before = drawn = now;
     for (const key in heat) { const floor = SITES[key].g.classList.contains("was") ? KEPT : 0; heat[key] = Math.max(floor, heat[key] - gone / 700); }
     paint(now);
@@ -368,10 +494,14 @@ function buildBrain() {
   growFibres();
   for (const key in SITES) {
     const s = SITES[key], g = svg("g", { class: "site" });
-    g.append(svg("circle", { class: "pin", cx: s.x, cy: s.y, r: 5 }));
-    const anchor = s.side > 0 ? "start" : "end", tx = s.x + s.side * 13;
-    g.append(svg("text", { class: "name", x: tx, y: s.y - 2, "text-anchor": anchor }, s.name), s.got = svg("text", { class: "got num", x: tx, y: s.y + 14, "text-anchor": anchor }, s.idle));
-    $("sites").append(g); s.g = g;
+    g.setAttribute("role","button");
+    g.setAttribute("tabindex","0");
+    g.append(svg("circle",{class:"halo",cx:s.x,cy:s.y,r:17}),svg("circle",{class:"pin",cx:s.x,cy:s.y,r:6}));
+    g.append(svg("text",{class:"name",x:s.x + s.side * 23,y:s.y + 6,"text-anchor":s.side>0?"start":"end"},s.name));
+    const pick = () => inspect(selected === key ? null : key);
+    g.addEventListener("click",pick);
+    g.addEventListener("keydown",e=>{if(e.key==="Enter" || e.key===" "){e.preventDefault();pick();}});
+    $("sites").append(g); s.g = g; setDetail(key, s.idle);
   }
   new ResizeObserver(layFibres).observe(sheet); layFibres();
   if (!still) requestAnimationFrame(beat);
@@ -391,29 +521,62 @@ function letGo() {
 function fire(key, text) {
   const s = SITES[key]; s.g.classList.remove("was"); s.g.classList.add("on"); heat[key] = still ? .5 : 1;
   if (still) paint(0);
-  if (text) { s.got.textContent = text; $("now").textContent = s.name + ": " + text; }
+  if (text) { setDetail(key,text); $("now").textContent = s.name + ": " + text; }
   const during = turn;
   setTimeout(() => { if (during !== turn) return; s.g.classList.remove("on"); s.g.classList.add("was"); }, 260);
 }
-function words(list) {
-  const box = $("words"); box.replaceChildren(); const s = SITES.web, shown = list.slice(0, 5);
-  const taken = Object.values(SITES).flatMap(o => [...o.g.querySelectorAll("text")].map(t => t.getBBox()));
-  shown.forEach((w, k) => {
-    const ang = -Math.PI * (0.12 + 0.76 * (shown.length === 1 ? .5 : k / (shown.length - 1)));
-    const t = svg("text", { class: "word", "text-anchor": "middle" }, w);
-    box.append(t);
-    let at;
-    for (let r = 58; r < 190; r += 6) {
-      const x = s.x + Math.cos(ang) * r, y = s.y + Math.sin(ang) * r;
-      t.setAttribute("x", x); t.setAttribute("y", y - 4);
-      at = t.getBBox();
-      if (!taken.some(o => at.x < o.x + o.width + 5 && o.x < at.x + at.width + 5 && at.y < o.y + o.height + 3 && o.y < at.y + at.height + 3)) break;
+let selected = null, summary = $("now").textContent;
+function setDetail(key, value) {
+  const s = SITES[key];
+  s.detail = value;
+  s.g.setAttribute("aria-label", s.name + ", " + value);
+}
+function inspect(key) {
+  selected = key;
+  for (const [k,s] of Object.entries(SITES)) {
+    s.g.classList.toggle("selected", key === k);
+    s.g.setAttribute("aria-pressed", key === k);
+  }
+  $("now").textContent = key ? SITES[key].name + " · " + SITES[key].detail : summary;
+}
+function viewWeb(on) {
+  $("scan").classList.toggle("web", on);
+  $("network").toggleAttribute("hidden", !on);
+  $("links").setAttribute("aria-pressed", on);
+  $("anatomy").setAttribute("aria-pressed", !on);
+  inspect(on ? "web" : null);
+}
+$("links").onclick = () => viewWeb(true);
+$("anatomy").onclick = () => viewWeb(false);
+function drawWeb(links) {
+  const net = $("network");
+  net.replaceChildren();
+  const origins = [...new Set(links.map(l => l.via))];
+  const y = (i,n) => 230 + (i - (n - 1) / 2) * Math.min(65, 400 / n);
+  const label = (x,y,text,cls,anchor="start") => {
+    const t = svg("text", {x,y:y+6,class:cls,"text-anchor":anchor}, text);
+    net.append(t);
+    if (t.getComputedTextLength() > 180 || text.length > 15) {
+      t.setAttribute("textLength",180); t.setAttribute("lengthAdjust","spacingAndGlyphs");
     }
-    taken.push(at);
-    setTimeout(() => t.style.opacity = 1, still ? 0 : 30 * k);
+  };
+  if (!links.length) {
+    net.append(svg("text",{x:340,y:230,"text-anchor":"middle"},"No word links to show yet."));
+    return;
+  }
+  const max = Math.max(.0001,...links.map(l=>l.strength));
+  links.forEach(({word,via,strength},i) => {
+    const a = y(origins.indexOf(via),origins.length), b = y(i,links.length);
+    net.append(svg("path",{d:`M210 ${a} C320 ${a} 295 ${b} 400 ${b}`,fill:"none",stroke:"#6de5cc","stroke-opacity":.3+.6*strength/max,"stroke-width":1+5*strength/max}));
+    net.append(svg("circle",{cx:400,cy:b,r:5,fill:"#93fada"}));
+    label(416,b,word,"destination"); label(670,b,strength.toFixed(3),"weight","end");
+  });
+  origins.forEach((word,i)=>{
+    const a=y(i,origins.length);
+    net.append(svg("circle",{cx:210,cy:a,r:7,fill:"#ffb364"}));
+    label(192,a,word,"origin","end");
   });
 }
-
 const marks = {};
 function buildChans() {
   AXES.forEach((name, k) => {
@@ -425,7 +588,6 @@ function buildChans() {
 function mark(key, coord) { marks[key].forEach((m, k) => { m.style.opacity = coord ? 1 : 0; if (coord) m.style.left = (coord[k] / 255 * 100) + "%"; }); if (key === "you" && coord) marks.val.forEach((v, k) => v.textContent = coord[k]); }
 
 function bubble(kind, by, text) { const m = el("div", "msg " + kind); m.append(el("div", "by", by), el("div", "words", text)); $("log").append(m); $("log").scrollTop = 1e9; return m; }
-async function type(node, text) { if (still) { node.textContent = text; return; } node.classList.add("caret"); for (let i = 1; i <= text.length; i++) { node.textContent = text.slice(0, i); if (i % 6 === 0) $("log").scrollTop = 1e9; if (i % 2 === 0) await wait(8); } node.classList.remove("caret"); $("log").scrollTop = 1e9; }
 function meta(m, parts) { const d = el("div", "meta num"); for (const p of parts) d.append(typeof p === "string" ? el("span", null, p) : p); m.append(d); $("log").scrollTop = 1e9; }
 
 // What a word does, told from Clanker's side: "you" is Clanker itself.
@@ -436,9 +598,11 @@ function job(word, cls) {
 }
 
 let running = null, playing = false;
+if (returningVisitor()) $("keeping").hidden = false;
+function returningVisitor() { try { return !!localStorage.getItem("clanker-key"); } catch { return false; } }
 function showState(st) {
   mark("mind", st.own); calm = st.own[1];
-  if (running && st.version !== running) { $("updated").hidden = false; handBack = true; }
+  if (running && st.version !== running) { $("updated").hidden = false; }
   running ??= st.version;
   const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even", stats = $("stats");
   for (const [k, v] of [["words", st.words.toLocaleString()], ["people met", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
@@ -469,74 +633,85 @@ function showUsed(u) {
 
 // The reply is ready before the brain has shown how it came about, so it is
 // said first and the steps are replayed beside it, until the next remark.
-async function play(who, said, r, st, parts, used, id) {
+function play(mine, r, st, parts, used, id, structure = []) {
   const now = turn, came = r.recalled.map(w => w.word);
-  const mine = bubble("you", who, said); meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`, ...(r.minded.length ? ["talk is about " + r.minded.slice(0, 4).map(m => m.word).join(", ")] : [])]);
+  meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`, ...(r.minded.length ? ["talk is about " + r.minded.slice(0, 4).map(m => m.word).join(", ")] : [])]);
   if (parts && parts.length) { const row = el("div", "parts"); for (const [w, cls, seen, phase] of parts) { const p = el("span", "part " + phase); p.title = `${phase.toLowerCase()}, met ${seen.toLocaleString()} times`; p.append(el("b", null, w), el("i", null, job(w, cls))); row.append(p); } mine.append(row); $("log").scrollTop = 1e9; }
+  if (structure.length || r.calculation) {
+    const details=el("details","analysis");
+    details.append(el("summary",null,r.calculation ? "Calculation · " + r.calculation : "Sentence structure · " + structure.length));
+    for (const f of structure) {
+      const roles=[f.actor && "Actor " + f.actor, f.action && "Action " + f.action, f.targets.length && "Targets " + f.targets.join(", "), f.marks].filter(Boolean);
+      details.append(el("div",null,[f.question ? "Question" : "Statement", ...roles].join(" · ")));
+    }
+    mine.append(details);
+  }
   if (r.said) {
-    const b = bubble("own", "Clanker", ""); await type(b.lastChild, r.said.text);
+    const b = bubble("own", "Clanker", r.said.text);
     meta(b, [...(r.filled ? [el("span", "tag", "it knew: " + r.filled)] : came.slice(0, 4).map(w => el("span", "tag", w))), "reads valence " + r.said.reading[0], ...(used.processor === null ? [] : [`${used.processor.toFixed(2)} s of CPU`])]);
     rateable(b, id);
-  } else bubble("quiet", "No reply", "It has no words for this yet. It learned from yours.");
-  remember([["you", who, said], ...(r.said ? [["own", "Clanker", r.said.text, who]] : [])]);
-  replay(r, st, used, came, async (...step) => { await run(...step); if (now !== turn) throw replay; }).catch(e => { if (e !== replay) throw e; });
-}
-async function replay(r, st, used, came, run) {
-  $("clock").textContent = `thought for ${used.took.toFixed(2)} s, replayed slower`;
-
-  await run("in", "hear"); fire("hear", `valence ${r.heard[0]}, intent ${r.heard[6]}`);
-  await run("hear", "you"); fire("you", `valence ${r.speaker[0]}, worth ${r.speaker[5]}`); mark("you", r.speaker);
-  await run("you", "feel"); fire("feel", `valence ${r.own[0]}, gravity ${r.own[4]}`); mark("mind", r.own);
-  const lit = [...new Set(r.recalled.map(w => w.via))];
-  await run("feel", "web"); fire("web", lit.length ? `from ${lit.slice(0, 3).join(", ")}` : "no ties yet"); words(came);
-  await run("web", "memory", 150); fire("memory", r.filled ? `knows: ${r.filled}` : came.length ? came.slice(0, 3).join(", ") : "nothing yet");
-  await run("memory", "aim"); fire("aim", r.wanted ? `target valence ${r.wanted[0]}` : "drafting off"); mark("aim", r.wanted);
-  await run("aim", "voice"); fire("voice", r.drafts.length ? `${r.drafts.length} drafts` : "no draft held");
-
-  const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)).slice(0, 12), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren();
+  } else bubble("quiet", "No reply", r.calculation ? "No verified result · " + r.calculation : "No draft was selected.");
+  $("keeping").hidden = false;
+  $("clock").textContent = used.took < .001 ? "< 1 ms" : Math.round(used.took * 1000) + " ms";
+  showState(st);
+  mark("you", r.speaker);
+  mark("aim", r.wanted);
+  drawWeb(r.recalled);
+  const sorted = [...r.drafts].sort((a, b) => worth(b) - worth(a)), most = Math.max(.01, ...sorted.map(d => Math.abs(worth(d)))), box = $("drafts"); box.replaceChildren();
   if (!sorted.length) box.append(el("div", "none", "No draft held together. It has not met enough words around this."));
   const rows = sorted.map(d => { const row = el("div", "draft" + (worth(d) < 0 ? " bad" : "")); row.append(el("span", null, d.text), el("em", "num", worth(d).toFixed(2))); row.title = `answers you ${d.answers.toFixed(2)}, steering ${d.steers.toFixed(2)}`; box.append(row); return [row, d]; });
-  for (const d of r.drafts.slice(0, 4)) { await run("voice", "judge", 50); fire("judge", `leaves you ${d.steers >= 0 ? "nearer" : "further"}`); await run("judge", "voice", 45); }
   requestAnimationFrame(() => rows.forEach(([row, d]) => row.style.setProperty("--w", Math.abs(worth(d)) / most * 100 + "%")));
   if (r.said) rows.find(([, d]) => d.text === r.said.text)?.[0].classList.add("win");
   mark("land", r.said ? r.said.predicted : null);
-  await run("voice", "out", 110); showState(st);
-  await run("memory", "learn", 120); fire("learn", st.turns ? `${st.turns.toLocaleString()} replies measured` : "your words are kept");
+  const details = {
+    hear: `Valence ${r.heard[0]} · intent ${r.heard[6]}`,
+    you: `Valence ${r.speaker[0]} · self-worth ${r.speaker[5]}`,
+    feel: `Valence ${r.own[0]} · gravity ${r.own[4]}`,
+    web: came.length ? `Recalled ${came.length} words` : "No ties recalled",
+    memory: r.filled ? "Known fact · " + r.filled : came.slice(0, 4).join(", ") || "No words recalled",
+    aim: r.wanted ? "Target valence " + r.wanted[0] : "Drafting off",
+    voice: r.drafts.length + " drafts",
+    judge: r.said ? "Chosen score " + worth(r.said).toFixed(2) : "No reply",
+    learn: st.turns.toLocaleString() + " replies measured"
+  };
+  for (const [key, value] of Object.entries(details)) setDetail(key, value);
+  summary = r.calculation || details.voice + " · " + details.web;
+  inspect(selected);
+  // Only the illustration runs on a timer. Every measurement is already visible.
+  if (still) {
+    for (const [a,b] of ROUTE) taken.add(a + ">" + b);
+    for (const s of Object.values(SITES)) s.g.classList.add("was");
+    paint(0);
+  } else {
+    (async () => {
+      for (const [a,b] of ROUTE) {
+        await run(a,b,85);
+        if (turn !== now) return;
+        if (SITES[b]) fire(b);
+      }
+    })();
+  }
 }
 
-// The talk so far stays in this browser until it is cleared here, so that
-// whoever comes back finds it.
-function remember(lines) {
-  try { localStorage.setItem("clanker-chat", JSON.stringify([...JSON.parse(localStorage.getItem("clanker-chat") || "[]"), ...lines].slice(-80))); $("keeping").hidden = false; } catch {}
-}
 const hello = $("log").querySelector(".hello");
-try {
-  const lines = JSON.parse(localStorage.getItem("clanker-chat") || "[]");
-  if (lines.length) hello.remove();
-  for (const [kind, by, text] of lines) bubble(kind === "own" ? "own" : "you", by, text);
-  $("keeping").hidden = !lines.length;
-} catch {}
-// The mind holds a talk only while its server runs. After that the page hands
-// back the end of it, so that coming back goes on where it was left.
-let handBack = !hello.isConnected;
-async function takeUp(who) {
-  if (!handBack) return;
-  let lines = [];
-  try { lines = JSON.parse(localStorage.getItem("clanker-chat") || "[]"); } catch {}
-  lines = lines.filter(([kind, by, , to]) => (kind === "own" ? to : by) === who).slice(-12);
-  // Losing the thread is better than not being heard.
-  try { await post("/resume", [who, ...lines.map(([kind, , text]) => (kind === "own" ? "<" : ">") + text.replace(/\n/g, " "))].join("\n")); } catch {}
-  handBack = false;
+function resetDisplay() {
+  $("clock").textContent = "At rest";
+  $("drafts").replaceChildren(el("div","none","Drafts will appear with the first reply."));
+  for (const key of ["you","aim","land"]) mark(key,null);
+  marks.val.forEach(v => v.textContent = "");
+  for (const [key,s] of Object.entries(SITES)) setDetail(key,s.idle);
+  summary = "Select a point to explore how a reply takes shape.";
+  drawWeb([]); inspect(null);
 }
 $("clear").addEventListener("click", async () => {
   if (playing) return;
-  $("clear").disabled = true; $("oops").textContent = "";
+  $("send").disabled = true; $("clear").disabled = true; $("oops").textContent = "";
   try {
     await post("/new", $("who").value.trim() || "you");
     try { localStorage.removeItem("clanker-chat"); } catch {}
-    handBack = false; letGo(); $("log").replaceChildren(hello); $("keeping").hidden = true; $("text").focus();
+    letGo(); resetDisplay(); $("log").replaceChildren(hello); $("keeping").hidden = true; $("text").focus();
   } catch (err) { $("oops").textContent = "The last talk is still going: " + err.message; }
-  $("clear").disabled = false;
+  $("send").disabled = false; $("clear").disabled = false;
 });
 
 // The owner's browser is given a key once, after the # so it is never sent
@@ -579,12 +754,13 @@ $("who").addEventListener("input", () => { try { localStorage.setItem("clanker-n
 $("say").addEventListener("submit", async e => {
   e.preventDefault();
   const who = $("who").value.trim() || "you", text = $("text").value.trim();
-  if (!text) return;
+  if (!text || playing || $("clear").disabled) return;
   $("send").disabled = true; $("oops").textContent = ""; $("log").querySelector(".hello")?.remove(); $("text").value = "";
+  const mine = bubble("you", who, text);
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
   gauge("processor", "measuring", 0); playing = true;
-  try { await takeUp(who); const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); await play(who, text, out.reply, out.state, out.parts, out.used, out.id); }
-  catch (err) { $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); }
+  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure); }
+  catch (err) { mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); }
   finally { playing = false; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
 $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classList.toggle("open"); $("shelfbtn").setAttribute("aria-expanded", open); if (open) { tab("chat"); $("book").focus(); } });
@@ -620,7 +796,7 @@ if (touch && view) {
 $("who").addEventListener("keydown", e => { if (e.key === "Enter" && !$("text").value.trim()) { e.preventDefault(); $("text").focus(); } });
 function tab(name) { document.body.dataset.tab = name; document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name)); }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => tab(b.dataset.tab)));
-buildBrain(); buildChans();
+buildBrain(); buildChans(); drawWeb([]); inspect(null);
 refresh(); setInterval(refresh, 10000); document.addEventListener("visibilitychange", refresh);
 $("reload").addEventListener("click", () => location.reload());
 </script>

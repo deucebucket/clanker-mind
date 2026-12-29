@@ -143,3 +143,11 @@ None of the three is live. Better picking did not make better talk: of the 24 dr
 - The direction was fixed in four points, which are in [HANDOFF.md](HANDOFF.md).
 - Went live.
 - Telling a real sentence from two joined ones: two words back 51% (a coin toss), every earlier pair of words 65%. So a sentence is weighed by all of it.
+
+## 2026-12-29 · Chat and test results (#58, #59, #60)
+
+The browser renders replies and scores immediately. Select a region or switch to Word web to inspect the response. The release keeps the existing engine and on-disk mind format. New server diagnostics and owner ratings omit conversation text. Existing logs and backups were not rewritten. Ratings do not teach yet.
+
+PASS on SER5 with a disposable empty mind and Chromium, using the commands in HANDOFF.md. Checked ratings and log fields, reset, reading, About, all 76 dashboard comparisons, missing results and responsive layouts. Controlled turns tested ten viewport sizes and both motion preferences with stalled timers, two rapid turns, 24 drafts, silence and failed requests.
+
+The dashboard shows an isolated recall experiment on 5,362 development turns. With the larger vocabulary, a reference word appeared in the first twelve on 723 turns before and 785 after (84 gains, 22 losses). Only 17 of 537 sampled winners changed. Reply quality is INCONCLUSIVE. No experimental recall weights are enabled by this release. Sealed evaluation NOT RUN.
