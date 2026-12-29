@@ -59,6 +59,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let text = if listen { &text[2..] } else { &text };
         let reply = m.hear_present(&mut chat, &bank, text)?;
         if listen {
+            if args.iter().skip(5).any(|s| s == "--edges") {
+                let head = reply.heard.words.last().ok_or("missing predicate")?;
+                println!(
+                    "{}\t{:?}\t{:?}\t{:?}\t{:?}",
+                    head.word,
+                    head.class,
+                    clanker_memory::boundary(text),
+                    m.memory().state_evidence(&head.word),
+                    m.memory().report_edges(&head.word)
+                );
+            }
             continue;
         }
         if args.get(4).is_some_and(|s| s == "reports") {

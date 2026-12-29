@@ -131,6 +131,12 @@ impl MemoryStore {
 }
 
 impl MemoryStore {
+    /// Statement counts for period after the predicate, then incoming edges
+    /// from were, felt, not and weren't, excluding questions.
+    pub fn report_edges(&self, word: &str) -> [u32; 5] {
+        self.all.voice.report_edges(word)
+    }
+
     /// Offline reachability check. Never send these unverified strings.
     pub fn report_paths(&self, report: &StateReport) -> Vec<(f64, String)> {
         self.report_trial(report, false)

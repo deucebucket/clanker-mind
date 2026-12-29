@@ -114,6 +114,31 @@ impl Voice {
 }
 
 impl Voice {
+    // Necessary final statement edges for the independent report audit.
+    // An edge alone says nothing about the reachability of its prefix.
+    pub(crate) fn report_edges(&self, word: &str) -> [u32; 5] {
+        let Some(&id) = self.ids.get(word) else {
+            return [0; 5];
+        };
+        let count = |a, b| {
+            self.one
+                .get(&a)
+                .and_then(|f| f.next.get(&b))
+                .map_or(0, |step| step.count - step.asked)
+        };
+        let mut result = [0; 5];
+        result[0] = count(id, 1);
+        for (slot, carrier) in result[1..]
+            .iter_mut()
+            .zip(["were", "felt", "not", "weren't"])
+        {
+            if let Some(&t) = self.ids.get(carrier) {
+                *slot = count(t, id);
+            }
+        }
+        result
+    }
+
     /// Inspect whether statement transitions can express a report. The
     /// coverage flags are necessary conditions, not a parse or an answer.
     pub(crate) fn report_paths(
