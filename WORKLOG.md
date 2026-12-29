@@ -2,6 +2,12 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 · Does restoring the two names help the voice?
+
+On SER5 the corrected paired speech harness passed on two frozen banks. Compare tools/check_choice_carry.py BINARY BANK ENGINE with and without the internal --carry-options flag. For each arm the voice composed the full first response, then answered a new question referring to both options. The check verifies binding, unchanged earlier drafts, the sum of 14 terms, the actual emitted winner, identical final pools on 15 controls, correct source on a replacement offer and an unchanged bank snapshot.
+
+Full bank, 144 indirect requests per arm. Of 3,219 drafts per arm, the number of pools containing an exact option went from zero to one. Only the unadorned history versus science request changed its winner, to “I love history!” The same pair reversed and both other openings failed. The smaller bank produced 3,456 drafts per arm with no mentions and no winner changes. Neither bank had a silent or exact-input winner. One expression of enthusiasm does not establish a grounded preference or reliable choice. Next trace where alternatives fall out of the search before scoring. No public weights changed.
+
 ### 29 Dec · #76 · Wall clock compared with accelerated quiet time
 
 SER5, frozen large development copy. The 9,600 three-second steps occupy eight real hours. Run consolidation FULL_WORDS broad.tsv base76-full.tsv 9600 wall and omit wall for acceleration. The real-time binary SHA-256 starts 21f30b0994e15770. The score files matched byte for byte, SHA-256 starting 35bbe7234dfcc983. The follow-up instrumented release adds prompt length and exact trimmed prompt-copy counts without changing the five aggregate comparisons on either bank.
