@@ -21,6 +21,9 @@ def check(url):
                     page.get_by_text('How a sentence becomes an equation').click()
                     assert 'Joachim Lambek' in page.locator('#tests').inner_text()
                     assert '120,444' in page.locator('#book-screen + p').inner_text()
+                    assert '0 of 228' in page.locator('#context-lab + .checks').inner_text()
+                    page.get_by_text('Why did the right person lose?').click()
+                    assert '3.30 points' in page.locator('#tests').inner_text()
                     assert '330' in page.locator('#overlap + .checks').inner_text()
                     page.locator('#structure').evaluate('el=>el.scrollIntoView()')
                     if width in [390,1280] and os.environ.get('CAPTURE'):
