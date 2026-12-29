@@ -616,3 +616,30 @@ fn non_assertions_leave_the_corrected_value_intact() {
     eprintln!("changed after privacy, report, example, hypothesis, denial, question = {changed:?}");
     assert_eq!(changed, [0; 6]);
 }
+
+#[test]
+fn a_quoted_value_and_a_quoted_statement_have_different_roles() {
+    let mut store = open("quote-roles");
+    let v = Vadugwi::NEUTRAL;
+    store.exclude_chat_examples();
+    for (left, right) in [("\"", "\""), ("“", "”"), ("‘", "’"), ("'", "'")] {
+        for name in ["Wren", "Secret", "Private", "Unknown"] {
+            let input = format!("My friend's name is {left}{name}{right}.");
+            let id = format!("case{left}{name}");
+            let who = id.as_str();
+            store.hear(who, None, None, &input, &v.into(), v).unwrap();
+            for turn in [
+                format!("She wrote: {left}My friend's name is Willa.{right}"),
+                format!("{left}My friend's name is Willa.{right}"),
+                "My friend's name is private.".to_owned(),
+            ] {
+                store.hear(who, None, None, &turn, &v.into(), v).unwrap();
+                assert_eq!(
+                    store.fill(who, "What is my friend's name?").unwrap().text,
+                    format!("Your friend's name is {name}."),
+                    "{input} / {turn}"
+                );
+            }
+        }
+    }
+}

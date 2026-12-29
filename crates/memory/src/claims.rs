@@ -49,6 +49,7 @@ pub(crate) type Names = HashMap<String, u32>;
 struct Word {
     low: String,
     raw: String,
+    quoted_value: bool,
     /// Whether a new clause can start here.
     fresh: bool,
 }
@@ -97,6 +98,7 @@ fn words(sentence: &str) -> Vec<Word> {
                         out.push(Word {
                             low: w.to_lowercase(),
                             raw: (*w).to_owned(),
+                            quoted_value: false,
                             fresh: fresh && n == 0,
                         });
                     }
@@ -104,7 +106,13 @@ fn words(sentence: &str) -> Vec<Word> {
                 }
                 None => {
                     let lead = fresh && LEADS.contains(&low.as_str());
-                    out.push(Word { low, raw, fresh });
+                    let quoted_value = chunk.starts_with('"') && ending.ends_with('"');
+                    out.push(Word {
+                        low,
+                        raw,
+                        fresh,
+                        quoted_value,
+                    });
                     fresh = lead;
                 }
             }
@@ -138,6 +146,7 @@ fn unquoted(text: &str) -> std::borrow::Cow<'_, str> {
     }
     let mut result = String::with_capacity(text.len());
     let mut closing = None;
+    let mut inside = String::new();
     let mut previous = ' ';
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -146,7 +155,27 @@ fn unquoted(text: &str) -> std::borrow::Cow<'_, str> {
                 && (!matches!(c, '\'' | '’')
                     || !chars.peek().is_some_and(|next| next.is_alphanumeric()))
             {
+                // A single quoted token after a copula can be the value
+                // itself. Never splice a quoted clause into the sentence.
+                let value = inside.trim_end_matches(['.', '!', '?']);
+                if !value.is_empty()
+                    && value.chars().all(char::is_alphanumeric)
+                    && result
+                        .split_whitespace()
+                        .next_back()
+                        .is_some_and(|w| BEING.contains(&w.to_ascii_lowercase().as_str()))
+                {
+                    result.push('"');
+                    result.push_str(value);
+                    result.push('"');
+                    result.push_str(&inside[value.len()..]);
+                } else {
+                    result.push('.');
+                }
+                inside.clear();
                 closing = None;
+            } else {
+                inside.push(c);
             }
         } else {
             closing = match c {
@@ -156,7 +185,9 @@ fn unquoted(text: &str) -> std::borrow::Cow<'_, str> {
                 '\'' if !previous.is_alphanumeric() => Some(c),
                 _ => None,
             };
-            result.push(if closing.is_some() { '.' } else { c });
+            if closing.is_none() {
+                result.push(c);
+            }
         }
         previous = c;
     }
@@ -192,7 +223,7 @@ pub(crate) fn claims(text: &str, names: &Names) -> Vec<Claim> {
             continue;
         }
         for at in 0..words.len() {
-            if !words[at].fresh || reported(&words[..at]) {
+            if !words[at].fresh {
                 continue;
             }
             let rest = &words[at + 1..];
@@ -205,7 +236,9 @@ pub(crate) fn claims(text: &str, names: &Names) -> Vec<Claim> {
                     _ => None,
                 }
             };
-            out.extend(found);
+            if found.is_some() && !reported(&words[..at]) {
+                out.extend(found);
+            }
         }
     }
     out
@@ -283,6 +316,7 @@ fn value_after(words: &[Word], name: bool) -> Option<String> {
     let head = if name { value.first() } else { value.last() }?;
     if INCOMPLETE.contains(&head.low.as_str())
         || (name
+            && !head.quoted_value
             && matches!(
                 head.low.as_str(),
                 "private" | "confidential" | "secret" | "unknown" | "withheld"
