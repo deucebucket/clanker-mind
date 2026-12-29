@@ -346,3 +346,21 @@ The dashboard links [Joachim Lambek's 1958 paper and the scope of the experiment
 | All (9,519) | 2 | 7 | 14 | 17 |
 
 Shifting the first word by half the rows within each stratum, keeping the last word and drafts fixed, yielded 2 selected and 11 available matches. These sparse observations give no evidence that the generator expresses the relationship. The alternate rotations change the starting cue and preserve the original evaluation targets. All 17 matches there had at least one observed ending. This does not establish grammatical closure. The raw walks include incomplete text and serve only to locate losses. Test how full-path evidence can guide draft construction and compare against unrelated routes before considering ranking changes.
+
+## 29 Dec 2026 · Questions built from settled transitions (#101)
+
+**FAIL for production.** In an isolated run on SER5, idle_inquiry built a question graph from observed, settled transitions. It searched from both ends using observed opening and question-mark costs. The guided condition discounted transitions involving the middle word or an earlier word pair associated with it. A work budget bounds expanded states. The experiment does not truncate questions or add missing words. Rerun the release example with the frozen full bank, 9600 ticks, the development conversation file and the five source novels. The final source comparison uses normalized contiguous words within a turn or paragraph and never updates the graph.
+
+| Condition | Drafts over 9,519 paths | Structural checks passed | Contiguous archive matches among passes |
+|---|---:|---:|---:|
+| Both endpoints | 2,416 | 112 | 3 |
+| Both endpoints with bridge guidance | 2,272 | 106 | 3 |
+| Shifted starting cue with guidance | 2,206 | 94 | 8 |
+| First edge | 2,884 | 168 | 20 |
+| Second edge | 2,831 | 159 | 17 |
+| Shifted first edge | 2,792 | 127 | 11 |
+| Shifted second edge | 2,795 | 139 | 6 |
+
+Checks required a detected actor and action, question and closed boundary, no duplicate word and evidence for every fourth word somewhere later than the first pair of each four-token window. The latter includes boundaries and allows intervening words. These are weak proxies. Of 2,272 guided drafts, 603 exceeded twelve words. Only five contained the middle cue. Four paths passed both edge checks compared with one shifted control. The archive can miss matches from other sources.
+
+Inspection exposed incompatible actions, bad agreement and invented premises even after screening. A preliminary run failed a triplet assertion when revisiting a joining node. Reconstruction now skips only the initial overlap. The full rerun checked every generated pair, triple and terminal mark. Overlap alone cannot justify scoring or learning changes. Next compare predicate and quantity roles across entire questions and test credit on corrected contrasts (#4).

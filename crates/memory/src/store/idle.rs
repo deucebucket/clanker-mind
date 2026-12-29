@@ -191,6 +191,11 @@ impl IdleCycle {
 }
 
 impl MemoryStore {
+    /// Frozen question transition graph for offline idle experiments.
+    pub fn idle_inquiry(&self) -> crate::Inquiry<'_> {
+        crate::Inquiry::new(&self.all.voice, &self.fresh.voice)
+    }
+
     /// Unranked development probes for the idle voice. Each pair contains
     /// the full sampled walk and the prefix selected by the learned ending.
     pub fn idle_probes(&self, path: &[String], tick: u64) -> [(Vec<String>, Vec<String>); 3] {

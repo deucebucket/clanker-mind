@@ -13,6 +13,9 @@
 //! Speaking goes in that order: pick the words worth saying, order a sentence
 //! toward each of them, then weigh the whole.
 
+mod inquiry;
+pub use inquiry::Inquiry;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use clanker_vadugwi::Vadugwi;

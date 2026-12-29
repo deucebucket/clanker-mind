@@ -35,4 +35,4 @@ pub use store::{
     Reflection, WebEdge, WebView,
 };
 pub use tagger::{tag, Kinds, Parsed, Part, Phrase, Tagged};
-pub use voice::{Fluency, Marked};
+pub use voice::{Fluency, Inquiry, Marked};
