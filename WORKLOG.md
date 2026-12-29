@@ -2,6 +2,29 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 #145 · A mention, a choice and a usable draft
+
+Offline only. The original role trial found 16 of 96 explicit option pairs in three-turn conversations. A diagnostic that keeps only indices and a request turn found 96 of 96 in the designed exercise and missed all 24 requests on first exposure to a separately written set. After examining those failures, the revised reader found 18 of 24. Neither exercise had a control activation. The trace leaves speech, ranking and learning alone.
+
+The small and large copies produced 2,087 and 2,086 scored drafts on the requests. An option head appeared somewhere in 58 and 60 of the 96 pools respectively. Replaying three earlier reviews changed 31 and 12 winners. Naming an option rose from 21 to 22 winners on the smaller copy and fell from 15 to 14 on the larger. No control winner changed. No final candidate copied an entire user turn. These figures measure exact head words, excluding pronouns and paraphrases. They say nothing by themselves about choosing an option.
+
+Use the experimental-presence frozen_chat example and the same source review projection used by tools/check_choice_feedback.py. Run tools/check_phrase_feedback.py BINARY BANK ENGINE REVIEW_PROJECTION --inspect separately on each frozen file. Redirect the synthetic outputs to temporary logs kept outside the project. Run tools/grade_phrase_feedback.py SMALL_LOG LARGE_LOG to hide winners and deduplicate the pairs. The review file contains a fingerprint of that order and labels only. Passing it as the third argument checks the fingerprint before counting each history once. The ratings never affect the votes or scores. A different build or different inputs may need fresh review.
+
+On 96 requests per frozen copy we projected the same three earlier votes onto 4,173 scored drafts. 523 drafts named an option head. Two agent reviews graded 448 distinct pairs of options and synthetic reply text with scores and winners hidden. Both marked 125 as selecting one option and 230 as failing. The remaining 93 were uncertain or disputed. This is a conservative explicit-choice measure. It excludes implicit pronoun answers and does not test the truth of any accompanying claims. One reviewer had previously seen a subset of winning replies.
+
+| Agreed selections | Smaller | Larger |
+| --- | ---: | ---: |
+| Available in the pool | 36 | 28 |
+| Original winners | 9 | 6 |
+| After three votes | 9 | 5 |
+| Gained | 2 | 0 |
+| Lost | 2 | 1 |
+| Uncertain original / after | 4 / 4 | 1 / 1 |
+
+Neither copy improved. The three votes all compared one named alternative with another named alternative and none involved a question. The projected scores still penalized first person and multiple sentences on unrelated contrasts. On the larger copy a two-sentence choice ending in “I'll have the soup.” lost 0.401 points while “Soup?” lost zero. On the smaller copy “I think the poem.” lost 0.276 points. A prior review also favored first person in a different contrast. A general first-person penalty goes beyond the evidence.
+
+The read-only exercise used the new reader to locate option spans. It checked all 14 original terms and original winners, source checksums, unchanged control winners and exact whole-turn copying. Eight grading and feedback tests passed. No production weights changed. Preserve the failures as a regression panel and require different conversations for claims about transfer.
+
 ### 29 Dec · #83 #89 · Correcting a lesson across process restarts
 
 Four reviewed examples now leave a separate school file with numeric review IDs, revisions and individual predicate, subject and attribute words. There are no answer values, example sentences, chats or generated replies in this file. A source can change its predicate or attribute with a higher revision. Withdrawal retains only the ID and revision. The writer rejects a conflicting equal revision, a stale file replacing newer evidence, a damaged destination and an invalid batch. Rereading an older vote does not restore it. A frozen process loads one snapshot at startup, separate from visitor facts. See docs/memory-map.md.
