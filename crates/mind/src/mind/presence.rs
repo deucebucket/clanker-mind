@@ -19,6 +19,17 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Keep reviewed word associations in this chat alone.
+    pub fn track_meanings(&mut self) {
+        self.local.as_mut().unwrap().track_meanings();
+    }
+    /// Review a single term without supplying any target answer.
+    pub fn review_meaning(&mut self, term: &str, turn: u64, revision: u64, accept: bool) -> bool {
+        self.local
+            .as_mut()
+            .unwrap()
+            .review_meaning(term, turn, revision, accept)
+    }
     /// Reject unsupported first-person possession claims in frozen trials.
     pub fn guard_possessions(&mut self) {
         self.local.as_mut().unwrap().guard_possessions();

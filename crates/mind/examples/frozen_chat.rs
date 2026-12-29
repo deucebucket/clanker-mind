@@ -61,9 +61,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None
     };
     let meaning_trace = args.iter().any(|s| s == "--meaning-trace");
+    let review = args.iter().any(|s| s == "--review-terms");
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
+        if review {
+            chat.track_meanings();
+        }
         if meaning_trace {
             chat.trace_search_work(0);
         }
@@ -129,6 +133,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if read_only && args.get(4).is_some_and(|s| s == "question-links") {
             let words = text.split_whitespace().collect::<Vec<_>>();
             println!("{:?}", m.memory().question_links(&words));
+            continue;
+        }
+        if let Some(command) = text.strip_prefix("@review\t").filter(|_| review) {
+            let fields: Vec<_> = command.split('\t').collect();
+            let [term, turn, revision, accept] = fields.as_slice() else {
+                return Err("invalid offline review".into());
+            };
+            let recorded =
+                chat.review_meaning(term, turn.parse()?, revision.parse()?, accept.parse()?);
+            eprintln!("reviewed {recorded}");
             continue;
         }
         let paths = args.get(4).is_some_and(|s| s == "paths");

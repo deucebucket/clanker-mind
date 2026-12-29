@@ -5,6 +5,7 @@ use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 mod choice;
+mod meaning;
 mod ownership;
 mod thread_roles;
 pub use ownership::OwnershipGuard;
@@ -113,6 +114,7 @@ impl DreamBank {
 /// The mutable word evidence of exactly one active conversation.
 #[derive(Default)]
 pub struct Local {
+    pub(super) meanings: Option<meaning::Meanings>,
     attributes: Option<attributes::Bindings>,
     pub(super) reports: states::Reports,
     frozen: bool,
@@ -198,6 +200,9 @@ impl Local {
         }
     }
     pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        if let Some(m) = &mut self.meanings {
+            m.observe(text);
+        }
         if let Some(bindings) = &mut self.attributes {
             bindings.observe(text);
         }

@@ -886,6 +886,18 @@ impl MemoryStore {
                     pull.insert(report.predicate.clone(), 1.);
                 }
             }
+            if let Some((_, evidence)) = self
+                .local
+                .as_ref()
+                .and_then(|l| l.meanings.as_ref())
+                .and_then(|m| m.evidence(cue.text))
+            {
+                for word in evidence {
+                    if let Some(information) = self.all.voice.subject_information(word) {
+                        *pull.entry(word.clone()).or_default() += information;
+                    }
+                }
+            }
             return pull;
         }
         in_mind(cue, recalled, 1e-9)
