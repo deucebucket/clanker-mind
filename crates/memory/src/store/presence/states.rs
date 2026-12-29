@@ -94,6 +94,66 @@ fn withdraws(words: &[&str]) -> bool {
     }
 }
 
+// Discourse scope is separate from emotional polarity. A preceding
+// instruction or attribution can govern the next sentence even after a
+// full stop. In the experiment, decline to bind until the next user turn.
+fn introduces_other_frame(words: &[&str]) -> bool {
+    let words = words.strip_prefix(&["please"]).unwrap_or(words);
+    let words = words.strip_prefix(&["now"]).unwrap_or(words);
+    let presentation = matches!(
+        words,
+        ["here" | "this" | "that", "is" | "was", ..] | ["here's", ..]
+    );
+    let external = words.iter().any(|w| {
+        matches!(
+            *w,
+            "quote"
+                | "quotation"
+                | "excerpt"
+                | "dialogue"
+                | "script"
+                | "line"
+                | "aloud"
+                | "example"
+        )
+    });
+    (presentation && external)
+        || matches!(
+            words,
+            [
+                "imagine" | "suppose" | "pretend" | "assume" | "picture",
+                _,
+                ..
+            ] | ["what", "if", ..]
+                | ["for", "example" | "instance", ..]
+        )
+        || matches!(
+            words,
+            [.., "said" | "wrote" | "read" | "quoted", "this" | "that"]
+        )
+}
+
+fn casts_doubt(words: &[&str]) -> bool {
+    let rest = words.strip_prefix(&["or"]).unwrap_or(words);
+    let rest = rest
+        .strip_prefix(&["maybe"])
+        .or_else(|| rest.strip_prefix(&["perhaps"]))
+        .unwrap_or(rest);
+    matches!(
+        rest,
+        ["i", "am" | "did" | "was", "not"]
+            | ["i", "didn't" | "wasn't" | "don't"]
+            | ["did" | "was", "i"]
+            | ["not", "me"]
+            | [
+                "that" | "it",
+                "was" | "is",
+                "my" | "his" | "her" | "their",
+                ..
+            ]
+    )
+}
+
 impl Reports {
     pub(super) fn lookup(&self, text: &str) -> Option<&StateReport> {
         self.last
@@ -110,65 +170,129 @@ impl Reports {
             return;
         }
         let raw = text.trim().replace('’', "'").to_lowercase();
+        let closed = crate::boundary(text) == crate::Boundary::Closed;
+        if !self.prefer {
+            self.clause(&raw, reading, base, closed);
+            return;
+        }
+        // A quote may span multiple sentence boundaries. Never attribute
+        // material from inside it to the participant.
+        if raw.contains(['“', '”', '"', '‘']) || raw.starts_with('\'') || raw.contains(" '") {
+            return;
+        }
+        // Preserve source order and the one turn number. A final question
+        // cannot erase an earlier statement. A later withdrawal can.
+        for sentence in raw.split_inclusive(['.', '!', '?']) {
+            let sentence = sentence.trim();
+            if sentence.is_empty() {
+                continue;
+            }
+            let frame = sentence
+                .trim_end_matches(['.', '!', '?', ':'])
+                .split_whitespace()
+                .collect::<Vec<_>>();
+            if introduces_other_frame(&frame) {
+                return;
+            }
+            let sentence = detached(sentence);
+            if self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn) {
+                let parts = sentence
+                    .trim_end_matches(['.', '!', '?'])
+                    .split_whitespace()
+                    .collect::<Vec<_>>();
+                let denied_source = matches!(frame.first(), Some(&"no," | &"correction,"));
+                if (denied_source
+                    || matches!(parts.first(), Some(&"or" | &"maybe" | &"perhaps" | &"not")))
+                    && casts_doubt(&parts)
+                {
+                    self.last = None;
+                    continue;
+                }
+            }
+            if sentence.ends_with('?') {
+                continue;
+            }
+            if let Some((left, right)) = sentence.split_once(", but ") {
+                let rhs = tag(right, &base.kinds);
+                // A determiner may start a whole clause. The first parse
+                // can group every later word into one noun phrase. Test a
+                // competing internal verb only where both sides exist.
+                let inner_action = rhs.words.first().is_some_and(|t| t.part == Part::Marker)
+                    && rhs.words[1..].windows(3).any(|w| {
+                        base.kinds
+                            .could_be(&w[1].word)
+                            .first()
+                            .is_some_and(|&(kind, n)| kind == Part::Action && n >= 2)
+                    });
+                let separate = rhs.words.first().is_some_and(|t| {
+                    matches!(
+                        t.part,
+                        Part::Speaker | Part::Listener | Part::Other | Part::Marker
+                    )
+                }) && rhs.actor.is_some()
+                    && !rhs.question
+                    && (inner_action
+                        || rhs.action.is_some()
+                        || rhs.words.iter().any(|w| w.part == Part::Helper));
+                if separate {
+                    self.clause(
+                        left,
+                        reading,
+                        base,
+                        closed && sentence.ends_with(['.', '!']),
+                    );
+                    self.clause(right, reading, base, closed);
+                    continue;
+                }
+            }
+            self.clause(
+                sentence,
+                reading,
+                base,
+                closed && sentence.ends_with(['.', '!']),
+            );
+        }
+    }
+
+    fn clause(&mut self, raw: &str, reading: &Reading, base: &Weights, closed: bool) {
         if raw.ends_with('?') {
             return;
         }
-        if self.last.as_ref().is_some_and(|r| r.turn + 1 == self.turn)
-            && crate::boundary(text) == crate::Boundary::Closed
-            && super::roles::qualifies_previous(text, &tag(text, &base.kinds))
-        {
+        let adjacent = self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn);
+        if adjacent && closed && super::roles::qualifies_previous(raw, &tag(raw, &base.kinds)) {
             self.last = None;
             return;
         }
-        let raw = if self.prefer {
+        if self.prefer {
             let trimmed = raw.trim_end_matches(['.', '!']);
-            let clauses: Vec<_> = trimmed.split(['.', '!', '?', ';']).map(str::trim).collect();
-            if self.last.as_ref().is_some_and(|r| r.turn + 1 == self.turn)
-                && clauses.iter().any(|c| {
-                    let parts = detached(c).split_whitespace().collect::<Vec<_>>();
-                    withdraws(&parts)
-                })
-            {
-                self.last = None;
-            }
-            // An earlier report followed by unresolved text should not
-            // revive stale evidence. Never recast quoted text as the user's.
-            if clauses.len() > 1
-                && clauses[..clauses.len() - 1].iter().any(|c| {
-                    let fields = detached(c).split_whitespace().collect::<Vec<_>>();
-                    matches!(fields.as_slice(), ["i", "am" | "feel", ..] | ["i'm", ..])
-                })
-            {
-                self.last = None;
-            }
-            if raw.contains(['“', '”', '"']) {
+            let parts = trimmed.split_whitespace().collect::<Vec<_>>();
+            if withdraws(&parts) {
+                if adjacent {
+                    self.last = None;
+                }
                 return;
             }
-            // An unparsed detached clause can change the report. Do not
-            // assume its first-person assertion is true (e.g. conditionals)
-            // or let the old report win by default.
             if let Some((_, tail)) = trimmed.rsplit_once(',') {
                 let terms = tail.split_whitespace().collect::<Vec<_>>();
                 if matches!(terms.as_slice(), ["i", "am" | "feel", ..] | ["i'm", ..]) {
                     self.last = None;
                 }
             }
-            let start = trimmed.rfind(['.', '!', '?', ';']).map_or(0, |i| i + 1);
-            detached(raw[start..].trim())
-        } else {
-            raw.as_str()
-        };
+        }
         let words = raw
             .trim_end_matches(['.', '!'])
             .split_whitespace()
             .collect::<Vec<_>>();
         let body = match words.as_slice() {
             ["i'm", tail @ ..] | ["i", "feel" | "am", tail @ ..] => tail,
+            ["i", "was" | "felt", tail @ ..] if self.prefer && matches!(tail, [_] | ["not", _]) => {
+                tail
+            }
             _ => return,
         };
         // A tactile object or a progressive action with an explicit object
         // is not by itself an update to a reported emotional predicate.
-        if self.prefer && crate::boundary(text) == crate::Boundary::Closed {
+        if self.prefer && closed {
             let object = match (words.as_slice(), body) {
                 (["i", "feel", ..], [marker, _, ..]) => Some(marker),
                 (_, [action, marker, _, ..])
@@ -186,12 +310,12 @@ impl Reports {
         }
         // Do not let an unparsed newer state silently expose an older one.
         self.last = None;
-        if !raw.ends_with(['.', '!'])
+        if !closed
+            || (!self.prefer && !raw.ends_with(['.', '!']))
             || raw.ends_with("..")
             || !words[1..]
                 .iter()
                 .all(|w| w.chars().all(char::is_alphabetic))
-            || crate::boundary(text) != crate::Boundary::Closed
         {
             return;
         }
@@ -200,10 +324,16 @@ impl Reports {
             ["not", word] => (true, *word),
             _ => return,
         };
-        let Some(head) = reading.words.last() else {
-            return;
+        // Require agreement across repeated occurrences until there is a
+        // source offset for each reader token. Keep the whole-turn VADUGWI.
+        let mut heads = reading.words.iter().filter(|t| t.word == word);
+        let predicate = |class| {
+            class == Class::Emotional
+                || (self.prefer && class == Class::Peace && base.voice.felt_predicate(word))
         };
-        if head.class != Class::Emotional || head.word != word || !base.voice.state_candidate(word)
+        if !heads.next().is_some_and(|head| predicate(head.class))
+            || heads.any(|head| !predicate(head.class))
+            || !base.voice.state_candidate(word)
         {
             return;
         }

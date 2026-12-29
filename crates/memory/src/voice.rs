@@ -3431,6 +3431,20 @@ mod inquiry;
 
 #[cfg(feature = "experimental-presence")]
 impl Voice {
+    // A calm or resolved reading can also describe a physical condition.
+    // Require separate usage with a feeling verb before accepting that class.
+    pub(crate) fn felt_predicate(&self, word: &str) -> bool {
+        let Some(&token) = self.ids.get(word) else {
+            return false;
+        };
+        ["feel", "felt", "feeling"].iter().any(|verb| {
+            self.ids
+                .get(*verb)
+                .and_then(|v| self.two.get(&(*v, token)))
+                .is_some_and(|f| [1, 3].iter().any(|end| f.next.contains_key(end)))
+        })
+    }
+
     pub(crate) fn state_candidate(&self, word: &str) -> bool {
         let (support, contexts, against) = self.state_evidence(word);
         contexts >= 2 && support > against
