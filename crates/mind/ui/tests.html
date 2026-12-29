@@ -134,7 +134,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Each of 400 short development conversations was held out as a whole in one of five groups. We measured root mean squared error over the seven VADUGWI coordinates of later remarks. This offline experiment predicted emotional readings only. It did not simulate a response, infer a speaker’s intentions or choose what to say.</p>
       <p>Across 5,000 resamples of whole conversations, the middle 95% of error changes ranged from −0.40 to +0.04 at one turn, −0.10 to +0.27 at two and −0.30 to +0.77 at three. Each range includes zero. This predictor remains off.</p>
     </details>
-    <h3 id="idle-test">Idle thoughts &amp; dreams <small>29 Dec · simulated days on SER5</small></h3>
+    <h3 id="idle-test">Idle thoughts &amp; dreams <small>29 Dec · simulated days</small></h3>
     <div class="checks">
       <div><b>115,200</b>Paired steps with identical results across four conditions</div>
       <div><b>19,787</b>Waking steps continuing a previous path on frozen memory</div>
@@ -167,7 +167,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>1 of 1,744</b>Both ends appeared in the wording</div>
     </div>
     <p class="note">The sample covered 5,268 voiced entries with word counts. A line can express an idea in different words. Repeating both words can also be meaningless. This check measures literal overlap. <a href="https://github.com/deucebucket/clanker-mind/issues/101">Follow the investigation</a></p>
-    <h3 id="idle-restart">Does restarting replay thoughts? <small>29 Dec · SER5</small></h3>
+    <h3 id="idle-restart">Does restarting replay thoughts? <small>29 Dec · offline</small></h3>
     <p>Across seven consecutive build changes, the first 20 paths and lines repeated in the same order. The server restarted the search at zero. A separate counter now keeps its place without reading the journal.</p>
     <div class="checks">
       <div><b>293 of 9,408</b>Distinct lines with the search reset on every start</div>
@@ -206,7 +206,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>Why keep this off the site’s live voice?</summary>
       <p>Some drafts combined incompatible questions or assumed things nobody had said. The checks looked for an actor, an action, question punctuation, no repeated words and evidence that each fourth word had followed the first pair somewhere later. Three of the 106 matches appeared in the development archive. Of the 2,272 drafts, 603 exceeded twelve words. <a href="https://github.com/deucebucket/clanker-mind/pull/103">Read the comparison</a></p>
     </details>
-    <h3 id="book-gates">What survives between lessons? <small>29 Dec · SER5</small></h3>
+    <h3 id="book-gates">What survives between lessons? <small>29 Dec · offline</small></h3>
     <p>We trained separate copies on the same 239 sentences in five batches. Reviewers approved 85 whole paragraphs from 34 source files. The training cleanup removes word links seen only once.</p>
     <div class="checks">
       <div><b>94 links</b>Cleanup after each batch</div>
@@ -423,7 +423,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>48 speakers</b>Names, family facts and shared names checked before and after restart</div>
       <div><b>10 / 12</b>Pairs where the lighter situation scored higher</div>
       <div><b>16 / 18</b>Pairs where sincere praise scored higher than sarcasm</div>
-      <div><b>0.87–0.88 s</b>128 generated turns read from both viewpoints on SER5</div>
+      <div><b>0.87–0.88 s</b>128 generated turns read from both viewpoints</div>
     </div>
     <p class="note">Four uses of “death” retained the same learned links while the displayed weights changed. The engine still misread a recovery compared with a loss. A higher score for sincerity does not prove that sarcasm was identified.</p>
     <details><summary>How much is carried between turns?</summary>
@@ -454,7 +454,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>0 changes</b>Winners changed by dream links alone</div>
     </div>
     <p class="note">Adding waking associations also changed one choice between two distractors. Shuffled links lost one correct choice. The smaller copy produced no eligible links. This compares ten supplied options per case. No dream weight was installed on the site. <a href="https://github.com/deucebucket/clanker-mind/issues/76">Correction trials</a></p>
-    <h3 id="flow-test">Flow and the local editor <small>29 Dec · Chromium on SER5</small></h3>
+    <h3 id="flow-test">Flow and the local editor <small>29 Dec · Chromium</small></h3>
     <div class="checks">
       <div><b>72 views</b>12 sizes, three views and both motion settings</div>
       <div><b>8 stages</b>Observed on a composed reply</div>
@@ -462,13 +462,13 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>14 terms</b>Starter scores matched the server on the tested draft pools</div>
     </div>
     <p class="note">Changing a weight changed the local winner without a new server submission. Checks covered wiring, cycles, invalid files, moving nodes, undo, reset, import and reload. Fast stages can finish between samples. The returned timings include intervening work. Mood labels are approximate descriptions of the numerical state. <a href="https://github.com/deucebucket/clanker-mind/issues/80">Flow evidence</a></p>
-    <h3 id="layout">Conversation layout <small>29 Dec · Chromium on SER5</small></h3>
+    <h3 id="layout">Conversation layout <small>29 Dec · Chromium</small></h3>
     <div class="checks">
       <div><b>18 sizes</b>320 × 568 through 2,560 × 1,440, including landscape</div>
       <div><b>72 views</b>Empty chat, large readings, word web and expanded graph</div>
     </div>
     <p class="note">The first pass found 17 views with overlapping controls or graph labels outside their bounds. The corrected views passed the same checks. Long labels shorten inside circles. Select a node to see the full word. Physical devices and other browser engines remain untested. <a href="https://github.com/deucebucket/clanker-mind/issues/74">Layout checks</a></p>
-    <h3 id="archive">Decision history <small>29 Dec · isolated SER5 tests</small></h3>
+    <h3 id="archive">Decision history <small>29 Dec · isolated tests</small></h3>
     <div class="checks">
       <div><b>125 records</b>Three days of test data, up to 40 per page</div>
       <div><b>2 screen sizes</b>Private review on phone and desktop</div>
@@ -484,7 +484,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>110 losses</b>Moved it out of first place</div>
     </div>
     <p class="note">Each trial ranked one recorded reply alongside nine alternatives. The larger memory lost 90 correct choices overall and three among 116 greetings with questions. The smaller memory stayed at 1,038 correct. This measures recognition. A reader still needs to judge the drafts Clanker writes. <a href="https://github.com/deucebucket/clanker-mind/issues/62">Ranking experiment</a></p>
-    <h3 id="lanes">Parallel trials <small>29 Dec · SER5</small></h3>
+    <h3 id="lanes">Parallel trials <small>29 Dec · offline</small></h3>
     <div class="checks">
       <div><b>40.25 s</b>Two runs in sequence</div>
       <div><b>21.60 s</b>Two runs side by side</div>
