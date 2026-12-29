@@ -91,6 +91,10 @@ dl{grid-template-columns:minmax(0,30%) minmax(0,1fr)}
 .outlet{grid-column:2;grid-row:1 / span 2;border-color:var(--signal);display:flex;flex-direction:column;justify-content:center;text-align:center}
 .outlet b{font-size:clamp(18px,3vw,27px);color:var(--signal)}
 .trace .controls{justify-content:space-between}
+.trace .steps{border-top:1px solid #41636a;padding-top:10px}
+.trace #ending{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 0;background:transparent;border:1px dashed #72919a;color:var(--text);font-weight:600}
+#ending svg{flex:none;color:var(--signal)}
+.trace #ending[aria-pressed=true],.trace #ending:hover{color:var(--signal);background:#302b23;border:1px solid var(--signal)}
 #trace-step{font:14px ui-monospace,monospace}
 #trace-note{margin-bottom:0;font-size:16px}
 #trace-source{margin:10px 0 0}
@@ -118,9 +122,10 @@ dl{grid-template-columns:minmax(0,30%) minmax(0,1fr)}
       <div class="label">01 &nbsp; Word web</div>
       <div class="track" id="trace-path"></div>
       <div class="label">02 &nbsp; Composed output</div>
-      <div class="cells" id="tokens" aria-label="Words in the thought"></div>
-      <div class="controls"><button id="prev">← Back</button><span id="trace-step"></span><button id="next">Next →</button></div>
-      <div aria-live="polite" aria-atomic="true">
+      <div class="cells" role="group" id="tokens" aria-label="Words in the thought"></div>
+      <div class="controls steps"><button id="prev">← Back</button><span id="trace-step"></span><button id="next">Next →</button></div>
+      <button type="button" id="ending" aria-controls="evidence" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"><path d="M17 4v8H3m5-5-5 5 5 5"/></svg> Why it ended here</button>
+      <div id="evidence" aria-live="polite" aria-atomic="true">
         <div class="join">
           <div class="inlet" id="short-link"></div>
           <div class="inlet" id="long-link"></div>
@@ -243,10 +248,11 @@ function selectWord(i) {
   const {fragment:w,evidence:e,path}=sample;
   position=i;
   const end=i===w.length;
-  const word=end?"Stop":w[i];
+  $("ending").setAttribute("aria-pressed", String(end));
+  const word=end?"End of thought":w[i];
   $("chosen").textContent=word;
-  $("role").textContent=end?"End of line":i?"Next word":"Starting word";
-  $("trace-step").textContent=end?"Ending":"Word "+(i+1)+" / "+w.length;
+  $("role").textContent=end?"Decision":i?"Next word":"Starting word";
+  $("trace-step").textContent=end?"Final pair":"Word "+(i+1)+" / "+w.length;
   $("prev").disabled=i===0;
   $("next").disabled=end;
   $("next").textContent=i===w.length-1?"End →":"Next →";
@@ -261,8 +267,8 @@ function selectWord(i) {
     note="The last word on this route started the thought. These counts measure shared topics, even across different turns.";
   } else if (end) {
     inlet("short-link","Final pair",w.slice(-2).join(" → "),e.orders.at(-1));
-    inlet("long-link","Endings after this pair",w.slice(-2).join(" → ")+" → stop",e.endings);
-    note="Clanker compared possible stopping points. The ending count belongs only to the last pair. It says nothing about how often the full line appeared.";
+    inlet("long-link","Endings after this pair","After “"+w.slice(-2).join(" ")+"”",e.endings);
+    note="The thought ends with “"+w.at(-1)+"”. Clanker compared possible endings using word order and how often a line ended after the highlighted pair. The count applies only to that pair.";
   } else {
     inlet("short-link","Two words",w.slice(i-1,i+1).join(" → "),e.orders[i-1]);
     inlet("long-link","Three words",i===1?"Only one earlier word":w.slice(i-2,i+1).join(" → "),e.triples[i-2]);
@@ -280,7 +286,7 @@ function trace(row) {
     $("trace-path").append(el("b",w));
   });
   $("tokens").replaceChildren();
-  [...row.fragment,"Stop"].forEach((w,i)=>{
+  row.fragment.forEach((w,i)=>{
     const button=el("button",w);
     button.addEventListener("click",()=>selectWord(i));
     $("tokens").append(button);
@@ -289,6 +295,7 @@ function trace(row) {
   selectWord(gap<0?2:gap+2);
   $("trace-source").textContent=(row===example?"Recorded example":"Public thought")+" · "+new Date(row.at).toLocaleString()+" · "+row.version;
 }
+$("ending").addEventListener("click",()=>selectWord(sample.fragment.length));
 $("prev").addEventListener("click",()=>selectWord(position-1));
 $("next").addEventListener("click",()=>selectWord(position+1));
 $("original").addEventListener("click",()=>{request++; $("recent").disabled=false; trace(example);});
