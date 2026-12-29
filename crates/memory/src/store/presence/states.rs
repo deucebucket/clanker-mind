@@ -636,9 +636,21 @@ impl MemoryStore {
         self.all.voice.report_edges(word)
     }
 
+    /// Inspect question links for external test probes only.
+    pub fn question_links(&self, words: &[&str]) -> Vec<[u32; 3]> {
+        self.all.voice.question_links(words)
+    }
+
     /// Inspect the learned question graph offline. The caller checks for
     /// a missing record. No proposed word can affect ranking or memory.
-    pub fn recall_question_trial(&self, prompt: &str, coherent: bool) -> Vec<(f64, String)> {
+    pub fn recall_question_trial(
+        &self,
+        prompt: &str,
+        coherent: bool,
+        forms: &PastForms,
+        preserve_frame: bool,
+        focus: bool,
+    ) -> Vec<(f64, String)> {
         if !recall_request(prompt) {
             return Vec::new();
         }
@@ -656,9 +668,34 @@ impl MemoryStore {
             own_name: None,
             names: &self.all.names,
         };
-        self.all
-            .voice
-            .questions(&moment, [reporting, state], coherent)
+        let root = forms.base_for(state).unwrap_or(state);
+        if focus {
+            let Some(ask) = terms
+                .iter()
+                .rev()
+                .find(|w| crate::tagger::closed(w) == Some(Part::Asker))
+            else {
+                return Vec::new();
+            };
+            // The matrix verb reports an utterance. The missing slot
+            // belongs to the embedded predicate and has its own tense.
+            let past = *state == "felt" || terms.contains(&"was");
+            self.all.voice.question_search(
+                &moment,
+                [state, root],
+                coherent,
+                false,
+                Some((ask, past)),
+            )
+        } else {
+            self.all.voice.question_search(
+                &moment,
+                [reporting, root],
+                coherent,
+                preserve_frame,
+                None,
+            )
+        }
     }
 
     /// Offline reachability check. Never send these unverified strings.

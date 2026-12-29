@@ -6,12 +6,76 @@ use crate::tagger::{closed, Part};
 const QUESTION: Token = 2;
 
 impl Voice {
+    // Audit an externally supplied probe without adding transitions.
+    // Each row gives opening/continuation evidence in both start contexts,
+    // then the number of earlier pairs missing longer-range support.
+    pub(crate) fn question_links(&self, words: &[&str]) -> Vec<[u32; 3]> {
+        let mut path = vec![Some(START), Some(START)];
+        let mut rows = Vec::new();
+        for token in words
+            .iter()
+            .map(|w| self.ids.get(*w).copied())
+            .chain([Some(QUESTION)])
+        {
+            let at = path.len() - 2;
+            let count = |turn| {
+                let id = |i: usize| if turn && i < 2 { Some(TURN) } else { path[i] };
+                let pair = self.two.get(&(id(at)?, id(at + 1)?))?;
+                Some(pair.next.get(&token?)?.asked)
+            };
+            let missing = path[1..path.len() - 1]
+                .windows(2)
+                .filter(|w| {
+                    let [Some(a), Some(b)] = **w else {
+                        return true;
+                    };
+                    !self
+                        .far
+                        .get(&(a, b))
+                        .is_some_and(|f| token.is_some_and(|t| f.next.contains_key(&t)))
+                })
+                .count();
+            rows.push([
+                count(false).unwrap_or(0),
+                count(true).unwrap_or(0),
+                missing as u32,
+            ]);
+            path.push(token);
+        }
+        rows
+    }
+
     pub(crate) fn questions(
         &self,
         moment: &Moment<'_>,
         anchors: [&str; 2],
         coherent: bool,
     ) -> Vec<(f64, String)> {
+        self.question_search(moment, anchors, coherent, false, None)
+    }
+
+    pub(crate) fn question_search(
+        &self,
+        moment: &Moment<'_>,
+        anchors: [&str; 2],
+        coherent: bool,
+        preserve_frame: bool,
+        focus: Option<(&str, bool)>,
+    ) -> Vec<(f64, String)> {
+        // Compare routes that share a final pair but ask a different
+        // question or use a different auxiliary. Only in the offline trial.
+        let frame = |path: &[Token]| {
+            if !preserve_frame || !coherent {
+                return (None, None);
+            }
+            (
+                path.get(2).copied(),
+                path[2..]
+                    .iter()
+                    .copied()
+                    .find(|&t| closed(&self.words[t as usize]) == Some(Part::Helper)),
+            )
+        };
         let ids = anchors.map(|s| self.ids.get(s).copied());
         if ids == [None, None] {
             return vec![];
@@ -29,7 +93,10 @@ impl Voice {
             for (score, path, flags) in paths {
                 let a = path[path.len() - 2];
                 let b = path[path.len() - 1];
-                if best.get(&(a, b, flags)).is_some_and(|&prior| prior > score) {
+                if best
+                    .get(&(a, b, flags, frame(&path)))
+                    .is_some_and(|&prior| prior > score)
+                {
                     continue;
                 }
                 let Some(pair) = self.two.get(&(a, b)) else {
@@ -41,6 +108,32 @@ impl Voice {
                 for (&token, step) in &pair.next {
                     if step.asked == 0 {
                         continue;
+                    }
+                    if let Some((requested, past)) = focus {
+                        // Only constrain roles. The graph supplies all words,
+                        // their order and the stop. A missing path stays missing.
+                        if token == QUESTION {
+                            if flags & 24 != 24 {
+                                continue;
+                            }
+                        } else if token >= FIRST_WORD {
+                            let word = self.words[token as usize].as_str();
+                            match closed(word) {
+                                Some(Part::Asker) if word != requested => continue,
+                                Some(Part::Speaker | Part::Other | Part::Not) => continue,
+                                Some(Part::Helper) => {
+                                    let tense = match word {
+                                        "did" | "was" | "were" => true,
+                                        "do" | "does" | "am" | "are" | "is" => false,
+                                        _ => continue,
+                                    };
+                                    if tense != past || flags & 16 != 0 {
+                                        continue;
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
                     }
                     if coherent {
                         // Require a single opening question role. Later
@@ -87,13 +180,20 @@ impl Voice {
                     } else if !is_small(word) {
                         continue;
                     }
-                    let key = (b, token, mask);
+                    if focus.is_some() {
+                        match closed(word) {
+                            Some(Part::Listener) => mask |= 8,
+                            Some(Part::Helper) => mask |= 16,
+                            _ => {}
+                        }
+                    }
+                    let mut next = path.clone();
+                    next.push(token);
+                    let key = (b, token, mask, frame(&next));
                     if best.get(&key).is_some_and(|&prior| prior >= logp) {
                         continue;
                     }
                     best.insert(key, logp);
-                    let mut next = path.clone();
-                    next.push(token);
                     grown.push((logp, next, mask));
                 }
             }

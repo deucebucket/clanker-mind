@@ -1,5 +1,7 @@
 """Inspect clarification candidates, without speaking or training on them."""
 import ast
+import os
+import tempfile
 from collections import Counter
 from pathlib import Path
 import subprocess
@@ -28,8 +30,23 @@ def main():
             cases.append((unrelated, "", 0, False))
     script = "\n\n".join(("~ " + h + "\n" if h else "") + q for q, h, _, _ in cases)
     cmd = sys.argv[1:4] + ["roles", "reports", "--prefer-reports", "--read-only", "--inspect-gaps"]
-    result = subprocess.run(cmd, input=script + "\n", text=True, capture_output=True,
-                            timeout=900, check=True)
+    if "--focus" in sys.argv:
+        cmd.append("--focus")
+    if "--frame" in sys.argv:
+        cmd.append("--preserve-frame")
+    env = dict(os.environ)
+    env.pop("CLANKER_REVIEWED_FORMS", None)
+    with tempfile.NamedTemporaryFile(mode="w") as f:
+        if "--school" in sys.argv or "--one" in sys.argv:
+            # Teach tactile uses. Never supply a question or emotional report.
+            for actor, obj in (("Tara", "breeze"), ("Aiden", "warmth")):
+                print(f"{actor} did feel the {obj}.\t{actor} felt the {obj}.", file=f)
+                if "--one" in sys.argv:
+                    break
+            f.flush()
+            env["CLANKER_REVIEWED_FORMS"] = f.name
+        result = subprocess.run(cmd, input=script + "\n", text=True, capture_output=True,
+                                timeout=900, check=True, env=env)
     paths = {}
     for (q, h, expected, eligible), line in zip(cases, result.stdout.splitlines(), strict=True):
         known, local, coherent = map(ast.literal_eval, line.split("\t"))
@@ -47,12 +64,29 @@ def main():
         print(("local", "coherent")[i], tops)
         for past in (False, True):
             shortlist = Counter()
+            ranks = Counter()
             for q, pair in paths.items():
                 if (" felt?" in q or " was feeling?" in q) != past:
                     continue
-                shortlist[next((text for _, text in pair[i]
-                                if compatible(text, past)), None)] += 1
-            print("past" if past else "present", shortlist)
+                index = next((j for j, (_, text) in enumerate(pair[i])
+                              if compatible(text, past)), None)
+                ranks[index + 1 if index is not None else None] += 1
+                shortlist[pair[i][index][1] if index is not None else None] += 1
+            # Preserve the permissive counts, including false matches.
+            # Separately test the entire short clause. This intentionally
+            # misses valid longer alternatives, and never controls search.
+            direct = sum(n for text, n in shortlist.items() if text and direct_clause(text, past))
+            print("past" if past else "present", shortlist, "ranks", ranks, "direct", direct)
+            if "--verify-focus" in sys.argv and i == 1:
+                assert "--focus" in sys.argv
+                expected = 24 if not past else 12 if "--school" in sys.argv else 0
+                assert direct == ranks[1] == expected
+                assert ranks[None] == 24 - expected
+
+
+def direct_clause(text, past):
+    words = text.lower().rstrip("?").split()
+    return len(words) == 4 and compatible(text, past)
 
 
 def compatible(text, past):

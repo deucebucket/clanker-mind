@@ -55,6 +55,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             chat = fresh(&m);
             continue;
         }
+        if read_only && args.get(4).is_some_and(|s| s == "question-links") {
+            let words = text.split_whitespace().collect::<Vec<_>>();
+            println!("{:?}", m.memory().question_links(&words));
+            continue;
+        }
         let paths = args.get(4).is_some_and(|s| s == "paths");
         let gaps = paths || args.get(4).is_some_and(|s| s == "gaps");
         let trace = args.get(4).is_some_and(|s| s == "reports")
@@ -88,7 +93,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if known {
                         Vec::new()
                     } else {
-                        m.memory().recall_question_trial(text, coherent)
+                        m.memory().recall_question_trial(
+                            text,
+                            coherent,
+                            &forms,
+                            args.iter().any(|s| s == "--preserve-frame"),
+                            args.iter().any(|s| s == "--focus"),
+                        )
                     }
                 };
                 println!(

@@ -2,6 +2,32 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #68 · Teach a verb contrast and keep the time of a missing report
+
+Frozen SER5 experiment in #82. No live selection, chat changes or new sentences in memory. The CLI inspects candidates only. Tests below are authored and already seen, with repeated surface variants. The exam uses one recall question family. It does not assess whether a person actually wanted to be asked to repeat a feeling.
+
+**Where the path went missing**
+
+Both banks had question transitions for “How did you feel?” and evidence from every earlier pair checked by the search. The step from did + you to feel had 58 observations on the full bank and 34 on the smaller bank. This does not establish how often the entire sentence occurred. The direct progressive route had no question opening from how to were on either bank. Of 90 external question probes, 27 full and 17 small passed both local and distant evidence. All 360 inserted unknowns per bank broke the route.
+
+**Which change mattered**
+
+The old search anchors on the reporting verb and the last state word. It can discard a less common question opening when paths converge on the same pair. Separating the opener and first auxiliary expanded the search considerably. On the small bank, neither expansion nor lessons alone found any past matches. Together the first direct simple-past questions ranked 23 to 141. On the full bank, three of twelve loose past matches asked how the mind told the person to feel. The surface check allowed an intervening subject. Keep the historical loose check and separately count short direct questions. Broad enumeration is unsuitable for chat.
+
+The focused trial uses the embedded question and its time, asks about the listener, and removes the reporting verb as an anchor. It filters grammatical roles in the learned graph. It supplies no continuations or endings. Those constraints are manually specified, not discovered grammar. PastForms reverses a reviewed verb link only with a unique base and at least two agreeing source votes in a strict majority. Two complete tactile examples with distinct people and objects provided the votes. These are demonstrations from one author, not independent human confirmations. Forms load into a disposable process for the test.
+
+On each bank, with no lessons or one, the stricter focused search put a matching question first in 24/24 present and 0/24 past cases. With both lessons, it produced first matches for 24/24 present, 12/12 simple past and 0/12 past progressive. Just three distinct top wordings. Confirmed reports and out-of-scope requests had no search results. Empty histories, another speaker and withdrawals each produced identical question lists. That invariance is a limitation. An explicit withdrawal may call for restraint. No attempt was made to send or train on these candidates.
+
+**Reproduce**
+
+Release frozen_chat with experimental-presence. Run tools/check_question_links.py BINARY BANK ENGINE. Run tools/check_recall_questions.py BINARY BANK ENGINE in four conditions (plain, --school, --frame, --frame --school), then --focus --verify-focus with no lessons, --one and --school separately. Each condition includes 384 checks on 48 related prompts. The original rank comparison examines the stricter question search. The short direct matcher can miss paraphrases. No copying, consent, emotional fit or real resolution claim. Next distinguish an unknown report from a withdrawn one and measure whether a later statement supplies the missing observation.
+
+**Follow-up failures**
+
+tools/check_recall_followup.py BINARY BANK ENGINE runs 120 histories per bank with two read-only checks each. It checks record presence only. A later first-person statement stopped the candidate search in 36/36 full and 33/36 small cases across initially empty, other-speaker and reinstatement histories. This does not prove the record was correct or that the question would elicit an answer. No proposed question was sent. Both banks still proposed questions after an explicit refusal in 12/12 cases. The full bank retained 12/12 records when the user explicitly withdrew their report after a recall question. The intervening recall broke the turn adjacency test. Bare “that” after a question has uncertain scope, so evaluate that separately. Preserve unrelated objects and require actual evidence before reinstating a withdrawn claim. Track on #89.
+
+81 release Rust tests and strict Clippy passed. Dashboard #118 passed 16 browser views. No experimental behavior shipped.
+
 ### 29 Dec · #68 and #107 · Can the learned voice ask about a missing report?
 
 On both SER5 frozen banks, inspected whole lists of candidate questions in memory only. The shadow search uses the reporting verb and state verb in the recognized request, the existing question edges, and either local or longer-range evidence. No invented transitions or changes to scores, training or chat. The search uses neutral affect and no earlier context. This tests availability only.
