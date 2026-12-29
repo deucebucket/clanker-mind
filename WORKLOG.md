@@ -2,6 +2,15 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #122 · Event-specific questions miss the recall path
+
+SER5 frozen full bank at 5cf62e2, tools/check_event_recall.py. Independently written 36 cases with 28 labeled states and eight unknowns (fixture SHA-256 c6c5d4873230d455d94f7a79857cef31a483e19bbed24457d4eda50423af13ed). Some cases deliberately share a history and ask about different experiences. No statistical independence assumed. Full ordinary replies enabled throughout. Bank snapshot unchanged.
+
+All 36 questions left the inquiry tracker idle. Zero reports were returned to the question. The public state_report inspector returns Reports.answer, not the underlying observation. Reports.lookup requires recall_request, which accepts a restricted speaker-report construction and no event modifier. Zero drafts matched the narrow explicit attribution recognizer. Reading all 36 replies found one clear matching answer outside that recognizer, “Well, you were very confident.” This is not evidence of reliable retrieval. No final answer exactly repeated a user turn.
+
+With --drop-event the same histories ended with the generic speaker-report question. The reader returned 27 reports. Against the *original* event targets 15 matched source turn, predicate and polarity, seven selected a different report and five supplied a report where the requested event lacked one. Six positive targets had no result. Among 19 explicitly attributed final answers, 11 coincided with the original target and eight did not. The prompt changed, so those eight are a warning about discarding context, not errors scored against the generic prompt. No whole-turn echoes in the control either.
+
+Do not strip the event and route blindly. Preserve the question's event evidence through lookup, bind observations to their own clause and abstain on unresolved competition. Keep this set for replay. Require new histories before considering promotion. No production changes.
 ### 29 Dec · #68 #107 · Follow an unanswered question across turns
 
 Draft #82, experimental-presence only, frozen_chat --guard-reports --track-inquiry. A pending item keeps the user-turn number and grammatical tense inside a single Local. Three subsequent user turns is a trial choice. A repeated request does not extend credit. Only an observed matching speaker report can supply the item. Declining, disputing or withdrawing closes it. Missing, recently unreadable, already known and conflicting tense have separate outcomes. Candidates use the focused word graph and reviewed question forms. The proposed question never supplies evidence or enters ordinary selection. No sentence memory.
