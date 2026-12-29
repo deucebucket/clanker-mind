@@ -243,6 +243,7 @@ pub enum Side {
 
 /// The last exchange with someone: held while they talk, never written.
 struct Last {
+    history: crate::history::History,
     /// What they said.
     text: String,
     /// What the mind answered, and how that read.
@@ -404,6 +405,8 @@ impl<R: Reader> Mind<R> {
         let before = known.map_or(Vadugwi::NEUTRAL, |p| p.state);
         let speaker = express(before, heard.felt, &self.listener_params);
         let last = self.last.remove(who);
+        let mut history = last.as_ref().map(|l| l.history.clone()).unwrap_or_default();
+        history.push(heard.felt);
 
         if let (Some((_, told)), Some(prior)) = (
             last.as_ref()
@@ -492,6 +495,7 @@ impl<R: Reader> Mind<R> {
         self.last.insert(
             who.to_owned(),
             Last {
+                history,
                 subject,
                 seen,
                 lately,
@@ -612,6 +616,22 @@ impl<R: Reader> Mind<R> {
         Ok(())
     }
 
+    /// Snapshot context before this participant's next turn.
+    pub fn backdrop(&self, who: &str) -> crate::Backdrop {
+        self.last
+            .get(who)
+            .map(|last| {
+                last.history.before(
+                    last.subject
+                        .held()
+                        .into_iter()
+                        .map(|(w, x)| (w.to_owned(), x))
+                        .collect(),
+                )
+            })
+            .unwrap_or_default()
+    }
+
     /// Whether a talk with `who` is under way.
     pub fn is_talking_with(&self, who: &str) -> bool {
         self.last.contains_key(who)
@@ -637,6 +657,7 @@ impl<R: Reader> Mind<R> {
     /// nothing.
     pub fn join(&mut self, who: &str, lines: &[(Side, &str)]) -> io::Result<()> {
         let mut last = Last {
+            history: crate::history::History::default(),
             text: String::new(),
             told: None,
             subject: Subject::default(),
@@ -654,6 +675,7 @@ impl<R: Reader> Mind<R> {
                     last.lately.insert(text.to_owned(), 1.0);
                 }
                 Side::Them => {
+                    last.history.push(felt);
                     let held = self.people.get(who);
                     let before = held.map_or(Vadugwi::NEUTRAL, |p| p.state);
                     let person = Person {
