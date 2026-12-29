@@ -37,6 +37,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         chat.freeze_weights();
+        if args.get(4).is_some_and(|s| s == "ownership") {
+            chat.guard_possessions();
+        }
         if args.get(4).is_some_and(|s| s == "choices") {
             chat.track_choices();
             if args.iter().skip(5).any(|f| f == "--carry-options") {
@@ -88,6 +91,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
         let reply = m.hear_present(&mut chat, &bank, text)?;
+        if args.get(4).is_some_and(|s| s == "ownership") {
+            let guard = chat.ownership_guard(text);
+            let allowed: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| u8::from(reply.filled.is_some() || guard.permits(&d.text)))
+                .collect();
+            let flags = (u8::from(guard.active()), allowed);
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let pool: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| (&d.text, d.worth(), d.contributions()))
+                .collect();
+            println!("{flags:?}\t{said:?}\t{pool:?}");
+            continue;
+        }
         if listen {
             if args.iter().skip(5).any(|s| s == "--edges") {
                 let head = reply.heard.words.last().ok_or("missing predicate")?;

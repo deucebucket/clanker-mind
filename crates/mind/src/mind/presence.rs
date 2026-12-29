@@ -19,6 +19,14 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Reject unsupported first-person possession claims in frozen trials.
+    pub fn guard_possessions(&mut self) {
+        self.local.as_mut().unwrap().guard_possessions();
+    }
+    /// Inspect the same turn constraint used for selection.
+    pub fn ownership_guard(&self, text: &str) -> clanker_memory::OwnershipGuard {
+        self.local.as_ref().unwrap().ownership_guard(text)
+    }
     /// Read-only tracking of alternatives and the source turn.
     pub fn track_choices(&mut self) {
         self.local.as_mut().unwrap().track_choices();

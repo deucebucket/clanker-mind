@@ -570,7 +570,11 @@ impl<R: Reader> Mind<R> {
             .report_guard(text, lexical.as_ref().unwrap_or(&heard));
         let candidates = drafts.iter();
         #[cfg(feature = "experimental-presence")]
-        let candidates = candidates.filter(|draft| guard.permits(&draft.text));
+        let ownership = self.store.ownership_guard(text);
+        #[cfg(feature = "experimental-presence")]
+        let candidates = candidates.filter(|draft| {
+            guard.permits(&draft.text) && (filled.is_some() || ownership.permits(&draft.text))
+        });
         let said = candidates
             .max_by(|a, b| {
                 #[cfg(feature = "experimental-presence")]

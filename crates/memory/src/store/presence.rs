@@ -5,6 +5,8 @@ use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 mod choice;
+mod ownership;
+pub use ownership::OwnershipGuard;
 mod states;
 pub use states::{Inquiry, ReportGuard, StateReport};
 mod forms;
@@ -111,6 +113,7 @@ pub struct Local {
     pub(super) reports: states::Reports,
     frozen: bool,
     choices: Option<choice::Choices>,
+    ownership: bool,
     roles: roles::Roles,
     facts: BTreeMap<String, Fact>,
     deeds: Deeds,
