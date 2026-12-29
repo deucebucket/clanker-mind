@@ -4,6 +4,7 @@
 use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
+mod choice;
 mod states;
 pub use states::{Inquiry, ReportGuard, StateReport};
 mod forms;
@@ -109,6 +110,7 @@ impl DreamBank {
 pub struct Local {
     pub(super) reports: states::Reports,
     frozen: bool,
+    choices: Option<choice::Choices>,
     roles: roles::Roles,
     facts: BTreeMap<String, Fact>,
     deeds: Deeds,
@@ -175,6 +177,9 @@ impl Local {
         }
     }
     pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        if let Some(choices) = &mut self.choices {
+            choices.observe(text);
+        }
         self.roles.commit(text, base);
         let pending = std::mem::take(&mut self.pending);
         self.facts.extend(pending.facts);

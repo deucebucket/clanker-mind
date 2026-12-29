@@ -5,7 +5,7 @@ mod events;
 mod inquiry;
 pub use inquiry::Inquiry;
 mod revision;
-mod scope;
+pub(super) mod scope;
 
 /// A single reported predicate and its source. A denial does not imply the opposite.
 #[derive(Clone, Debug, PartialEq, Eq)]

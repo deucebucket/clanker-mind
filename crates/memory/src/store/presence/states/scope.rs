@@ -1,9 +1,9 @@
 //! Temporary view of a turn for resolving who supplied a state.
 //! Hide quoted spans before inspecting sentence boundaries. The placeholder
 //! blocks joining words on opposite sides and never enters the word bank.
-pub(super) const OBJECT: char = '\u{fffc}';
+pub(in crate::store::presence) const OBJECT: char = '\u{fffc}';
 
-pub(super) fn scan(text: &str) -> Option<(String, Vec<&str>)> {
+pub(in crate::store::presence) fn scan(text: &str) -> Option<(String, Vec<&str>)> {
     let mut quotes = Vec::new();
     let mut start = 0;
     if text.contains(OBJECT) {

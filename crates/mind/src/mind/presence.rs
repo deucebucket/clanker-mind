@@ -19,6 +19,18 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Read-only tracking of alternatives and the source turn.
+    pub fn track_choices(&mut self) {
+        self.local.as_mut().unwrap().track_choices();
+    }
+    /// Feed resolved earlier alternatives to the existing word pull in a frozen trial.
+    pub fn carry_choices(&mut self) {
+        self.local.as_mut().unwrap().carry_choices();
+    }
+    /// Open alternatives in mention order and the original user turn.
+    pub fn choice_evidence(&self) -> Option<(&str, &str, u64)> {
+        self.local.as_ref()?.choice_evidence()
+    }
     /// Track explicitly reported predicates in this chat only.
     pub fn enable_reports(&mut self) {
         self.local.as_mut().unwrap().enable_reports();

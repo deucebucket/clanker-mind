@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 #62 · Where do the choices disappear?
+
+SER5, draft #82, frozen weights. The full and smaller banks had 6,276 and 6,432 second-turn drafts across 288 histories each. Each bank saw 24 option pairs in both orders, with three openings and two question forms. When the visitor named both options again, at least one name appeared in 78/144 full-bank pools and 58/144 smaller-bank pools. Winners named at least one in 53 and 11 respectively, exactly one in 48 and 10. No winner exactly repeated a complete input turn. Removing draft agreement on those same pools changed 181 and 180 winners across both forms per bank. It gained 3 and lost 8 mentions on full, gained 2 and lost 7 on smaller. A global score change looks unpromising.
+
+When the visitor referred to the earlier pair without repeating it, zero of 3,219 full-bank and 3,456 smaller-bank drafts named either option. Reranking alone cannot produce an explicit name from these pools. This does not rule out an indirect answer.
+
+The offline reader in frozen_chat roles choices resolved 408/408 requests with the correct source turn and abstained on 288/288 controls in tools/check_choice_scope.py --strict. On the independently written --blind --speech set, it resolved only 2/24 requests and abstained on 24/24 controls. Repeating that set with --carry-options produced identical recorded bindings and replies. Neither resolved pair required recall. Ten of the 24 pools mentioned an option and six winners did. Manual review found a direct coffee choice and a tentative suggestion to go inside. Another reply asked about a favorite comic book instead of choosing what to read. The other three mentioned liking a subject or activity. Counting all six as decisions would overstate performance.
+
 ### 29 Dec · #134 #89 · Event corrections and sparse word order
 
 Draft #82, SER5. Full and smaller base word banks, experimental-presence release example frozen_chat. No real visitor inputs, training writes, replay of thought text or scripted responses. The additional person search runs only with --read-only --reach --person-transfer. It cannot enter ordinary candidate selection. The existing frozen --bind-events trial also checks for a motion or location reading and invalidates an exact event on explicit correction before requiring a known replacement.

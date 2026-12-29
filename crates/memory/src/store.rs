@@ -855,6 +855,13 @@ impl MemoryStore {
         #[cfg(feature = "experimental-presence")]
         if self.is_local() {
             let mut pull = in_mind(cue, recalled, 1.);
+            if let Some((a, b)) = self.local.as_ref().and_then(|l| l.prior_options(cue.text)) {
+                for alternative in [a, b] {
+                    if tokenize(&alternative).any(|word| word == alternative) {
+                        pull.insert(alternative, 1.);
+                    }
+                }
+            }
             if let Some(report) = self.requested_state(cue.text) {
                 // A word-level cue is unsigned. Never turn a denial into a
                 // positive assertion by boosting the predicate on its own.

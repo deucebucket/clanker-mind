@@ -37,6 +37,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         chat.freeze_weights();
+        if args.get(4).is_some_and(|s| s == "choices") {
+            chat.track_choices();
+            if args.iter().skip(5).any(|f| f == "--carry-options") {
+                chat.carry_choices();
+            }
+        }
         if args.iter().skip(5).any(|s| s == "--reports") {
             chat.enable_reports();
         }
@@ -201,6 +207,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .unwrap_or(("", 0, 0));
             let pool: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
             println!("{report:?}\t{said:?}\t{pool:?}");
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "choices") {
+            let pair = chat.choice_evidence().unwrap_or(("", "", 0));
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let pool: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| (&d.text, d.worth(), d.contributions()))
+                .collect();
+            println!("{pair:?}\t{said:?}\t{pool:?}");
             continue;
         }
         if args.get(4).is_some_and(|s| s == "perspective") {
