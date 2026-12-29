@@ -5,3 +5,6 @@ target/
 *.mind
 /data/
 *.thoughts
+
+__pycache__/
+*.pyc
