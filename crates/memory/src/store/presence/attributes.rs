@@ -1,5 +1,7 @@
 //! Reviewed paraphrases teach predicate → attribute. Visitor claims stay local.
 use super::*;
+mod school;
+pub use school::AttributeSchool;
 
 /// Predicate and attribute votes from reviewed equivalent declarations.
 #[derive(Default, Clone)]

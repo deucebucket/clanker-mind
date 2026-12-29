@@ -26,6 +26,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bank = DreamBank::default();
     let mut attributes = clanker_memory::Attributes::default();
     let lessons = std::env::var_os("CLANKER_ATTRIBUTE_LESSONS");
+    let school = std::env::var_os("CLANKER_ATTRIBUTE_SCHOOL");
+    if lessons.is_some() && school.is_some() {
+        return Err("choose a school or raw lessons".into());
+    }
+    if let Some(path) = &school {
+        attributes = clanker_memory::AttributeSchool::load(std::path::Path::new(path))?
+            .snapshot()
+            .clone();
+    }
     if let Some(path) = &lessons {
         for (i, line) in std::fs::read_to_string(path)?.lines().enumerate() {
             let (a, b) = line.split_once('\t').ok_or("missing contrast")?;
@@ -55,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         chat.freeze_weights();
-        if lessons.is_some() {
+        if lessons.is_some() || school.is_some() {
             chat.use_attributes(&attributes);
         }
         if let Some(work) = work {

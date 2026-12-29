@@ -41,8 +41,8 @@ pub use voice::{Fluency, Marked};
 pub use passages::segments;
 #[cfg(feature = "experimental-presence")]
 pub use store::{
-    Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard, PastForms, ReportGuard,
-    RoleReceipt, StateReport, Suspension,
+    AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard,
+    PastForms, ReportGuard, RoleReceipt, StateReport, Suspension,
 };
 
 #[cfg(feature = "experimental-presence")]

@@ -185,3 +185,20 @@ Joachim Lambek's [The Mathematics of Sentence Structure](https://doi.org/10.1080
 The role experiment preserves “today” and “yesterday” as labels after this operation. It has no calendar anchor. A relative label can become misleading across midnight. Time references, tense, completion, negation, probability and whether anyone witnessed an event require distinct evidence. In particular, a report of a present problem and an expectation about the next attempt may coexist. Neither one supplies the result of a future attempt.
 
 The parser handles a simple actor, action, article and object inside this modifier. Passive voice and reworded questions remain open. Explicit regular past retractions and one correction construction are engineering assumptions under test. The experiment does not yet learn the full set of verb forms from experience.
+
+### Reviewed attribute lessons across restarts
+
+Offline only, under `experimental-presence`. In this experiment the teacher supplies reviewed pairs of equivalent declarations. The visitor supplies values in a separate frozen conversation. The example `attribute_school` reads tab-separated rows from standard input and takes a single output path. A row contains a stable numeric review ID, a positive revision number, a declaration and its equivalent. For withdrawal the last two fields become a single field containing `withdraw`. Keep an ID attached to the same review across revisions. IDs are assigned by the reviewer, never taken from chat.
+
+| Stage | Information retained | What changes the result |
+|---|---|---|
+| Review | One predicate, subject word and attribute per ID, plus the latest revision | Compare the subject and value across both declarations, then discard the value. A later revision replaces the whole vote, even if the predicate changes. A reviewer still has to verify semantic equivalence |
+| Resolve | Derived counts grouped by predicate | At least two distinct subjects must agree and there must be no contrary active label. Source numbers alone do not prove independent origin |
+| Withdraw | ID and revision only | Retire the current vote, ignore older revisions and reject contradictory changes with the same revision number |
+| Save | Sorted records, format identifier and integrity checksum in an isolated file | The writer verifies that the stored revisions cannot go backwards, syncs a new file and renames it. A concurrent or abandoned staging file blocks publication. The checksum checks accidental damage, not reviewer identity |
+| Reopen | A new frozen process reads one immutable snapshot through `CLANKER_ATTRIBUTE_SCHOOL` | The raw lesson input and school path are mutually exclusive. Existing conversations do not refresh their snapshot in place |
+| Answer | The current chat alone holds an entity, attribute and value | A supported mapping can bind a new one-word value and retrieve it in a later turn. Dropping the chat discards the value. A withdrawn mapping does not by itself suppress all ordinary voice guesses |
+
+The school does not consume idle thoughts, dreams, guessed replies, votes from the public site or private archives. It does not write the underlying word bank. The reviewed lesson path demonstrates supervised retention and correction. Generalizing a predicate from chat without review is still open.
+
+Run `tools/check_school_restart.py TEACHER FROZEN_CHAT BANK ENGINE PREFIX` with the two release examples and a disposable bank. The check launches fresh processes for each review and conversation phase and compares selected replies, drafts, scores and retrieval flags. The captured synthetic conversations are evaluation output outside learned memory.

@@ -11,7 +11,7 @@ pub use ownership::OwnershipGuard;
 mod states;
 pub use states::{Inquiry, ReportGuard, StateReport};
 mod attributes;
-pub use attributes::Attributes;
+pub use attributes::{AttributeSchool, Attributes};
 mod forms;
 pub use forms::PastForms;
 mod roles;

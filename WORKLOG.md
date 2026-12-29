@@ -2,6 +2,16 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #83 #89 · Correcting a lesson across process restarts
+
+Four reviewed examples now leave a separate school file with numeric review IDs, revisions and individual predicate, subject and attribute words. There are no answer values, example sentences, chats or generated replies in this file. A source can change its predicate or attribute with a higher revision. Withdrawal retains only the ID and revision. The writer rejects a conflicting equal revision, a stale file replacing newer evidence, a damaged destination and an invalid batch. Rereading an older vote does not restore it. A frozen process loads one snapshot at startup, separate from visitor facts. See docs/memory-map.md.
+
+Each bank ran the same 72 synthetic conversations from tools/check_attribute_transfer.py in three fresh processes. The teacher ran separately. Per bank, the first process matched all 30 answerable cases. Withdrawing one of the two reviews supporting “is called” and replaying stale reviews left exactly those six cases unanswered. The other 24 answers survived. Restoring the vote at a higher revision returned to 30. All 42 unsupported questions were silent at each stage. The final and initial outputs were byte-identical for all 174 turns per bank, including every retained draft, score, lookup flag and chosen reply. The frozen bank checksums also held. The initial outputs matched prior raw-lesson captures on the same histories. Across both banks this is 1,044 turn executions on one reused set, not independent evidence of language generalization.
+
+107 release tests and strict Clippy passed. One initial test expected the learner to reject an incorrect semantic label while a different test expected that same label to be learnable. Changed the former to check mismatched subjects and values. The latter still shows that two agreeing wrong labels can teach an incorrect relation. Evidence identifiers alone do not guarantee truthful or independent reviews. This checks supervised retention only. The public server never opens this file. No automatic consolidation, dream transfer, hot reload or new production ranking.
+
+Build attribute_school and frozen_chat with experimental-presence. Run tools/check_school_restart.py TEACHER FROZEN_CHAT BANK ENGINE NEW_PREFIX for each frozen copy. The test includes reordered rows, a malformed batch, a withdrawn review, an old replay and a conflicting equal revision.
+
 ### 29 Dec · #89 #62 · One current value across naming constructions
 
 We reproduced the return of an obsolete name through a separate memory path. A direct possessive fact was still available after an experimental predicate claim had superseded it and then been withdrawn. An unrelated description had the same effect. The first baseline also returned “probably” as a name. On 30 mixed histories for each frozen copy, 9/12 answerable final replies mentioned the correct name (three exact, six inside a sentence), three gave the older name, and 12/18 requests with insufficient support received an answer.
