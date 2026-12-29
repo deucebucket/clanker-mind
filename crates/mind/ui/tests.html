@@ -186,6 +186,12 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>The web uses the current reading, up to eight recent readings and the average over earlier user turns. A separate 2,048-turn check verified bounded storage and the final mean. Rereading 512 generated turns took 3.32–3.53 seconds across three runs. Each turn contained two to six sentences.</p>
       <p>On 68 synthetic messages, at least one internal read flagged 9/18 sarcastic messages and 2/18 sincere ones. Returned structural markers appeared in 3 and 2 respectively. The engine can discard a flagged intermediate reading. A score, a marker and the speaker’s intent are different things. These tests did not enable a new reply rule.</p>
     </details>
+    <h3 id="layout">Conversation layout <small>29 Dec · Chromium on SER5</small></h3>
+    <div class="checks">
+      <div><b>18 sizes</b>320 × 568 through 2,560 × 1,440, including landscape</div>
+      <div><b>72 views</b>Empty chat, large readings, word web and expanded graph</div>
+    </div>
+    <p class="note">The first pass found 17 views with overlapping controls or graph labels outside their bounds. The corrected views passed the same checks. Long labels shorten inside circles. Select a node to see the full word. Physical devices and other browser engines remain untested. <a href="https://github.com/deucebucket/clanker-mind/issues/74">Layout checks</a></p>
     <h3 id="archive">Decision history <small>29 Dec · isolated SER5 tests</small></h3>
     <div class="checks">
       <div><b>125 records</b>Three days of test data, up to 40 per page</div>
