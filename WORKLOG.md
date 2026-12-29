@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #140 · Which words survive search?
+
+SER5, repeated 144 two-turn histories per bank with tools/check_choice_stages.py, the same frozen weights, and the completed paired output for each. All winners matched the uninstrumented run. We traced two anonymous bit sets per indirect turn. No message or name is logged by the Rust diagnostic.
+
+Of 288 offered word occurrences, 276 on each bank had voice identities, positive pull and content eligibility. Only 43 on full and 26 on smaller had positive net gain after the other cues. Those occurrences covered 34 and 26 histories respectively. Only nine histories on full and zero on smaller had two positive gains. One word on full and zero on smaller survived selection of the eight seeds. Exactly that one full-bank occurrence reached the raw voice drafts, scored pool and final reply. This coincidence does not prove that a word must be a seed to appear in a draft.
+
+The next isolated comparison will give both known content options equal search priority without requiring both to beat the common cue penalty. It preserves ordinary seeds and transitions. Check whether that is sufficient for natural mentions without elevating either option over the other.
+
 ### 29 Dec · #140 · Does restoring the two names help the voice?
 
 On SER5 the corrected paired speech harness passed on two frozen banks. Compare tools/check_choice_carry.py BINARY BANK ENGINE with and without the internal --carry-options flag. For each arm the voice composed the full first response, then answered a new question referring to both options. The check verifies binding, unchanged earlier drafts, the sum of 14 terms, the actual emitted winner, identical final pools on 15 controls, correct source on a replacement offer and an unchanged bank snapshot.
