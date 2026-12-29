@@ -183,7 +183,7 @@ def main() -> int:
     parser.add_argument("--weights", required=True, type=Path, help="one frozen .words file")
     parser.add_argument("--lanes", type=int, default=4)
     parser.add_argument("--turns", type=int, default=10)
-    parser.add_argument("--jobs", type=int, choices=(1, 2), default=2, help="maximum simultaneous SER5 processes")
+    parser.add_argument("--jobs", type=int, choices=(1, 2), default=2, help="maximum simultaneous test system processes")
     args = parser.parse_args()
     if min(args.lanes, args.turns, args.jobs) < 1:
         parser.error("lanes, turns and jobs must be positive")
