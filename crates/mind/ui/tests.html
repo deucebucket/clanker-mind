@@ -105,6 +105,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>On a small controlled vocabulary, 24 readings raised the score of “A penny saved is a penny earned” from −22.91 to −14.18. The version ending in “spent” reached −18.29. These scores sum log probabilities over eight transitions including punctuation. Higher scores mean more familiar word order.</p>
       <p>The unrelated opening “The quiet river” gave “earned” the same 4.11 advantage over “spent”. This is evidence of learning local order. Understanding the saying remains unproven.</p>
     </details>
+    <h3 id="forecast">Looking ahead <small class="below">29 Dec · inconclusive</small></h3>
+    <p>Does the emotional history of a conversation help predict what comes next? The first number uses the latest turn. The second adds the average of every earlier turn. Lower error is better.</p>
+    <div class="checks">
+      <div><b>33.20 → 33.02</b>One turn ahead · 1,065 forecasts</div>
+      <div><b>32.87 → 32.95</b>Two turns ahead · 665 forecasts</div>
+      <div><b>34.88 → 35.08</b>Three turns ahead · 267 forecasts</div>
+      <div><b>0 / 3</b>Horizons with a clear improvement</div>
+    </div>
+    <details><summary>How the forecast was tested</summary>
+      <p>Each of 400 short development conversations was held out as a whole in one of five groups. We measured root mean squared error over the seven VADUGWI coordinates of later remarks. This offline experiment predicted emotional readings only. It did not simulate a response, infer a speaker’s intentions or choose what to say.</p>
+      <p>Across 5,000 resamples of whole conversations, the middle 95% of error changes ranged from −0.40 to +0.04 at one turn, −0.10 to +0.27 at two and −0.30 to +0.77 at three. Each range includes zero. This predictor remains off.</p>
+    </details>
     <h3 id="idle-test">Idle associations <small>29 Dec · frozen weights</small></h3>
     <div class="checks">
       <div><b>2,000 / 2,000</b>Checks with a path and generated words</div>

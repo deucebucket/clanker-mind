@@ -354,6 +354,10 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
  .chathead {padding:12px clamp(12px,1.7vw,24px);flex-wrap:wrap;gap:6px}
 }
 @media(max-width:699px){
+ #idea {white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ #reflection b {max-width:49px;line-height:1.4}
+ #now {bottom:calc(var(--thought-height,54px) + 3px)}
+ #brain,#network {height:calc(100% - 57px - var(--thought-height,54px))}
  #chatviews,body[data-tab=thoughts] .chathead {display:none}
  .journalhead {padding:10px 14px}
  .journalhead h2 {font-size:21px}
@@ -475,6 +479,8 @@ const compact = matchMedia("(max-width: 699px)");
 function buildBrain() {
   const fit = () => $("brain").setAttribute("viewBox",compact.matches ? "30 -10 1440 1045" : "-254 -28 2044 1080");
   fit(); compact.addEventListener("change",fit);
+  const bar=$("reflection");
+  new ResizeObserver(()=>$("scan").style.setProperty("--thought-height",bar.offsetHeight+"px")).observe(bar);
   // Keep small instruments legible as the draft panel grows.
   new ResizeObserver(()=>{
     const scale=$("brain").getScreenCTM()?.a;

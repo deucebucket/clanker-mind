@@ -220,3 +220,17 @@ No ties. No free winner exactly matched the reference. Among the longer prompts 
 The worker skips busy periods, probes up to 64 starting words, explores at most eight eligible starts and 512 two-link paths, drops the mind lock before persistence and never teaches from its output. It discounts fresh observations and avoids rare words. This reduces exposure risk without guaranteeing that an individual word or combination cannot recur. The shared append-only log is a separate output, excluded from learned-state snapshots. It uses stable byte positions and bounded reads. No automatic expiry. At one 100-byte record every three seconds this is roughly 1.05 GB per year.
 
 **PASS on SER5 Chromium.** Two independent visitors saw the same generated fragment. Local pause left the second browser updating. The unsent chat draft survived changing views. Pagination and restart worked with an extended test journal. The full weights had an identical digest after both runs. Ten viewport sizes and both motion settings cover the mechanical display, the new tab, real chat and score details. The UI distinguishes grammar from emotional classification and marks the parser's uncertain positions. A clear tag is a parser judgment, not measured accuracy.
+
+## 2026-12-29 · Looking ahead (#65)
+
+**INCONCLUSIVE. Predictor disabled.** Run `cargo run --release --example forecast_trial -- clanker ctx_dev.txt` on the pre-existing development conversations. 400 distinct dialogues of 3–5 turns. Each was held out as a unit in one of five folds. Every prefix with at least two turns and an observed target contributed a forecast for that horizon. The trial reads complete remarks and uses only their seven VADUGWI coordinates. It compares a training mean, the latest turn, and the latest turn plus the average of all earlier readings. The last two use ridge regression with fixed penalty 1 on centered and scaled inputs. Coefficients and examples disappear at exit.
+
+| Horizon | Cases | Mean RMSE | Latest | Plus earlier | Folds better | Paired interval for change |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 1,065 | 33.4477 | 33.1983 | 33.0186 | 4/5 | −0.4022 to +0.0350 |
+| 2 | 665 | 33.0023 | 32.8697 | 32.9517 | 2/5 | −0.0984 to +0.2652 |
+| 3 | 267 | 34.7578 | 34.8796 | 35.0813 | 2/5 | −0.3020 to +0.7749 |
+
+RMSE in the engine's byte units across seven axes. Paired 95% percentile intervals resample 5,000 groups of whole conversations with fixed out-of-fold predictions. Every interval crosses zero. Two tests verify that changing the future leaves input features unchanged and altering the held-out outcomes cannot change learned coefficients. The study forecasts observations, not the causal effect of choosing another reply. It does not measure factual reasoning. Compare richer ordered role and goal state before enabling any multi-turn planning.
+
+Release cd2ccb6 on SER5 passed 111 workspace tests, no failures or ignored tests. The final page edits passed a further server test run, strict workspace Clippy and real Chromium checks. All four public pages/data responses and the illustration matched build inputs. Two public browser sizes showed the same latest path and fragment through read-only requests. A transient 502 during the container switch cleared when the new service came up.
