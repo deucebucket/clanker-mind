@@ -1,17 +1,19 @@
-//! Read-only structural experiment for #85. Directional types and coordination
+//! Frozen-bank structural experiment for #85. Directional types and coordination
 //! follow Joachim Lambek, "The Mathematics of Sentence Structure", American
 //! Mathematical Monthly 65(3), 154–170 (1958), §§2–3 and 5, pp. 155–158, 160–161.
 //! https://doi.org/10.1080/00029890.1958.11989160
 //! This is a restricted application fragment, not a complete Lambek calculus.
 //! The observation counts, typed index bindings and abstention are our trial.
 //! No generated wording, parser output or quote becomes a factual assertion.
+#[path = "equations/school.rs"]
+mod school;
 use clanker_memory::{boundary, Boundary, MemoryStore, Parsed, Part};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
-// Only action words and counts of observed valencies survive a training line.
+// Only single words and role counts survive a lesson.
 #[derive(Default)]
-struct Lexicon(BTreeMap<String, [usize; 2]>);
+struct Lexicon(BTreeMap<String, [usize; 2]>, BTreeMap<String, [usize; 2]>);
 impl Lexicon {
     fn learn(&mut self, text: &str, p: &Parsed) {
         if boundary(text) != Boundary::Closed
@@ -56,7 +58,8 @@ impl Lexicon {
 type Frame = (usize, usize, Option<usize>);
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Form {
-    N(Vec<usize>),                       // n
+    N(Vec<usize>), // n
+    PredicateModifier,
     Modify,                              // n/n
     TakesObject(Vec<usize>),             // (n\s)/n
     Predicate(Vec<(usize, Vec<usize>)>), // n\s
@@ -66,6 +69,7 @@ enum Form {
 use Form::*;
 fn apply(a: &Form, b: &Form) -> Option<Form> {
     match (a, b) {
+        (PredicateModifier, Predicate(_)) => Some(b.clone()),
         (Modify, N(_)) => Some(b.clone()),
         (TakesObject(v), N(objects)) => Some(Predicate(
             v.iter().map(|&id| (id, objects.clone())).collect(),
@@ -192,6 +196,14 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
                 return none("held");
             }
             let mut cell = Cell::new();
+            let learned = lex.1.get(&t.word).filter(|counts| counts[0] > counts[1]);
+            if let Some(&[yes, no]) = learned {
+                offer(
+                    &mut cell,
+                    PredicateModifier,
+                    ((1. + yes as f64) / (1. + no as f64)).ln(),
+                );
+            }
             if let Some(&[bare, obj]) = lex.0.get(&t.word) {
                 has_verb = true;
                 let total = (bare + obj) as f64;
@@ -213,7 +225,7 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
                     Part::Speaker | Part::Other | Part::Listener | Part::Thing => {
                         offer(&mut cell, N(vec![i]), 0.)
                     }
-                    Part::Action if !t.sure => {}
+                    Part::Action if !t.sure || learned.is_some() => {}
                     _ => return none("unsupported"),
                 }
                 // A tentative tag can reflect the first action guessed by the
@@ -265,10 +277,10 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
                 "unsupported"
             },
         ),
-        1 => ResultSet {
+        n if n == 1 || complete[0].1 > complete[1].1 => ResultSet {
             status: "complete",
-            frames: complete.pop().unwrap().0,
-            alternatives: 1,
+            frames: std::mem::take(&mut complete[0].0),
+            alternatives: n,
         },
         n => ResultSet {
             alternatives: n,
@@ -279,7 +291,7 @@ fn analyze(lex: &Lexicon, text: &str, p: &Parsed) -> ResultSet {
 
 fn main() -> io::Result<()> {
     let store = MemoryStore::open(std::env::args().nth(1).expect("frozen.words")).expect("weights");
-    let mut lex = Lexicon::default();
+    let (mut lex, save) = school::options()?;
     for line in io::stdin().lock().lines() {
         let line = line?;
         if line == "=" {
@@ -293,6 +305,10 @@ fn main() -> io::Result<()> {
         let p = store.parse(text);
         match mode {
             "+" => lex.learn(text, &p),
+            "~" | "!" => {
+                let (base, extended) = text.split_once('\t').ok_or(io::ErrorKind::InvalidInput)?;
+                lex.contrast(&store, base, extended, mode == "~");
+            }
             "?" => {
                 let r = analyze(&lex, text, &p);
                 let word = |i: usize| p.words[i].word.as_str();
@@ -313,6 +329,9 @@ fn main() -> io::Result<()> {
             }
             _ => return Err(io::ErrorKind::InvalidInput.into()),
         }
+    }
+    if let Some(path) = save {
+        lex.save(&path)?;
     }
     Ok(())
 }
