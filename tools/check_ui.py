@@ -21,7 +21,7 @@ def verify(page, url, folder):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_default_timeout(8000)
     page.goto(url + "/#owner=" + (folder / "owner.key").read_text())
-    page.wait_for_selector("#stats b")
+    page.wait_for_selector("#stats b",state="attached")
     page.locator("#who").fill("Example")
     page.locator("#text").fill("My name is Orion.")
     page.locator("#send").click()
@@ -42,6 +42,18 @@ def verify(page, url, folder):
                for r in records)
     assert "Orion" not in json.dumps(records)
     assert any(r.get("good") is False for r in records)
+    for text,expected in [("What is the square root of 81 = 9","9"),
+                          ("What is the square root of 69?","≈ 8.30662386")]:
+        page.locator("#text").fill(text)
+        page.locator("#send").click()
+        page.wait_for_selector("#send:enabled")
+        assert expected in page.locator(".own .words").last.inner_text()
+        assert "Calculation" in page.locator(".analysis summary").last.inner_text()
+    page.wait_for_timeout(1200)
+    assert "√69" in page.locator("#now").inner_text()
+    page.locator("#clear").click()
+    page.wait_for_selector(".hello")
+    assert not page.locator(".draft").count()
     page.locator("#shelfbtn").click()
     page.locator("#book").fill("A river runs through the forest.")
     page.locator("#readit").click()
@@ -50,6 +62,33 @@ def verify(page, url, folder):
     page.locator("a[href='/about']").first.click()
     page.wait_for_selector("#sizes tr")
     assert page.locator("#logging").is_visible()
+    assert not page.locator("#tests").count()
+    page.locator("a[href='/tests']").click()
+    page.wait_for_selector("#comparison strong")
+    data=json.loads((ROOT/"crates/mind/ui/web.json").read_text())
+    n=0
+    for size in ["full", "small"]:
+        page.select_option("#scale-choice",size)
+        for group,metrics in data[size].items():
+            page.select_option("#subset",group)
+            for rank in ["hit","top"]:
+                page.select_option("#rank",rank)
+                m=metrics[rank]
+                captions=page.locator("#comparison strong").all_inner_texts()
+                assert len(captions)==2
+                for key,label in zip(["before","after"],captions):
+                    assert label.startswith(f"{m[key]:,} / {metrics['cases']:,} "), label
+                assert m["after"]-m["before"]==m["gains"]-m["losses"]
+                n+=1
+    for width,height in SIZES:
+        page.set_viewport_size(dict(width=width,height=height))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
+    page.route("**/test-results.json",lambda r:r.fulfill(status=503))
+    page.reload()
+    expect(page.locator("#comparison")).to_contain_text("could not be loaded")
+    assert page.locator("#rank").is_disabled()
+    page.unroute("**/test-results.json")
+    print(f"PASS {n} dashboard comparisons, widths and missing data")
     print("PASS loopback chat, ratings, metadata, reset, book, about")
     state = dict(own=[140]*7, version="test", outlook=.5, words=80000,
                  known=100, turns=20, understood=3000, public=True)
@@ -78,7 +117,7 @@ def verify(page, url, folder):
     for reduced in [False, True]:
         page.emulate_media(reduced_motion="reduce" if reduced else "no-preference")
         page.goto(url)
-        page.wait_for_selector("#stats b")
+        page.wait_for_selector("#stats b",state="attached")
         assert not page.locator("#shelfbtn").is_visible()
         for width,height in SIZES:
             page.set_viewport_size(dict(width=width, height=height))

@@ -54,6 +54,7 @@ use clanker_mind::{
 };
 use clanker_vadugwi::Vadugwi;
 
+const TESTS: &str = include_str!("../../ui/tests.html");
 const PAGE: &str = include_str!("../../ui/index.html");
 const ABOUT: &str = include_str!("../../ui/about.html");
 const MAX_BODY: usize = 8 << 20;
@@ -482,7 +483,14 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             }
             _ => respond(stream, "404 Not Found", "text/plain", "not found"),
         },
+        ("GET", "/tests") => show(stream, TESTS),
         ("GET", "/about") => show(stream, ABOUT),
+        ("GET", "/test-results.json") => respond(
+            stream,
+            "200 OK",
+            "application/json",
+            include_str!("../../ui/web.json"),
+        ),
         ("GET", "/facts") => respond(stream, "200 OK", "application/json", &facts(shared)),
         ("GET", "/state") => respond(
             stream,
@@ -897,7 +905,7 @@ mod tests {
 
     #[test]
     fn a_page_has_one_script_and_nothing_inline_beside_it() {
-        for page in [PAGE, ABOUT] {
+        for page in [PAGE, ABOUT, TESTS] {
             assert_eq!(page.matches("<script").count(), 1);
             assert_eq!(page.matches("<script>").count(), 1);
             for inline in [

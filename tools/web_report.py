@@ -4,6 +4,7 @@ python3 tools/web_report.py full.csv small.csv
 """
 import csv
 import math
+import json
 import statistics
 import sys
 from collections import Counter
@@ -18,14 +19,20 @@ def paired(rows, metric):
     return f"{wins}/{losses} (p={p:.3g})"
 
 
-def report(path):
+def report(path, dashboard=False):
     with open(path, encoding="utf-8") as data:
         rows = list(csv.DictReader(data))
     if len(rows) != 5362 or any(int(r['row']) != i for i,r in enumerate(rows)):
         raise ValueError(f"{path}: expected 5362 consecutive rows")
-    print(f"\n{path} · gains/losses against the reference reply")
-    print("| Group | Cases | Order changed | Top 12 | First | Draft sets changed | Winners changed |")
-    print("|---|---:|---:|---:|---:|---:|---:|")
+    if {r["source"] for r in rows} != {"people","story"}:
+        raise ValueError("unexpected development sources")
+    if any(int(r["generated"]) != int(i % 10 == 0) for i,r in enumerate(rows)):
+        raise ValueError("expected the same generation sample every tenth row")
+    summary = {}
+    if not dashboard:
+        print(f"\n{path} · gains/losses against the reference reply")
+        print("| Group | Cases | Order changed | Top 12 | First | Draft sets changed | Winners changed |")
+        print("|---|---:|---:|---:|---:|---:|---:|")
     groups = {
         "All": lambda r: True,
         **{s:lambda r,s=s:r['source']==s for s in sorted({r['source'] for r in rows})},
@@ -51,7 +58,21 @@ def report(path):
         gen = [r for r in subset if r["generated"]=="1"]
         changed = sum(int(r['changed']) for r in subset)
         a,b = [sum(int(r[k]) for r in gen) for k in ('drafts_changed','winner_changed')]
+        if dashboard:
+            def counts(key):
+                diff = Counter(int(r['new_'+key])-int(r['old_'+key]) for r in subset)
+                return dict(before=sum(int(r['old_'+key]) for r in subset),
+                            after=sum(int(r['new_'+key]) for r in subset),
+                            gains=diff[1], losses=diff[-1])
+            summary[name] = dict(cases=len(subset), order=changed,
+                                 hit=counts("hit"), top=counts("top"),
+                                 generated=len(gen), drafts=a, winners=b,
+                                 lengths=[round(statistics.mean(float(r[k]) for r in gen),3)
+                                          for k in ("old_len","new_len")] if gen else [])
+            continue
         print(f"| {name} | {len(subset)} | {changed} | {paired(subset,'hit')} | {paired(subset,'top')} | {a}/{len(gen)} | {b}/{len(gen)} |")
+    if dashboard:
+        return summary
     for k in ["hit","top","len","ref","recites"]:
         vals = [statistics.mean(float(r[side+k]) for r in rows if r[side+k])
                 for side in ['old_','new_']]
@@ -59,5 +80,9 @@ def report(path):
 
 
 if __name__=="__main__":
-    for name in sys.argv[1:]:
-        report(name)
+    if sys.argv[1:2]==["--dashboard"]:
+        _,_,full,small,date=sys.argv
+        print(json.dumps(dict(date=date,full=report(full,True),small=report(small,True)),indent=2))
+    else:
+        for name in sys.argv[1:]:
+            report(name)

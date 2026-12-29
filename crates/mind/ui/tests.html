@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071a20">
+<title>Clanker · Test results</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #071a20; --panel: #112b32; --line: #2c4d55; --text: #E8EDF6; --dim: #A3B2CB;
+  --signal: #ffb364; --you: #80e6cd; --land: #5FD0A5; --rest: #46587A;
+  --font: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17.5px/1.6 var(--font); -webkit-text-size-adjust: 100%; }
+a { color: var(--you); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 15px; }
+.bar b { font-weight: 600; } .bar a { padding: 5px 0; }
+main { max-width: 700px; margin: 0 auto; padding: 36px 20px calc(72px + env(safe-area-inset-bottom)); }
+h1 { font: 46px/1.1 Georgia,serif; letter-spacing:-.03em; margin: 0 0 14px; text-wrap: balance; }
+h2 { font-size: 25px; line-height: 1.3; font-weight: 600; margin: 48px 0 10px; }
+p { margin: 0 0 14px; } .lead { font-size: 18.5px; }
+ol, ul { margin: 0 0 14px; padding-left: 22px; } li { margin-bottom: 8px; }
+.note { color: var(--dim); font-size: 14.5px; }
+.num { font-variant-numeric: tabular-nums; }
+.scale { display: flex; gap: 2px; height: 34px; margin: 18px 0 10px; }
+.scale i { display: block; min-width: 3px; }
+table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 15.5px; }
+td, th { text-align: left; font-weight: 400; padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:last-child { text-align: right; white-space: nowrap; padding-left: 18px; font-weight: 500; }
+tr.sum th, tr.sum td { font-weight: 600; }
+th small { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.45; }
+th i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; }
+dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 14px; margin: 0 0 14px; }
+dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
+.bar {padding:14px max(14px,calc((100% - 730px)/2)); gap:12px}
+.bar b {margin-right:auto}
+main {max-width:770px}
+#tests {margin:0 0 30px;scroll-margin-top:16px}
+#tests h1 {font:normal 38px/1.15 Georgia,serif;letter-spacing:-.025em;margin:8px 0 10px}
+.eyebrow, #tests small {font:12px/1.45 ui-monospace,monospace;letter-spacing:.04em;color:var(--land)}
+#tests h3 {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:24px 0 10px;font-size:19px;line-height:1.3}
+#tests p {margin-bottom:12px}
+#tests .note {color:#b4cacc}
+#tests summary {cursor:pointer;font-size:15px;color:var(--you);padding:8px 0}
+.trial {margin:26px 0;padding:20px 24px;background:#0c242b;border:1px solid #325259;border-radius:15px}
+.trial h3:first-child {margin-top:0!important}
+.trial small,.below {color:var(--signal)!important}
+.controls {display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.controls label {font-size:13px;color:var(--dim);min-width:0}
+select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding:10px 8px;font:15px var(--font);border-radius:7px;border:1px solid #446267;cursor:pointer}
+.goal {font-size:15px;margin:15px 0}
+.goal div:first-child {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.goal strong {color:#77e2c8;font-variant-numeric:tabular-nums}
+.track {background:#203c43;border-radius:4px;height:8px;position:relative;margin:7px 0}
+.track i {display:block;height:100%;border-radius:4px;background:var(--land)}
+.track i.below {background:var(--signal)}
+.track em {position:absolute;top:-3px;bottom:-3px;width:2px;background:white}
+#comparison {margin:20px 0 0;font-variant-numeric:tabular-nums}
+#comparison b {font-size:24px;color:#9aebd4}
+#comparison .goal:first-of-type i {background:#85a8c6}
+.checks {display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0}
+.checks div {background:var(--panel);padding:16px;font-size:14px;color:#c1d5d5}
+.checks b {display:block;color:var(--text);font-size:24px;font-variant-numeric:tabular-nums}
+@media(max-width:580px){.bar{font-size:13px}.bar a{white-space:nowrap}main{padding:22px 15px}h1{font-size:36px}.trial{padding:15px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.controls label:nth-child(2){grid-row:2;grid-column:1/-1}.checks div{padding:12px}.checks b{font-size:20px}#tests h1{font-size:32px}td:last-child{padding-left:8px;white-space:normal;overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<div class="bar"><b>Clanker</b><a href="/about">About</a><a href="/">Back to chat</a></div>
+<main>
+  <section id="tests" aria-labelledby="test-title">
+    <div class="eyebrow">Development results · 29 Dec 2026</div>
+    <h1 id="test-title">Testing dashboard</h1>
+    <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
+    <h3>Conversation goals <small>26 Dec · baseline</small></h3>
+    <div id="goals"></div>
+    <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
+    <div class="trial">
+      <h3>Word web <small>Experimental</small></h3>
+      <p>Does combining clues bring more relevant words to mind?</p>
+      <div class="controls">
+        <label>Memory size<select id="scale-choice"><option value="full">Full · 496 MiB</option><option value="small">Small · 147 MiB</option></select></label>
+        <label>Remarks<select id="subset"></select></label>
+        <label>Words checked<select id="rank"><option value="hit">First 12</option><option value="top">First only</option></select></label>
+      </div>
+      <div id="comparison" aria-live="polite">Loading measurements…</div>
+      <p class="note">A hit means at least one recalled word occurs in the human or story reply. Groups overlap. Drafts were generated on every tenth row, using the same cases for both approaches. A changed winner can be better or worse.</p>
+      <details><summary>How to read the filters</summary>
+        <p class="note">Word frequency uses the least frequent word in the remark. Short means up to three words, medium means four to twelve. Valence is low below 100 and high above 156. Questions contain a question mark. The two memory sizes come from different training snapshots. Compare the two approaches within a size.</p>
+        <p class="note">This experiment used the December 26 voice before the new parser. Blind quality and exact copying for combined recall are unmeasured. It remains off by default. <a href="/test-results.json" download="clanker-web.json">Download aggregate data</a></p>
+      </details>
+    </div>
+    <h3>Learning and interface checks <small>29 Dec · development</small></h3>
+    <div class="checks">
+      <div><b>768 / 768</b>Exact numerical answers</div>
+      <div><b>15 / 15</b>Approximate roots</div>
+      <div><b>4,500</b>Role reversal cases</div>
+      <div><b>10</b>Screen sizes, two motion settings</div>
+    </div>
+    <p class="note">The same 256 exact examples and five roots ran on empty, small and full copies after teaching and restart. The role test uses 500 pairs of invented subjects and nine endings. It checks one action in both directions. Screen checks use Chromium.</p>
+    <details><summary>What still needs work</summary>
+      <ul class="note">
+        <li><a href="https://github.com/deucebucket/clanker-mind/issues/55">Counting and arithmetic</a> · Explicit lists and taught operation words work in controlled tests. Open-ended stories and units are unverified.</li>
+        <li><a href="https://github.com/deucebucket/clanker-mind/issues/56">Sentence structure</a> · The name tests include corrections and restarts. Multiple implied subjects remain difficult.</li>
+        <li><a href="https://github.com/deucebucket/clanker-mind/issues/57">Word recall</a> · Whole-reply quality remains an open question.</li>
+        <li><a href="https://github.com/deucebucket/clanker-mind/issues/58">Memory</a> · New logs omit chat text. Historical records are separate.</li>
+        <li><a href="https://github.com/deucebucket/clanker-mind/issues/59">Interface</a> · Frozen animation timers did not block replies. Physical phone keyboards still need testing.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+function bar(name, percent, caption, target, met=true) {
+  const item = el("div"), heading = el("div"), count = el("strong",caption);
+  item.className = "goal";
+  if (!met) count.className = "below";
+  heading.append(el("span",name),count);
+  const track = el("div"), fill = el("i");
+  track.className = "track";
+  track.setAttribute("aria-hidden","true");
+  fill.style.width = percent + "%";
+  if (!met) fill.className = "below";
+  track.append(fill);
+  if (target != null) {
+    const goal = el("em");
+    goal.style.left = target + "%";
+    track.append(goal);
+  }
+  item.append(heading,track);
+  return item;
+}
+$("goals").append(
+  bar("Everyday preference · 396 differing replies",64.6,"64.6% / 60% minimum · met",60),
+  bar("Emotional fit · 150 remarks",61,"61% / 70% minimum · below goal",70,false),
+  bar("Long sentences copied · 71 of 233",30.5,"30.5% / 30% maximum · over limit",30,false)
+);
+async function dashboard() {
+  const compare = $("comparison"), size = $("scale-choice"), group = $("subset"), rank = $("rank");
+  try {
+    const res = await fetch("/test-results.json");
+    if (!res.ok) throw Error();
+    const data = await res.json();
+    for (const key of Object.keys(data.full)) {
+      const title = /^[0-9]/.test(key) ? "Rarest word · " + key : key;
+      group.add(new Option(title,key));
+    }
+    function redraw() {
+      const r = data[size.value][group.value], m = r[rank.value];
+      const pct = n => 100*n/r.cases;
+      const rate = n => n.toLocaleString() + " / " + r.cases.toLocaleString() + " · " + pct(n).toFixed(2) + "%";
+      const change = pct(m.after - m.before);
+      const summary = el("p");
+      summary.append(el("b",(change>0?"+":"") + change.toFixed(2) + " percentage points"), " in reference word overlap");
+      const info = el("p",m.gains+" gains · "+m.losses+" losses · "+(r.cases-m.gains-m.losses).toLocaleString()+" unchanged");
+      info.className = "note";
+      const drafts = el("p",r.generated ? r.order.toLocaleString()+" recall lists changed order or membership. Of "+r.generated+" generated comparisons, "+r.drafts+" changed draft lists and "+r.winners+" changed winners. Mean reply length went from "+r.lengths[0].toFixed(2)+" to "+r.lengths[1].toFixed(2)+" words." : "No generated replies in this group.");
+      drafts.className = "note";
+      compare.replaceChildren(summary,bar("Strongest link",pct(m.before),rate(m.before)),bar("Combined clues",pct(m.after),rate(m.after)),info,drafts);
+    }
+    for (const input of [size,group,rank]) input.addEventListener("change",redraw);
+    redraw();
+  } catch {
+    compare.textContent = "Measurements could not be loaded. Reload to try again.";
+    for (const input of [size,group,rank]) input.disabled = true;
+  }
+}
+dashboard();
+</script>
+</body>
+</html>

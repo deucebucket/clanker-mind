@@ -38,13 +38,13 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
 </style>
 </head>
 <body>
-<div class="bar"><b>About Clanker</b><a href="/">Back to the chat</a></div>
+<div class="bar"><b>About Clanker</b><a href="/tests">Test results</a><a href="/">Chat</a></div>
 <main>
   <h1>Clanker talks back without an AI model</h1>
   <p class="lead">When you say something, no language model or neural network runs, here or anywhere else. Clanker counts which words go together and does arithmetic on how they feel. Every step can be written out and checked.</p>
   <p>That also makes it small, cheap to run, and often wrong. This page says what it is, what it costs, and what it keeps.</p>
 
-  <h2>How big it is</h2>
+  <h2 id="runtime">How big it is</h2>
   <p id="bigness">Reading the sizes from the server.</p>
   <div class="scale" id="scale" aria-hidden="true"></div>
   <table class="num" id="sizes"></table>
@@ -54,6 +54,10 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
   <p id="costline">Reading the averages from the server.</p>
   <table class="num" id="costs"></table>
   <p class="note">These are measured by the server, not estimated, and start again whenever it restarts. This page keeps them current while it is open. A percentage is a share of all the processor cores in the computer.</p>
+
+  <h2>How it learns arithmetic</h2>
+  <p>Enter <code>[oak oak pine]</code> to count three items. Teach an operation with <code>2 plus 3 = 5</code>, then try <code>8 plus 7?</code> with new numbers. A demonstration like <code>2 plus 2 = 4</code> alone leaves two possibilities.</p>
+  <p>Try <code>What is the square root of 81 = 9</code> and then <code>What is the square root of 69?</code> The operation is built in. The link from the words to the operation is learned. This currently works for simple demonstrations with whole numbers. Look for the calculation under your message.</p>
 
   <h2>What happens when you say something</h2>
   <ol>
