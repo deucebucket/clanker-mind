@@ -290,3 +290,66 @@ fn local_idle_windows_ignore_unsettled_edges_and_follow_confirmed_changes() {
     store.settle().unwrap();
     assert_eq!(promoted, sample(&store));
 }
+
+#[test]
+fn position_trials_follow_settled_exposure_without_counting_private_openings() {
+    let read = Reading {
+        felt: Vadugwi::NEUTRAL,
+        words: vec![],
+    };
+    let paths = [
+        "clouds", "birds", "trains", "sparrows", "oranges", "someone",
+    ]
+    .map(|w| [w.to_owned()]);
+    let sample = |s: &MemoryStore| {
+        let control = s.position_trial(false, 4096);
+        let trial = s.position_trial(true, 4096);
+        let mut rows = Vec::new();
+        for path in &paths {
+            for tick in 0..64 {
+                let old = control(path, tick);
+                assert_eq!(old.0, s.budget_winner(path, tick, 4096));
+                rows.push((old, trial(path, tick)));
+            }
+        }
+        rows
+    };
+    for exposures in [0, 1, 19, 20, 21, 32] {
+        let file = fresh(&format!("position-{exposures}"));
+        let mut s = open(&file);
+        for _ in 0..32 {
+            s.read("We gather nearby.", &read);
+        }
+        for _ in 0..exposures {
+            for w in ["Clouds", "Birds", "Trains", "Sparrows"] {
+                s.read(&format!("{w} gather nearby."), &read);
+            }
+        }
+        s.settle().unwrap();
+        let before = sample(&s);
+        for (i, (old, new)) in before.iter().enumerate() {
+            assert!(old.0.is_empty());
+            if exposures >= 20 && i < 4 * 64 {
+                assert_eq!(new.0, [paths[i / 64][0].as_str(), "gather", "nearby"]);
+            } else {
+                assert!(new.0.is_empty());
+            }
+        }
+        for _ in 0..24 {
+            for msg in [
+                "Clouds gather nearby.",
+                "Birds gather nearby.",
+                "Oranges gather nearby.",
+                "Someone gathers oranges.",
+                "Trains gather elsewhere. Sparrows gather here.",
+            ] {
+                s.hear("visitor", None, None, msg, &read, read.felt)
+                    .unwrap();
+            }
+        }
+        assert_eq!(before, sample(&s));
+        drop(s);
+        let s = open(&file);
+        assert_eq!(before, sample(&s));
+    }
+}

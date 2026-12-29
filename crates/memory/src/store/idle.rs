@@ -245,6 +245,74 @@ impl MemoryStore {
         best
     }
 
+    /// Compare exposure gates with the same local sampler. Bind the count
+    /// vector to this snapshot so it cannot outlive a change in token order.
+    pub fn position_trial(
+        &self,
+        openings: bool,
+        budget: usize,
+    ) -> impl Fn(&[String], u64) -> (Vec<String>, [Vec<String>; 3]) + '_ {
+        let voice = &self.all.voice;
+        let fresh = &self.fresh.voice;
+        let counts = voice.trial_counts(fresh, openings);
+        move |path, tick| {
+            let mut best = Vec::new();
+            let mut high = f64::NEG_INFINITY;
+            let raw = [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53].map(|salt| {
+                let walk =
+                    voice.walk_counts(path, tick ^ salt, fresh, None, Some(budget), Some(&counts));
+                let mut words = walk.clone();
+                let score = voice.finish_idle(&mut words, fresh);
+                if score.is_finite() && score > high {
+                    best = words;
+                    high = score;
+                }
+                walk
+            });
+            (best, raw)
+        }
+    }
+
+    /// Stress every token crossing the gate, even if a graph route never
+    /// reaches it. Return aggregates only, never any fresh or generated words.
+    pub fn probe_openings(&self, ticks: u64) -> [usize; 8] {
+        let voice = &self.all.voice;
+        let fresh = &self.fresh.voice;
+        let before = voice.trial_counts(fresh, false);
+        let after = voice.trial_counts(fresh, true);
+        let control = self.position_trial(false, 4096);
+        let trial = self.position_trial(true, 4096);
+        let mut counts = [0; 8];
+        for (i, word) in voice.words().iter().enumerate() {
+            if before[i] >= 20 || after[i] < 20 {
+                continue;
+            }
+            let path = std::slice::from_ref(word);
+            let mut produced = false;
+            counts[0] += 1;
+            counts[1] += usize::from(word.bytes().all(|c| c.is_ascii_alphabetic()));
+            for tick in 0..ticks {
+                let seed = tick.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+                assert!(control(path, seed).0.is_empty());
+                let (line, walks) = trial(path, seed);
+                counts[2] += 1;
+                counts[3] += usize::from(walks.iter().any(|v| !v.is_empty()));
+                if line.is_empty() {
+                    continue;
+                }
+                assert_eq!(line.first(), Some(word));
+                assert!(self.settled_chain(&line) && self.ending_count(&line) >= 2);
+                produced = true;
+                counts[4] += 1;
+                counts[5] += usize::from(self.supported_triplets(&line));
+                let parse = self.parse(&line.join(" "));
+                counts[6] += usize::from(parse.actor.is_some() && parse.action.is_some());
+            }
+            counts[7] += usize::from(produced);
+        }
+        counts
+    }
+
     /// Inspect the three untrimmed walks for evaluation only.
     pub fn raw_idle_walks(&self, path: &[String], tick: u64, local: bool) -> [Vec<String>; 3] {
         let voice = &self.all.voice;

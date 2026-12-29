@@ -7,6 +7,10 @@ use std::{
 };
 fn main() {
     let store = MemoryStore::open(std::env::args().nth(1).unwrap()).unwrap();
+    if std::env::var_os("PROBE_OPENINGS").is_some() {
+        eprintln!("crossed, alphabetic, attempts, walks, voiced, all triples, actor+action, productive tokens: {:?}", store.probe_openings(32));
+        return;
+    }
     if std::env::var_os("OPENING_AUDIT").is_some() {
         eprintln!("opening audit {:?}", store.opening_audit());
         return;
@@ -16,6 +20,15 @@ fn main() {
         .ok()
         .map(|s| s.parse::<usize>().unwrap());
     assert!(!audit || budget.is_none());
+    let position = std::env::var_os("POSITION_TRIAL").map(|_| {
+        assert!(!audit && budget.is_none());
+        eprintln!(
+            "slots {} audit {:?}",
+            store.idle_slots(),
+            store.opening_audit()
+        );
+        [false, true].map(|openings| store.position_trial(openings, 4096))
+    });
     let mut timing = [vec![], vec![]];
     for (idx, line) in io::stdin().lock().lines().enumerate() {
         let row = line.unwrap();
@@ -35,7 +48,12 @@ fn main() {
             };
             for arm in [rep % 2, 1 - rep % 2] {
                 let start = Instant::now();
-                let w = if let Some(limit) = budget {
+                let mut untrimmed = None;
+                let w = if let Some(ref trial) = position {
+                    let (w, raw) = trial[arm](&path, tick);
+                    untrimmed = Some(raw);
+                    w
+                } else if let Some(limit) = budget {
                     if arm == 0 {
                         store.local_winner(&path, tick)
                     } else {
@@ -50,8 +68,9 @@ fn main() {
                 let gap = store.triplet_counts(&w).contains(&0);
                 let ends = store.ending_count(&w) >= 2;
                 let both = w.contains(&path[0]) && w.contains(&path[2]);
-                if audit {
-                    let walks = store.raw_idle_walks(&path, tick, arm == 1);
+                if audit || untrimmed.is_some() {
+                    let walks =
+                        untrimmed.unwrap_or_else(|| store.raw_idle_walks(&path, tick, arm == 1));
                     let raw = walks.map(|v| v.join(" ")).join("|");
                     println!(
                         "{index}\t{arm}\t{gap}\t{ends}\t{both}\t{}\t{raw}",

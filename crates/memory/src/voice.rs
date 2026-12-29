@@ -789,6 +789,33 @@ impl Voice {
         slots: Option<usize>,
         budget: Option<usize>,
     ) -> Vec<String> {
+        self.walk_counts(path, tick, fresh, slots, budget, None)
+    }
+
+    pub(crate) fn trial_counts(&self, fresh: &Self, openings: bool) -> Vec<u32> {
+        (0..self.words.len() as Token)
+            .map(|t| {
+                if t < FIRST_WORD {
+                    0
+                } else if openings {
+                    self.position_counts(t, fresh).1
+                } else {
+                    self.settled_uses(t, fresh)
+                }
+            })
+            .collect()
+    }
+
+    pub(crate) fn walk_counts(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: Option<usize>,
+        budget: Option<usize>,
+        counts: Option<&[u32]>,
+    ) -> Vec<String> {
+        let uses = |t| counts.map_or_else(|| self.settled_uses(t, fresh), |c| c[t as usize]);
         let mut path_tokens: Vec<Token> = path
             .iter()
             .rev()
@@ -798,7 +825,7 @@ impl Voice {
         // A previously unknown cue can become interned by a private turn.
         // It must still be absent from the public scoring context.
         if slots.is_none() {
-            path_tokens.retain(|&t| self.settled_uses(t, fresh) > 0);
+            path_tokens.retain(|&t| uses(t) > 0);
         }
         path_tokens.reverse();
         if path_tokens.is_empty() {
@@ -810,7 +837,7 @@ impl Voice {
             let anchor_index = path_tokens.len() - 1 - anchor_at;
             let anchor = path_tokens[anchor_index];
             let anchor_word = &self.words[anchor as usize];
-            if self.settled_uses(anchor, fresh) < 20
+            if uses(anchor) < 20
                 || anchor_word.is_empty()
                 || !anchor_word.bytes().all(|c| c.is_ascii_alphabetic())
             {
@@ -902,7 +929,7 @@ impl Voice {
                         || word.len() > 48
                         || !word.bytes().all(|c| c.is_ascii_alphabetic())
                         || out.last().is_some_and(|previous| previous == word)
-                        || self.settled_uses(next, fresh) < 20
+                        || uses(next) < 20
                     {
                         continue;
                     }
