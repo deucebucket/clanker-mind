@@ -2,6 +2,17 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #13 #87 · Recombining familiar pairs in actual replies
+
+Checked all 188 selected replies per frozen bank from the two role experiments with tools/check_recombination.py TRAINING_AUDIT BANK ROLES.out TRANSFER.out. Split on terminal punctuation, colon and semicolon and normalized case and apostrophes. Count a turn once if any segment contains a triple with zero settled observations while every adjacent pair in that segment has at least two. Both bank checksums held.
+
+| Bank | Turns | With a segment of at least three words | Qualifying turns | Distinct qualifying segments among eligible segments |
+|---|---:|---:|---:|---:|
+| Larger | 188 | 143 | 16 | 14 / 117 |
+| Smaller | 188 | 88 | 5 | 4 / 71 |
+
+For example, “Okay, come inside now.” had zero observations for “okay come inside” and two for “come inside now”. “Glass that window.” also qualified. This measures recombination in the saved counts. Missing counts cannot establish that a phrase never occurred in raw material. Familiar triples can also form an unseen longer sentence. Neither result scores meaning, factual accuracy or whether a question was answered.
+
 ### 29 Dec · #87 #13 · Position changes the meaning of a repeated word
 
 Frozen experiment. Each word contributes its learned noun and action counts divided by all its recorded role counts plus one. For each neighbor, take the square root of the number of times the pair occurred and weight these votes. Subtract the target’s own edge, smooth with one observation distributed according to the bank-wide proportions and compare the resulting noun and action odds relative to that prior. No example-specific vocabulary is used. This is a grammatical signal. It cannot tell two noun senses apart or establish factual support. The method is an experimental use of directional context, distinct from Lambek’s calculus cited in #87.
