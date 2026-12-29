@@ -12,6 +12,9 @@ CLKMIND3 stores eight counts per role and word. Version one has no numerical rec
 
 The syntax accepts up to 16 alphabetic cue occurrences, each at most 64 UTF-8 bytes. Expressions take one or two nonnegative signed-64-bit integer operands. A demonstration ends in an equals sign and a signed integer. Nonintegral quotients reduce to fractions and nonintegral roots carry an approximation mark. This does not cover signed input operands, physical inventory, arbitrary notation, word problems, or converting units. The old experimental server can learn word order during a conversation, unlike the current public service. Use disposable copies only.
 
+A separate four-fold check withheld an entire lead and operation pairing from each lesson set while demonstrating both parts elsewhere. Four request openings crossed with four operations yield 16 combinations. Each disposable mind received 12 lessons and restarted before the four held-out combinations were probed. Across all four minds, 256/256 new operand transfers passed, with zero arithmetic activations on 80 controls. This is transfer within a familiar structure. The 128 unsupported paraphrases in the other test still failed.
+
+Run python3 tools/check_operation_combinations.py after the release build. The broader ordering check is tools/check_operand_order.py. The paraphrase failure and ordinary drafting fallback are measured separately by tools/check_operation_language.py. No sealed evaluation set was used.
 ## Check it yourself
 
 `python3 prove.py` checks most of this by itself, with words made up on the spot. It is one file and needs git, Rust and Python 3.12.
