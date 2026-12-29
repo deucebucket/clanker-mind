@@ -14,6 +14,8 @@ A word has a weight, grammatical evidence and a reading on seven emotional scale
 
 The **voice** builds drafts from learned word order. It counts which words followed one or two earlier words and where a sequence ended. A learned slot can also take a single word from a fact in the current message, or Clanker’s own name. Using a new word this way says little about its meaning. Public chat can teach shared associations and give feedback on an earlier reply. The server excludes those messages from training the voice’s word order and endings.
 
+[Offline arithmetic lessons](https://clanker.deucebucket.com/tests#operand-order) test whether examples can teach which operation a word calls for. The experiment transferred familiar parts to new combinations but missed every unfamiliar paraphrase in a separate check. Public chat does not run that experiment.
+
 ### Look inside one thought
 
 ![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=5856df70)

@@ -2,6 +2,10 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #55 · New arrangements of familiar operation words
+
+Draft #170 adds ordered evidence and a reverse operand interpretation on an isolated branch. In four folds it handled 16 withheld combinations of familiar words with 16 number pairs each. It missed 128 of 128 unfamiliar paraphrases. The public update reports the experiment only. No voice, arithmetic or storage changes ship with this note.
+
 ### 29 Dec · #140 and #145 · When a review hurt a choice
 
 Draft #82 tested three old comparisons across 96 choice requests on each of two isolated copies. Two reviewers counted explicit selections with scores and winner labels hidden. The smaller copy broke even with two gains and two losses. The larger lost one choice. All 64 control winners on each copy stayed unchanged. See the dashboard for the grading limits and the failure on fresh phrasing. This release publishes evidence only.
