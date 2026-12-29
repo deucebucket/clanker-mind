@@ -33,10 +33,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
+    let work = if args.get(4).is_some_and(|s| s == "depth") {
+        if cfg!(feature = "experimental-deliberation") {
+            return Err("compare depths with the same ordinary search".into());
+        }
+        Some(args.get(5).ok_or("missing work budget")?.parse::<usize>()?)
+    } else {
+        None
+    };
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         chat.freeze_weights();
+        if let Some(work) = work {
+            chat.trace_search_work(work);
+        }
         if args.get(4).is_some_and(|s| s == "ownership") {
             chat.guard_possessions();
         }
@@ -90,7 +101,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let listen = trace && text.starts_with("~ ");
         m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
+        let started = std::time::Instant::now();
         let reply = m.hear_present(&mut chat, &bank, text)?;
+        if work.is_some() {
+            eprintln!("turn-us {}", started.elapsed().as_micros());
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let pool: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| (&d.text, d.worth(), d.contributions()))
+                .collect();
+            let filled = u8::from(reply.filled.is_some());
+            println!("{filled}\t{said:?}\t{pool:?}");
+            continue;
+        }
         if args.get(4).is_some_and(|s| s == "ownership") {
             let guard = chat.ownership_guard(text);
             let allowed: Vec<_> = reply

@@ -114,6 +114,7 @@ pub struct Local {
     frozen: bool,
     choices: Option<choice::Choices>,
     ownership: bool,
+    pub(super) search_work: Option<usize>,
     roles: roles::Roles,
     facts: BTreeMap<String, Fact>,
     deeds: Deeds,
@@ -123,6 +124,12 @@ pub struct Local {
     shared: Arc<Links<f64>>,
 }
 impl Local {
+    /// Compare complete search rounds on a frozen copy. Zero traces the original limit.
+    pub fn trace_search_work(&mut self, work: usize) {
+        assert!(self.frozen);
+        self.search_work = Some(work);
+    }
+
     /// Preserve discourse slots but disable new word associations.
     pub fn freeze_weights(&mut self) {
         self.frozen = true;

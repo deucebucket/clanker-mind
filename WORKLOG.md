@@ -2,6 +2,24 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #13 · What changes when search can go farther?
+
+Offline, original selector and scoring throughout. An independent author supplied 24 conversations with 90 turns covering explanations, comparisons, plans and brief requests. Each frozen bank saw every conversation twice. A budget of 7,800 path expansions per search replaced the length limit. Search stops before a round it cannot finish. Only actual endings qualify. The default uses the original limit. This isolates depth from the experimental deliberation mode’s other changes.
+
+| Bank | Original → deeper median wall time | Finished paths | Drafts over 22 words | Changed winners | Changed final answers |
+|---|---:|---:|---:|---:|---:|
+| Larger | 574 → 1,271 ms | 35,767 → 102,087 | 0 → 30 | 4/90 | 1/24 |
+| Smaller | 305 → 790 ms | 48,335 → 134,882 | 0 → 1 | 0/90 | 0/24 |
+
+Raw paths include duplicates and closing marks. Counts after scoring use words. One long draft won on an intermediate turn in the larger bank. The changed final answer trailed off without explaining anything. A separate review found zero fully useful answers among the larger original and smaller extended final replies. The one changed final answer also failed. No final winner used any preselected topic word. Just 3 → 4 larger and 3 → 3 smaller final pools had even one such word. No final draft contained two distinct target words. Exact overlap is a diagnostic and cannot score paraphrases. No winner copied an entire normalized user turn or repeated an exact three-word run internally. Corpus copying and emotional fit remain unmeasured.
+
+All 90 smaller histories and 85 larger histories matched up to the turn under comparison. Earlier changed replies make the other five comparisons end-to-end outcomes only. Checksums of settled weights matched after each run. Order was reversed between banks. Timing includes reading, recall, generation and ranking on a shared worker. It is descriptive only.
+
+Reproduce with the release frozen_chat example and experimental-presence alone. Run python3 tools/check_dialogue_search.py BINARY BANK ENGINE WORK PREFIX for WORK 0 and 7800 with distinct prefixes, then --compare ORIGINAL_PREFIX EXTENDED_PREFIX. Use only disposable frozen copies. No live ranking or learning change.
+
+Trace the original search again with CLANKER_SEARCH_STAGES=1, then use --stages PREFIX. The independent author’s topic words enter only in the downstream analysis. We compared all 180 output rows byte for byte, including full pools and score terms, against the original search. All matched. Both banks had at least one previously used topic word in the words considered for all 24 final requests. On the larger and smaller bank respectively 15 and 14 requests had one with positive individual gain. Only three on either bank selected one to guide search. Four had a completed path with one, three had a scored draft with one and none selected one in the final answer. These are overlapping measurements, since a word can occur without guiding search. More computation alone did not repair the failure to use context.
+
+The experimental release checks passed 70 memory tests, 16 presence tests, six state scope tests and strict Clippy. The path test spans 13 lengths up to 128 words and checks that running out of work never returns a cut-off prefix. It is a mechanical test. The independent conversations decide the usefulness question.
 ### 29 Dec · #148 · The same self record must govern lookup and speech
 
 Frozen experiment only. A visitor can make an assertion about the mind. In the existing build that assertion can later supply a direct answer, influence which drafts survive conflict checks and supply a name to the voice. The opt-in trial now uses the same source requirement on all three paths. The only accepted source here is explicit initialization. This leaves open how to learn a well-supported self fact from experience. It does not establish that an arbitrary generated first-person claim is true.

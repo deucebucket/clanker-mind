@@ -2577,7 +2577,7 @@ impl Voice {
     /// Up to `limit` replies to a moment with how well each answers it,
     /// best first.
     pub fn speak(&self, moment: &Moment<'_>, limit: usize) -> Vec<(f64, String)> {
-        self.speak_with_focus(moment, limit, None)
+        self.speak_with_focus(moment, limit, None, None)
     }
 
     pub(crate) fn speak_with_focus(
@@ -2585,6 +2585,7 @@ impl Voice {
         moment: &Moment<'_>,
         limit: usize,
         _focus: Option<[&str; 2]>,
+        _work: Option<usize>,
     ) -> Vec<(f64, String)> {
         struct Path<'a> {
             tokens: Vec<Token>,
@@ -2636,13 +2637,21 @@ impl Voice {
         // Many paths end in the same two words.
         let mut follow: HashMap<(Token, Token), Vec<Next>> = HashMap::new();
         #[cfg(not(feature = "experimental-deliberation"))]
-        let mut steps = 0;
+        let (mut steps, mut spent) = (0, 0usize);
         #[cfg(feature = "experimental-deliberation")]
         let mut expansions = 0;
         loop {
             #[cfg(not(feature = "experimental-deliberation"))]
-            if steps > MAX_WORDS {
-                break;
+            {
+                // A partial round would favor the first paths in the queue.
+                let exhausted = match _work {
+                    None | Some(0) => steps > MAX_WORDS,
+                    Some(work) => live.len() > work - spent,
+                };
+                if exhausted {
+                    break;
+                }
+                spent += live.len();
             }
             #[cfg(feature = "experimental-deliberation")]
             if expansions >= DELIBERATION_EXPANSIONS {
@@ -2800,6 +2809,53 @@ impl Voice {
             grown.truncate(BEAM);
             live = grown;
         }
+        #[cfg(all(
+            feature = "experimental-presence",
+            not(feature = "experimental-deliberation")
+        ))]
+        if _work.is_some() {
+            let extended = done
+                .iter()
+                .filter(|(_, tokens)| tokens.len() > MAX_WORDS)
+                .count();
+            eprintln!(
+                "rounds {steps} {spent} {} {} {extended}",
+                live.len(),
+                done.len()
+            );
+        }
+        #[cfg(feature = "experimental-presence")]
+        let trace = _work.is_some() && std::env::var_os("CLANKER_SEARCH_STAGES").is_some();
+        #[cfg(feature = "experimental-presence")]
+        if trace {
+            // The independent evaluation terms are never supplied to the mind.
+            // Measure membership only after all paths are finished.
+            let completed: HashSet<_> = done
+                .iter()
+                .flat_map(|(_, path)| path.iter().copied())
+                .collect();
+            let mut probes: Vec<_> = moment.pull.keys().collect();
+            probes.sort();
+            let evidence: Vec<_> = probes
+                .into_iter()
+                .map(|word| {
+                    let flags = self.ids.get(word).map_or(0u8, |t| {
+                        [
+                            true,
+                            self.used[*t as usize] > 0,
+                            gains.of(*t) > 0.,
+                            picked.iter().any(|(p, _)| p == t),
+                            completed.contains(t),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .fold(0, |n, (i, b)| n | (u8::from(b) << i))
+                    });
+                    (word, flags)
+                })
+                .collect();
+            eprintln!("evidence {evidence:?}");
+        }
         done.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
         let mut met: HashSet<Vec<Token>> = HashSet::new();
         done.retain(|(_, tokens)| {
@@ -2882,6 +2938,57 @@ mod tests {
             names: &Names::new(),
         };
         voice.speak(&moment, 3).into_iter().map(|d| d.1).collect()
+    }
+
+    #[cfg(all(
+        feature = "experimental-presence",
+        not(feature = "experimental-deliberation")
+    ))]
+    #[test]
+    fn frozen_work_search_never_returns_an_unfinished_path() {
+        let names = Names::new();
+        for size in [5, 10, 19, 20, 21, 22, 23, 24, 30, 48, 75, 100, 128] {
+            let mut voice = Voice::default();
+            let words = (b'a'..=b'z')
+                .flat_map(|first| {
+                    (b'a'..=b'z')
+                        .map(move |second| format!("term{}{}", first as char, second as char))
+                })
+                .take(size)
+                .collect::<Vec<_>>();
+            let example = format!("{}.", words.join(" "));
+            for _ in 0..8 {
+                voice.reply(
+                    None,
+                    "testcue",
+                    Vadugwi::NEUTRAL,
+                    &example,
+                    Vadugwi::NEUTRAL,
+                    &names,
+                );
+            }
+            let moment = Moment {
+                text: "testcue",
+                felt: Vadugwi::NEUTRAL,
+                earlier: None,
+                pull: &HashMap::new(),
+                own_name: None,
+                names: &names,
+            };
+            let search = |budget| voice.speak_with_focus(&moment, 3, None, Some(budget));
+            let original = voice.speak(&moment, 3);
+            assert_eq!(search(0), original);
+            assert_eq!(original.is_empty(), size + 1 > MAX_WORDS, "{size}");
+            for work in [1, size / 2, size, size + 1] {
+                assert!(search(work).is_empty(), "{size} with {work}");
+            }
+            let complete = search(7800);
+            assert!(!complete.is_empty(), "{size}");
+            assert_eq!(complete, search(7800));
+            assert!(complete
+                .iter()
+                .all(|(_, s)| s.eq_ignore_ascii_case(&example)));
+        }
     }
 
     #[cfg(feature = "experimental-presence")]
