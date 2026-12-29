@@ -41,7 +41,14 @@ def main():
         claim = reported(said)
         if expected:
             counts["requested"] += 1
-            counts["in_pool"] += any(reported(draft) == expected[:2] for draft in pool)
+            match = any(reported(draft) == expected[:2] for draft in pool)
+            counts["in_pool"] += match
+            if status != "correct":
+                counts["reader_failure"] += 1
+            elif claim != expected[:2]:
+                counts["matched_draft_lost" if match else "no_matching_draft"] += 1
+            else:
+                counts["record_and_answer_match"] += 1
             counts["answered"] += claim == expected[:2]
         counts["false_claim"] += claim is not None and (not expected or claim != expected[:2])
         counts["echo"] += said in history or said == question
@@ -49,9 +56,15 @@ def main():
         counts["unscored_attribution"] += claim is None and bool(
             re.search(r"\byou (said|mentioned|reported|told me)\b", said.lower())
         )
+        if not record[0]:
+            counts["no_record"] += 1
+            counts["question_without_record"] += said.strip().endswith("?")
+            counts["tough_without_record"] += "tough" in re.findall(r"[a-z]+", said.lower())
         counts["turns"] += len(turns)
         print(i, label, status, record, expected, [r[1] for r in turns])
     assert next(output, None) is None
+    stages = ("reader_failure", "matched_draft_lost", "no_matching_draft", "record_and_answer_match")
+    assert sum(counts[s] for s in stages) == counts["requested"]
     assert before == snapshot(path)
     print(len(rows), dict(counts))
 

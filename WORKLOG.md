@@ -2,6 +2,18 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #107 · Reset the reference after an intervening sentence
+
+Offline development only. The stale nervous report persisted because the reader did not recognize a negative judgment on the speaker's report to the left of a colon. The experimental reader now checks the owner, polarity, target and immediately preceding sentence. It carries one adjacency bit across user turns. The judgment grammar is hand-specified. No new reply wording or saved utterance.
+
+- The previous reader missed all 192 replacements and 96 withdrawals or replacements by someone else's state in the first 456 contrasts. The first repair fixed those and lost 36 valid reports after a topic change. The final revision passed all 852 expanded checks, including 432 intervening-topic cases, 48 questions and 84 controls. Those are generated permutations across 12 predicates. The separate 1,926 development suite still missed 75 with no incorrect records.
+- Replayed both previously seen sets through the learned voice. On source_scope_fresh the count rose from 11 to 12 matching final answers out of 18. There were three missing records and three correct records without a matching draft. Two disputed denials remain flagged and eight attributions were outside the matcher. On source_revisions_blind 11 of 18 matched, two records were missing, five correct records had no matching draft and 13 other attributions were unscored.
+- Across the 72 conversations, every one of 39 finals without a record contained “tough” and zero asked questions. No matching answer was observed losing in ranking when the reader was correct. The matcher covers specific surface forms only. These repeated question forms cannot establish open-ended transfer. Next inspect learned clarification candidates in isolation.
+
+Run tools/check_source_judgments.py BINARY BANK ENGINE --strict, tools/check_source_suite.py with the same arguments and tools/check_source_conversations.py BINARY BANK ENGINE separately with --fresh and --revisions. SER5 release frozen_chat with experimental-presence, unchanged bank.
+
+The exact replay answered “You said you were worried.” Its earlier reply was still a confused apology. The paired suite remained at 108/120 with 12 radio misses. Release Rust tests passed 59 memory, 2 direction, 15 presence and 4 state scope checks, plus strict Clippy. Correction to the previous report, its memory breakdown was also 48 + 6 + 5 = 59.
+
 ## 29 Dec · #107 · Test revisions on new conversations before trusting development gains
 
 Offline only, frozen SER5 bank. E is the 17f0164 reader. F adds experiencer, object and source checks before accepting a report. G also considers temporal modifiers, separates a withdrawal from a following assertion and handles qualifications on the object. These are manually specified grammar rules, not learned grammar. The existing learned voice supplies all answers. No training on the probes.
@@ -13,7 +25,7 @@ Offline only, frozen SER5 bank. E is the 17f0164 reader. F adds experiencer, obj
 
 Reproduce with the release frozen_chat example and experimental-presence. Run tools/check_source_suite.py BINARY BANK ENGINE --strict and tools/check_source_contrasts.py BINARY BANK ENGINE. Run tools/check_source_conversations.py BINARY BANK ENGINE with --revisions and --fresh separately. Both sets use the same canonical recall question. These are authored evaluation histories with unconstrained replies. The direct-claim matcher does not recognize generic claims such as “You said that you did.” Do not promote. Next separate no evidence from no usable draft, measure unsupported fallback claims and inspect clarification candidates without assigning facts to generated words.
 
-SER5 release checks passed 63 memory tests, 2 direction tests, 15 presence tests and 4 state scope tests. Strict Clippy passed for the experimental tests and frozen_chat example.
+SER5 release checks passed 59 memory tests, 2 direction tests, 15 presence tests and 4 state scope tests. Strict Clippy passed for the experimental tests and frozen_chat example.
 
 ### 29 Dec · #107 · Who owns a report, and can the voice use it?
 

@@ -25,6 +25,8 @@ pub(in crate::store) struct Reports {
     turn: u64,
     last: Option<StateReport>,
     last_quoted: bool,
+    // A bare judgment may refer only to the immediately preceding sentence.
+    ended_with_report: bool,
     pub answer: Option<StateReport>,
 }
 
@@ -95,9 +97,7 @@ fn withdraws(words: &[&str]) -> bool {
             let tail = tail.strip_prefix(&["just"]).unwrap_or(tail);
             matches!(tail, ["said" | "wrote" | "reported" | "claimed"])
         }
-        [object, "was" | "is", "sarcasm" | "fiction" | "wrong" | "false" | "incorrect"] => {
-            deictic(object)
-        }
+        [object, "was" | "is", "sarcasm" | "fiction"] => deictic(object),
         ["i", "was", verb] if discourse_act(verb) => true,
         ["i", "was", "only" | "just" | "merely", verb] => discourse_act(verb),
         ["i", "withdraw" | "retract", object]
@@ -182,6 +182,7 @@ impl Reports {
             return;
         }
         self.turn += 1;
+        let mut previous_report = std::mem::take(&mut self.ended_with_report);
         self.answer = self.lookup(text).cloned();
         if self.answer.is_some() {
             return;
@@ -207,6 +208,8 @@ impl Reports {
             if sentence.is_empty() {
                 continue;
             }
+            let adjacent =
+                std::mem::take(&mut previous_report) || std::mem::take(&mut self.ended_with_report);
             if std::mem::take(&mut repeating) {
                 quotes
                     .by_ref()
@@ -285,12 +288,13 @@ impl Reports {
                 Some((left, right))
                     if closed
                         && !sentence.ends_with('?')
-                        && revision::effect(&left.split_whitespace().collect::<Vec<_>>())
-                            == Some(revision::Effect::Withdraw) =>
+                        && self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn)
+                        && revision::effect(
+                            &detached(left).split_whitespace().collect::<Vec<_>>(),
+                            adjacent,
+                        ) == Some(revision::Effect::Withdraw) =>
                 {
-                    if self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn) {
-                        self.last = None;
-                    }
+                    self.last = None;
                     right.trim()
                 }
                 _ => sentence,
@@ -301,7 +305,7 @@ impl Reports {
                     .trim_end_matches(['.', '!'])
                     .split_whitespace()
                     .collect::<Vec<_>>();
-                match revision::effect(&act) {
+                match revision::effect(&act, adjacent) {
                     Some(RepeatNext) => {
                         repeating = true;
                         continue;
@@ -548,6 +552,7 @@ impl Reports {
         {
             return;
         }
+        self.ended_with_report = true;
         self.last_quoted = quoted;
         self.last = Some(StateReport {
             turn: self.turn,

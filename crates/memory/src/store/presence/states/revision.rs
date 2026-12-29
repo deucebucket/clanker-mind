@@ -77,10 +77,38 @@ fn withdraw(words: &[&str]) -> bool {
     }
 }
 
-pub(super) fn effect(words: &[&str]) -> Option<Effect> {
+// A negative judgment on the report retracts it. Negating the
+// judgment itself, or evaluating another speaker, does not.
+fn repudiates(words: &[&str]) -> bool {
+    let Some(at) = words
+        .iter()
+        .position(|w| matches!(*w, "is" | "was" | "isn't" | "wasn't"))
+    else {
+        return false;
+    };
+    let (subject, rest) = words.split_at(at);
+    if !reference(subject) || matches!(subject, ["my", "feelings"] | ["the", _]) {
+        return false;
+    }
+    let predicate = match rest {
+        ["is" | "was", "wrong" | "incorrect" | "false" | "inaccurate"] => return true,
+        ["is" | "was", "not", tail @ ..] | ["isn't" | "wasn't", tail @ ..] => tail,
+        _ => return false,
+    };
+    let predicate = match predicate {
+        ["quite" | "entirely" | "exactly", tail @ ..] => tail,
+        _ => predicate,
+    };
+    matches!(
+        predicate,
+        ["it" | "right" | "accurate" | "correct" | "true"]
+    )
+}
+
+pub(super) fn effect(words: &[&str], adjacent: bool) -> Option<Effect> {
     use Effect::*;
     match words {
-        _ if withdraw(words) => Some(Withdraw),
+        _ if withdraw(words) || (adjacent && repudiates(words)) => Some(Withdraw),
         ["i", "doubt" | "misremembered", object @ ..]
         | ["i", "may" | "might" | "could", "be", "misremembering", object @ ..]
         | ["i", "may" | "might" | "could", "have", "misremembered", object @ ..]
@@ -132,7 +160,11 @@ mod tests {
                     let active = who == "i"
                         && matches!(action, "take back" | "retract" | "withdraw")
                         && matches!(object, "what i told you" | "my claim");
-                    assert_eq!(effect(&words) == Some(Effect::Withdraw), active, "{text}");
+                    assert_eq!(
+                        effect(&words, true) == Some(Effect::Withdraw),
+                        active,
+                        "{text}"
+                    );
                 }
             }
         }
