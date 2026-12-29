@@ -726,3 +726,33 @@ fn names_operations_and_roles_survive_without_transcripts() {
     assert_eq!(mind.memory().fact("b", "name"), Some("Brian"));
     assert_eq!(mind.memory().fact("a", "name"), Some("Alex"));
 }
+
+#[test]
+fn a_calculation_can_be_the_first_turn() {
+    for (index, disposition) in [
+        Disposition::EVEN,
+        Disposition::HALF_EMPTY,
+        Disposition::HALF_FULL,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let path = fresh(&format!("first-number-{index}.words"));
+        let mut mind = open(&path, disposition, false);
+        for (question, expected) in [("Subtract 12 from 3 = -9", "-9"), ("3 telo 21 = 7", "7")] {
+            let result = mind.hear("teacher", question).unwrap();
+            assert_eq!(result.said.unwrap().text, expected);
+        }
+        mind.close().unwrap();
+        let mut mind = open(&path, disposition, false);
+        for (question, expected, trace) in [
+            ("Subtract 141 from 54?", "-87", "54 - 141"),
+            ("4 telo 9?", "9/4", "9 ÷ 4"),
+            ("0 telo 1?", "", "1 ÷ 0"),
+        ] {
+            let result = mind.hear("other", question).unwrap();
+            assert_eq!(result.calculation.as_deref(), Some(trace));
+            assert_eq!(result.said.map(|s| s.text).unwrap_or_default(), expected);
+        }
+    }
+}

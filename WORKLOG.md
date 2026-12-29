@@ -2,6 +2,16 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #55 · Order, repetition and reversed operands
+
+This experimental branch is separate from the public server. It teaches which calculation fits an expression, using six provided primitives. Subtraction and division now try both operand orders. A demonstration adds a vote to every compatible interpretation. The trace shows the calculation in execution order. The result is independent of mood. The blank voice has zero evidence for how well a numerical draft answers a learned conversational cue. This prevents the punctuation counter lookup that previously failed on the first lesson.
+
+Each cue has an operation weight vector for its operand region, expression width and arity. Multiple cues also require word-level evidence for distance from both ends of the cue sequence. Each position contributes separately, even for a repeated word. The variables are the two numerical inputs, never saved as an answer pair. A hypothesis must have support at every cue. An unresolved tie does not answer. This does not prove knowledge of syntax. Different demonstrations can support different parts of the same unobserved combination. Positional statistics may reveal arrangements of rare words.
+
+CLKMIND3 stores eight counts per role and word. Version one has no numerical records. Version two imports six counts with zero for the new directions. Earlier multiword evidence lacks position counts and needs new evidence. Existing one-word weights still work. For rollback restore both the earlier binary and its matching isolated snapshot. Never downgrade a file in place.
+
+The syntax accepts up to 16 alphabetic cue occurrences, each at most 64 UTF-8 bytes. Expressions take one or two nonnegative signed-64-bit integer operands. A demonstration ends in an equals sign and a signed integer. Nonintegral quotients reduce to fractions and nonintegral roots carry an approximation mark. This does not cover signed input operands, physical inventory, arbitrary notation, word problems, or converting units. The old experimental server can learn word order during a conversation, unlike the current public service. Use disposable copies only.
+
 ## Check it yourself
 
 `python3 prove.py` checks most of this by itself, with words made up on the spot. It is one file and needs git, Rust and Python 3.12.
