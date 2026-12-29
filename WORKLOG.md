@@ -2,6 +2,99 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## Learned paths can change the meaning of a report · 29 Dec
+
+On SER5 tools/check_report_paths.py ran frozen_chat in read-only mode. The shadow search follows attested statement transitions and checks for a listener mention, a speech verb, explicit negation when requested and a final predicate with a learned stop. No eligible path is treated as a verified reply. The grammar checks are insufficient to resolve who felt what or when. Of 24 signed inputs (12 predicates), 22 had a report and 20 had a path. The two query forms gave the same outputs in all 24 pairs. All 48 other-person and inference controls returned none.
+
+The strongest path for the happy report preserved its owner and polarity. Its four neighboring word pairs had counts 568, 142, 3025 and 46. This cannot establish novelty. The negated version changed the time to a conditional future. The glad report reversed who experienced it. Other paths added intensity, included fragments or treated an instruction as a report. These findings rule out trusting this search or merely giving its results more weight. Recheck the completed structure against the source roles, time and modifiers before candidate admission. The 44 memory tests and all-feature Clippy passed after moving the search before the test module.
+## A state can be recalled without reaching the answer · 29 Dec
+
+See docs/lambek-vadugwi.md for the paired V8 scope experiment and tools/check_scope_bridge.py for the 400 paired inputs and 24 three-turn conversations. The changed listener reading had no effect on draft scores. The ordinary direction and session suites passed 16 tests including the sentence storage check on SER5.
+
+The next isolated experiment keeps a single chat-local predicate, explicit negation bit, source turn and speaker VADUGWI. The direct request must identify the reporter and the experiencer as the participant. No causal association follows from an intervening topic. With --reports an affirmative recalled predicate has the same word weight as a direct prompt cue. A denial cannot be represented by that unsigned weight, so it receives no new boost. The opt-in path is limited to a small supplied grammar and frozen word statistics. It can miss indirect corrections, embedded reports and uncertain language. It does not preserve a timeline of earlier states.
+
+SER5, tools/check_report_recall.py with frozen_chat and the 32,510-word development bank. All 288 constructed cases matched expected retrieval or abstention, including the 37-turn delay. These families were developed with the rules. Of 84 final questions with replies generated, 42 had an affirmative cue. Three draft lists changed, zero winners changed. Only one list contained the reported word in either arm. That draft attributed gladness to Clanker rather than recalling the speaker's report. All 42 controls (denials and unrelated requests) kept the same drafts and winners. The three bank files were byte-identical. Fifteen presence tests, two scope integration tests and all-feature workspace Clippy passed. A matching word is insufficient. The next search must preserve experiencer, polarity and report status in the wording itself.
+
+## Source doubt and the missing question · 29 Dec
+
+SER5 development trial for #89 on draft #82. A chat-local revision links the report turn, speaker doubt and fresh evidence without storing text. The question diagnostic now distinguishes conflict, withdrawal and unresolved doubt. The grammar covers a first-person uncertainty predicate referring to a single immediately preceding report. Another intervening question clears that focus. A first test accidentally asked a question before expressing doubt and failed. Separate tests now cover both sequences.
+
+On the original 240 questions, 16 reviewed verb contrasts plus this scope rule produced 72 correct name selections of 112 answerable under the offline preference, with zero unsupported name selections (previously 8). Default selection still chose no projected names. Passive and reworded requests remain uncovered. This replay preceded the additional quotation and denial safeguards.
+
+On the final build, tools/check_doubt.py ran 96 histories with frozen weights, six actor pairs in both orders across eight conditions. 84 matched both eligible names and gap status, 42/48 complete pairs. All 12 modal self-corrections retained stale support. Of 36 recognized conflicts or doubts, zero produced a complete interrogative draft containing a question word and an action or object anchor. No winner ended in a question mark, repeated a whole turn verbatim or answered with only the correct name. These checks cannot establish semantic correctness or rule out partial copying. Both feature configurations passed 15 presence tests and workspace all-feature Clippy passed. No live scoring or training change.
+
+Next measure transfer to unfamiliar uncertainty predicates and question forms without adding sentence triggers. Compare the generator's candidate coverage before changing any rank weights. Multiple-source dependencies and the locked evaluation remain open.
+
+## Source-bound irregular denials · first controlled change
+
+Jerry's supplied *Deterministic Non-Neural Architectures for Multi-Turn Conversational Question Answering* motivates separating role support from surface preference. This trial addresses only part of T4 and T6. The mappings are taught explicitly. No claim that its full proposed architecture or reported benchmarks have been reproduced.
+
+On SER5, tools/check_support_transfer.py --school installs 16 reviewed synthetic contrasts for eight irregular verbs before opening fresh chats. The experimental memory holds single-word links with source IDs, allows replacement by the same source and requires two supports and a strict majority. The control and treatment then freeze learning through all scored histories. A separate offline scorer uses 16 positive preferences and the real draft terms. No production effect.
+
+Across the same 240 questions, unchanged at 72 correct selections of 112 answerable questions. Unsupported selections fell from 16 to 8. All eight irregular withdrawals cleared and all eight unrelated-object controls retained the right name. All eight subsequent-doubt cases still projected unsupported actors. The original ranking selected no projected actors. This is transfer to new actors and objects for taught verb pairs. No verb holdout, acquired tense model, unsupervised learning, or spontaneous sentence benefit demonstrated. No live tuning. Both feature configurations passed 12 presence tests and all-feature Clippy passed.
+
+## Ranking risk after 16 positive lessons · SER5
+
+tools/check_support_transfer.py evaluates one scalar preference on real frozen draft scores after hearing context with replies off, then composing for each last question. Sixteen positive synthetic preferences fitted a boost for a single projected name. This is a one-sided preference experiment with no negative instruction. The learner does not discover grammar or learn the reports. In 240 evaluation prompts, 112 requested a known actor. The original, inverted and single random-label controls selected no projected name. The taught preference selected 72 correct names and 16 unsupported names. Eight were irregular withdrawals and eight were later doubt. The boost effectively selected every proposed name. Many probes reuse development constructions. This cannot demonstrate robust transfer. Ranking remains offline. Next compare verb form lessons under conflicting evidence, and teach uncertainty from context before promoting a result.
+
+## Which part of time did Lambek cover?
+
+Rechecked Jerry's copy of Joachim Lambek, [The Mathematics of Sentence Structure](https://doi.org/10.1080/00029890.1958.11989160), American Mathematical Monthly 65(3), 154–170 (1958). Section 3 on pp. 157–158 uses verb forms to discuss agreement. On p. 158 he identifies infinitives and two participle forms as requiring further types and leaves that analysis outside the paper. Section 5 on p. 160 gives a time modifier both s/s and s\s depending on placement. The same section considers multiple assignments before choosing a complete analysis. This is a syntactic constraint. It does not calculate time, aspect, evidential status or likelihood.
+
+The first role index missed that distinction. The new lab treats today and yesterday as explicit lexical entries for either-side modification and preserves a report's actor, action, object, relative time word and source turn. No calendar conversion. A query with a specified time cannot silently substitute an undated report. Without a time, competing actors stay unresolved. This is a restricted application over a simple clause, not the full calculus or learned tense. The forecast code in #65 is separately supervised.
+
+SER5 tested 48 paired histories across six actions, both modifier positions, comma presence, reversed time assignments, distractions, ambiguous undated lookups and scope of corrections. Both feature configurations passed all 11 presence tests. Clippy passed all features and targets. These systematic variants establish invariants on this construction only.
+
+- [ ] Learn modifier types from complete contrastive examples and test on unseen wording and actions without using a target-specific expansion.
+- [ ] Keep event time, reference time, report time, polarity, completion and speaker commitment distinct. Test changes across day boundaries.
+- [ ] Keep multiple auxiliary readings when a participle can describe a state or a completed action. A suppressed possibility cannot recover through ranking. Keep anticipated failure conditional, separate from an observed failed attempt.
+- [ ] Evaluate factual precision and spoken outcomes separately. Keep plans, negation, passive reports, quotations and conditionals out of confirmed events unless explicitly grounded.
+
+## Time modifier rerun · 192 prompts on SER5
+
+Leading yesterday went from 0/16 to 16/16 retrieved. Direct, delayed and corrected actors remained 16/16 each. All 64 projected names still lost under normal scoring. Passive and paraphrased cases stayed 0/16 each. No unique projection in the six unresolved control groups (96 prompts). These are repeated construction families, not independent evidence of English fluency.
+
+## What reached the drafts and why it lost · SER5 · #82
+
+Opt-in role recall keeps an active index for four intervening turns and a second index for older evidence. Looking up an older report restores attention without refreshing the reported turn. Keys are action and object. Values are actor words with original turn numbers. Only direct user reports can supply them. Multiple competing actors prevent a single projection. The shared parser supplies word classes. A separate discrepancy check compares a current attribution with an explicitly initialized self value. It cannot establish a general fact or tell a user they are wrong.
+
+In 80 frozen conversations per arm, 32 paired role questions had zero target candidates until indexing was enabled. Adding a bare name while bypassing normal terms appeared to win 28/32 on both development and mixed copies. Discard that result. With standard scoring including agreement and a zero sequence proposal score, all 32 draft pools contained the answer and none selected it. Prose alone had no competing drafts and selected all 32. A name lookup is not a composed sentence.
+
+The 192-case challenge in tools/check_role_receipts.py used eight new action families in both directions, 12 conditions, hearing context with speech disabled and scoring only the last question. On the baseline bank all 32 direct and delayed projections lost. Average winner advantage from the weakest word join was 3.297, draft agreement .658, answer association .466 and proposal score .136. The first version wrongly projected all 16 withdrawn actors and all 16 replaced actors. After adding explicit regular past denial and a conservative replacement construction, reruns cleared 16/16 withdrawn actors and retrieved 16/16 replacements. These are development results on the same patterns. Conflicting actors, denials, future plans, indirect reports and unrelated objects each yielded no unique projection in 16/16. Leading time modifiers, passive voice and reworded questions still failed in 16/16 each.
+
+Ten integration tests passed with and without deliberation including 101-turn gaps, privacy, corrections and conflict controls. Clippy passed across workspace features and targets. Outstanding risks include irregular morphology, accidental interpretation of a discourse marker as a correction, unsupported scopes, omitted arguments and identity resolution. Do not activate in production. Measure these before any weighting change. The site reports the first failure via #88.
+
+## First reviewed three-source comparison · SER5 · f376418 in #82
+
+Three distinct owner-library EPUBs matched the read-only inventory by file hash. Sampled plain, intact paragraphs across each spine, avoiding inline markup, quotes, headings and chapter boundaries. Inspected 54 screened paragraphs. Held 17 whole groups including a fluent sentence fragment that passed the automated check. Admitted 16 + 15 + 6 paragraphs (20 + 21 + 10 sentences, 746 words). Private manifest records file hash, spine position, paragraph position and normalized hash. No text in Git. This is a small supervised pilot, not a whole-book import or an exhaustive duplicate audit against the historic bank.
+
+SER5 ran teach --reviewed on a disposable development copy and an empty mind, with an equally settled development control. No chat pairs were manufactured. After reopening, control vocabulary 32,510, mixed 32,537, prose alone 346. The mixed bank added one, two and zero ties respectively in the three reported counters. The 80 fresh conversations per condition (228 turns each) disable word-link and listener training, keep discourse context and verify unchanged weight files. Of 228 outputs, zero changed in the mixed condition. 24 slot and 12 correction questions succeeded even on prose alone via existing fixed fills. Exclude these from spontaneous scores. Neither mixed nor base had the expected actor in a single draft for 32 paired role probes. Prose alone spoke only 36 times. Zero five-token overlaps with the admitted sample. This does not cover historic sources or shorter copying. Terminal marks occurred on incomplete responses, and the bereavement response was inappropriate.
+
+Run tools/check_frozen_books.py with the private comparison directory, temporary reviewed passage directory, frozen_chat binary (experimental-presence) and V8 engine path. The synthetic histories share constructions. The next tests should separate role retrieval and draft choice, vary syntax, hold out whole subject families, measure conflicts and emotional fit, and screen a larger reviewed intake. No production changes.
+
+## Conditional forecasts with reviewed outcomes · SER5 · draft #82
+
+A previous failure is an observation only when a reviewer says so. A prediction about another attempt is never an observation. Experimental presence keeps per-task transitions, distinct intervening word counts and a decaying comparison of their squared prediction errors. The stricter candidate accepts context only when its recent gain is positive. This is supervised and chat-local. It does not interpret tense, establish causation or change production replies.
+
+The initial six-device run was a mechanics check. On a fresh set of 1,024 histories per condition, 192 transitions each, score the last 96 in two halves, using whole histories as the independent units. Ten simulated conditions share seed indices. Intervals below are approximate normal paired margins with Bonferroni adjustment for 40 comparisons. Negative favors the strict candidate over predicting from the last result alone. First scored half Brier differences follow.
+
+|Condition|Difference|± margin|
+|---|---:|---:|
+|Helpful|−.01578|.00263|
+|Harmful|−.01696|.00273|
+|Rare|−.00097|.00036|
+|Weak|+.00018|.00015|
+|Random|+.00020|.00012|
+|Shuffled|+.00018|.00012|
+|Reversal|+.00160|.00076|
+|Distractors|−.00278|.00093|
+|New label|−.01029|.00218|
+|Alternating|−.00258|.00068|
+
+After reversal the second half improves by .00386 ± .00117. Against the softer mixer, strict reduces early reversal loss by .00391 ± .00052 but sacrifices .00468 ± .00044 in the stable helpful case. This fails a broad no-regression gate. New labels can recur during scoring, so that row measures relearning. These numerical experiments bypass parsing. They cannot establish language transfer or conversation quality.
+
+Reproduce with `cargo test --release -p clanker-mind --lib --features experimental-presence stress_forecast -- --ignored --nocapture`. The separate attempt_trial example runs actual hearing with speech off. Integration suite passed 5/5 with and without experimental deliberation, all-feature Clippy clean.
+
 ## Check it yourself
 
 `python3 prove.py` checks most of this by itself, with words made up on the spot. It is one file and needs git, Rust and Python 3.12.

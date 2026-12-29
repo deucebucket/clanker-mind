@@ -1,0 +1,293 @@
+//! Shadow search. Every transition, including the ending, must have
+//! question evidence. No additional question words are supplied here.
+use super::*;
+use crate::tagger::{closed, Part};
+
+const QUESTION: Token = 2;
+
+impl Voice {
+    pub(crate) fn questions(
+        &self,
+        moment: &Moment<'_>,
+        anchors: [&str; 2],
+        coherent: bool,
+    ) -> Vec<(f64, String)> {
+        let ids = anchors.map(|s| self.ids.get(s).copied());
+        if ids == [None, None] {
+            return vec![];
+        }
+        // The pair and evidence flags determine local probabilities. Keep
+        // only improving arrivals to bound cycles. In whole-context mode
+        // this pruning is approximate: older pairs may rule out different
+        // future words. No path is cut and returned as a finished question.
+        let prompt = self.tokens(moment, moment.text);
+        let mut best = BTreeMap::new();
+        let mut paths = vec![(0.0f64, vec![START, START], 0u8), (0., vec![TURN, TURN], 0)];
+        let mut finished = Vec::new();
+        while !paths.is_empty() {
+            let mut grown = Vec::new();
+            for (score, path, flags) in paths {
+                let a = path[path.len() - 2];
+                let b = path[path.len() - 1];
+                if best.get(&(a, b, flags)).is_some_and(|&prior| prior > score) {
+                    continue;
+                }
+                let Some(pair) = self.two.get(&(a, b)) else {
+                    continue;
+                };
+                if pair.asked == 0 {
+                    continue;
+                }
+                for (&token, step) in &pair.next {
+                    if step.asked == 0 {
+                        continue;
+                    }
+                    if coherent {
+                        // Require a single opening question role. Later
+                        // tokens must have been seen beyond every earlier
+                        // pair in some sentence, including the ending mark.
+                        let asks = token >= FIRST_WORD
+                            && closed(&self.words[token as usize]) == Some(Part::Asker);
+                        if (path.len() == 2) != asks || path[2..].contains(&token) {
+                            continue;
+                        }
+                        if path[1..path.len() - 1].windows(2).any(|w| {
+                            let a = if w[0] == TURN { START } else { w[0] };
+                            !self
+                                .far
+                                .get(&(a, w[1]))
+                                .is_some_and(|f| f.next.contains_key(&token))
+                        }) {
+                            continue;
+                        }
+                    }
+                    let logp = score + (f64::from(step.asked) / f64::from(pair.asked)).ln();
+                    if token == QUESTION {
+                        if flags & 3 != 0 && flags & 4 != 0 {
+                            let mut words = path[2..].to_vec();
+                            words.push(QUESTION);
+                            let text = self.write(&words, None, moment);
+                            if self.tokens(moment, &text) != prompt {
+                                finished.push(((flags & 3).count_ones(), logp, text));
+                            }
+                        }
+                        continue;
+                    }
+                    if token < FIRST_WORD {
+                        continue;
+                    }
+                    let word = &self.words[token as usize];
+                    let mut mask = flags;
+                    if ids[0] == Some(token) {
+                        mask |= 1;
+                    } else if ids[1] == Some(token) {
+                        mask |= 2;
+                    } else if closed(word) == Some(Part::Asker) {
+                        mask |= 4;
+                    } else if !is_small(word) {
+                        continue;
+                    }
+                    let key = (b, token, mask);
+                    if best.get(&key).is_some_and(|&prior| prior >= logp) {
+                        continue;
+                    }
+                    best.insert(key, logp);
+                    let mut next = path.clone();
+                    next.push(token);
+                    grown.push((logp, next, mask));
+                }
+            }
+            paths = grown;
+        }
+        finished.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| b.1.total_cmp(&a.1))
+                .then_with(|| a.2.cmp(&b.2))
+        });
+        let mut seen = BTreeSet::new();
+        finished
+            .into_iter()
+            .filter(|(_, _, s)| seen.insert(s.clone()))
+            .map(|(_, v, s)| (v, s))
+            .collect()
+    }
+}
+
+impl Voice {
+    /// Inspect whether statement transitions can express a report. The
+    /// coverage flags are necessary conditions, not a parse or an answer.
+    pub(crate) fn report_paths(
+        &self,
+        moment: &Moment<'_>,
+        report: &crate::StateReport,
+    ) -> Vec<(f64, String)> {
+        let Some(&head) = self.ids.get(&report.predicate) else {
+            return Vec::new();
+        };
+        let mut best = BTreeMap::new();
+        let mut paths = vec![
+            (0f64, vec![START, START], false, false, false),
+            (0f64, vec![TURN, TURN], false, false, false),
+        ];
+        let mut done = Vec::new();
+        while !paths.is_empty() {
+            let mut grown = Vec::new();
+            for (weight, path, listener, speech, denied) in paths {
+                let a = path[path.len() - 2];
+                let b = path[path.len() - 1];
+                let Some(pair) = self.two.get(&(a, b)) else {
+                    continue;
+                };
+                let total = pair.total - pair.asked;
+                for (&t, count) in &pair.next {
+                    let seen = count.count - count.asked;
+                    if seen == 0 {
+                        continue;
+                    }
+                    let next = weight + (f64::from(seen) / f64::from(total)).ln();
+                    if t == 1 && b == head && listener && speech && denied == report.negated {
+                        let mut words = path[2..].to_vec();
+                        words.push(t);
+                        done.push((next, self.write(&words, None, moment)));
+                    }
+                    if t < FIRST_WORD || b == head {
+                        continue;
+                    }
+                    let word = &self.words[t as usize];
+                    let reporting = matches!(
+                        word.as_str(),
+                        "said"
+                            | "mentioned"
+                            | "reported"
+                            | "told"
+                            | "wrote"
+                            | "explained"
+                            | "described"
+                    );
+                    let neg = matches!(
+                        word.as_str(),
+                        "not" | "wasn't" | "weren't" | "didn't" | "isn't" | "aren't"
+                    );
+                    if neg && (denied || !report.negated || !speech) {
+                        continue;
+                    }
+                    if reporting && (speech || !listener) {
+                        continue;
+                    }
+                    if t != head
+                        && !reporting
+                        && !neg
+                        && !is_small(word)
+                        && !matches!(word.as_str(), "felt" | "feel" | "feeling")
+                    {
+                        continue;
+                    }
+                    let listener = listener || closed(word) == Some(Part::Listener);
+                    let speech = speech || reporting;
+                    let denied = denied || neg;
+                    let key = (b, t, listener, speech, denied);
+                    if best.get(&key).is_some_and(|&prior| prior >= next) {
+                        continue;
+                    }
+                    best.insert(key, next);
+                    let mut words = path.clone();
+                    words.push(t);
+                    grown.push((next, words, listener, speech, denied));
+                }
+            }
+            paths = grown;
+        }
+        done.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let mut seen = BTreeSet::new();
+        done.retain(|(_, text)| seen.insert(text.clone()));
+        done
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn paths(voice: &Voice, prompt: &str, object: &str, strict: bool) -> Vec<(f64, String)> {
+        let moment = Moment {
+            text: prompt,
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &HashMap::new(),
+            own_name: None,
+            names: &Names::new(),
+        };
+        voice.questions(&moment, ["opened", object], strict)
+    }
+
+    #[test]
+    fn question_evidence_is_required_and_echoes_are_excluded() {
+        for object in ["gate", "door", "box", "window", "cabinet", "parcel"] {
+            let prompt = format!("Who opened the {object}?");
+            let mut v = Voice::default();
+            v.read(&format!("Dara opened the {object}."));
+            for strict in [false, true] {
+                assert!(paths(&v, &prompt, object, strict).is_empty());
+            }
+            let q = format!("What about the {object}?");
+            v.read(&q);
+            for strict in [false, true] {
+                let found = paths(&v, &prompt, object, strict);
+                assert_eq!(found.len(), 1);
+                assert_eq!(found[0].1, q);
+                assert!(paths(&v, &q, object, strict).is_empty());
+                assert!(paths(&v, &prompt, "unknown", strict).is_empty());
+                assert_eq!(paths(&v, &prompt, object, strict), found);
+            }
+        }
+    }
+
+    #[test]
+    fn cross_sentence_splice_lacks_long_range_evidence() {
+        let mut v = Voice::default();
+        v.read("What about the dog?");
+        v.read("Are you asking about the door?");
+        let q = "Who opened the door?";
+        assert!(paths(&v, q, "door", false)
+            .iter()
+            .any(|(_, s)| s == "What about the door?"));
+        assert!(paths(&v, q, "door", true).is_empty());
+    }
+
+    #[test]
+    fn evidence_search_requires_question_free_edges_and_explicit_negation() {
+        for word in ["sleepy", "hopeful", "happy", "sad", "tired", "excited"] {
+            let mut v = Voice::default();
+            let mut report = crate::StateReport {
+                turn: 1,
+                predicate: word.into(),
+                negated: false,
+                felt: Vadugwi::NEUTRAL,
+            };
+            let names = Names::new();
+            let moment = Moment {
+                text: "",
+                felt: Vadugwi::NEUTRAL,
+                earlier: None,
+                pull: &HashMap::new(),
+                own_name: None,
+                names: &names,
+            };
+            v.read(&format!("You said you were {word}?"));
+            assert!(v.report_paths(&moment, &report).is_empty());
+            v.read("You said you were outside.");
+            v.read(&format!("They thought you were {word}."));
+            let rows = v.report_paths(&moment, &report);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].1, format!("You said you were {word}."));
+            report.negated = true;
+            assert!(v.report_paths(&moment, &report).is_empty());
+            v.read(&format!("They thought you were not {word}."));
+            let denied = v.report_paths(&moment, &report);
+            assert_eq!(denied.len(), 1);
+            assert_eq!(denied[0].1, format!("You said you were not {word}."));
+            report.negated = false;
+            assert_eq!(v.report_paths(&moment, &report)[0].1, rows[0].1);
+        }
+    }
+}

@@ -36,3 +36,8 @@ pub use store::{
 };
 pub use tagger::{tag, Kinds, Parsed, Part, Phrase, Tagged};
 pub use voice::{Fluency, Marked};
+
+#[cfg(feature = "experimental-deliberation")]
+pub use passages::segments;
+#[cfg(feature = "experimental-presence")]
+pub use store::{Disagreement, DreamBank, Local, PastForms, RoleReceipt, StateReport, Suspension};

@@ -1,0 +1,503 @@
+//! Volatile role bindings. Only user reports can supply an actor. No sentence,
+//! generated candidate, or shared association counts as a witness.
+use super::*;
+
+type Key = (String, String);
+type Binding = (String, Option<String>);
+type Witnesses = BTreeMap<Binding, u64>;
+
+// A pronoun can only revise the immediately preceding single report. Keep
+// its identity separate from recency, which also changes on retrieval.
+type Focus = (Key, Binding);
+
+/// A source qualified a previous assertion without denying it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suspension {
+    /// Person named in the original report.
+    pub actor: String,
+    /// Time modifier of that report, if any.
+    pub when: Option<String>,
+    /// Earlier report and later qualification, in local user-turn order.
+    pub report: u64,
+    /// Turn on which certainty was withdrawn.
+    pub doubt: u64,
+    /// A fresh assertion or denial can settle this suspension.
+    pub resolved: Option<u64>,
+}
+
+#[derive(Default)]
+pub(super) struct Roles {
+    pub enabled: bool,
+    pub(super) forms: PastForms,
+    turn: u64,
+    touched: BTreeMap<Key, u64>,
+    recent: BTreeMap<Key, Witnesses>,
+    older: BTreeMap<Key, Witnesses>,
+    pub receipt: Option<RoleReceipt>,
+    differences: Vec<Disagreement>,
+    retired: BTreeMap<Key, Witnesses>,
+    focus: Option<Focus>,
+    revisions: BTreeMap<Key, Vec<Suspension>>,
+}
+
+/// Provenance for an actor lookup. Multiple values leave the request open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RoleReceipt {
+    /// The action named by the user.
+    pub action: String,
+    /// The affected object.
+    pub object: String,
+    /// Distinct reported actors and most recent supporting user-turn numbers.
+    pub witnesses: Vec<(String, u64)>,
+    /// Retain time qualifiers with their own actors and report turns.
+    pub bindings: Vec<(String, Option<String>, u64)>,
+    /// Whether the current subject index missed and required older context.
+    pub older: bool,
+    /// Actors explicitly withdrawn and their withdrawal turns.
+    pub withdrawn: Vec<(String, u64)>,
+    /// Source changes for this relation, including resolved uncertainty.
+    pub revisions: Vec<Suspension>,
+}
+
+// Joachim Lambek, The Mathematics of Sentence Structure (1958), §5 p.160,
+// doi:10.1080/00029890.1958.11989160. A time modifier may take a sentence
+// to its right (s/s) or left (s\s). This restricted application keeps the
+// modifier on the resulting relation. The time index and choice of eligible
+// adverbs are ours. No tense, date arithmetic or factuality follows from this.
+fn scope<'a>(text: &str, p: &'a Parsed) -> Option<(&'a [crate::Tagged], Option<String>)> {
+    if crate::boundary(text) != crate::Boundary::Closed
+        || text
+            .trim()
+            .trim_end_matches(['.', '!', '?'])
+            .contains(['.', '!', '?', ':', ';', '“', '”', '"'])
+    {
+        return None;
+    }
+    let time = |w: &crate::Tagged| {
+        w.part == Part::When && matches!(w.word.as_str(), "today" | "yesterday")
+    };
+    let words = p.words.as_slice();
+    match words {
+        [t, body @ ..]
+            if time(t)
+                && text.split_once(',').is_none_or(|(a, b)| {
+                    a.trim().eq_ignore_ascii_case(&t.word) && !b.contains(',')
+                }) =>
+        {
+            Some((body, Some(t.word.clone())))
+        }
+        [body @ .., t]
+            if time(t)
+                && text.split_once(',').is_none_or(|(a, b)| {
+                    !a.contains(',')
+                        && b.trim()
+                            .trim_end_matches(['.', '!', '?'])
+                            .eq_ignore_ascii_case(&t.word)
+                }) =>
+        {
+            Some((body, Some(t.word.clone())))
+        }
+        _ if !text.contains(',') => Some((words, None)),
+        _ => None,
+    }
+}
+fn relation(text: &str, p: &Parsed) -> Option<(Key, String, Option<String>)> {
+    let (words, when) = scope(text, p)?;
+    let [head, action, marker, object] = words else {
+        return None;
+    };
+    if marker.part != Part::Marker
+        || object.part != Part::Thing
+        || !matches!(action.part, Part::Action | Part::Thing)
+        || denied(p)
+    {
+        return None;
+    }
+    if p.question {
+        if head.part != Part::Asker || head.word != "who" {
+            return None;
+        }
+    } else if head.part != Part::Thing
+        || action.part != Part::Action
+        || p.actor.as_ref() != Some(&head.word)
+    {
+        return None;
+    }
+    Some((
+        (action.word.clone(), object.word.clone()),
+        head.word.clone(),
+        when,
+    ))
+}
+// Narrow grammatical scope, not a keyword trigger. Require the speaker's
+// present uncertainty and a complete proposition about the previous report.
+// An omitted referent, another speaker or an embedded new event cannot bind.
+pub(super) fn qualifies_previous(text: &str, p: &Parsed) -> bool {
+    if text.trim().starts_with(['\'', '’'])
+        || text
+            .trim()
+            .trim_end_matches(['.', '!'])
+            .ends_with(['\'', '’'])
+        || text
+            .trim()
+            .trim_end_matches(['.', '!'])
+            .chars()
+            .any(|c| !c.is_alphanumeric() && !c.is_whitespace() && !matches!(c, '\'' | '’'))
+    {
+        return false;
+    }
+    let words: Vec<_> = p.words.iter().map(|w| w.word.as_str()).collect();
+    let tail = match words.as_slice() {
+        ["i", "am", body @ ..] | ["i'm", body @ ..] => match body {
+            ["not", "sure" | "certain" | "confident", "if" | "whether" | "that", rest @ ..]
+            | ["uncertain" | "unsure", "if" | "whether", rest @ ..] => rest,
+            _ => return false,
+        },
+        ["i", "doubt", rest @ ..] => rest,
+        _ => return false,
+    };
+    matches!(
+        tail,
+        [
+            "that" | "this" | "it",
+            "is" | "was",
+            "true" | "correct" | "accurate"
+        ] | ["that" | "this" | "it", "happened"]
+    )
+}
+impl Roles {
+    pub(super) fn lookup(&self, text: &str, p: &Parsed) -> Option<RoleReceipt> {
+        if !self.enabled || !p.question {
+            return None;
+        }
+        let (key, _, when) = relation(text, p)?;
+        let older = !self.recent.contains_key(&key);
+        let found = self.recent.get(&key).or_else(|| self.older.get(&key))?;
+        let collect = |items: &Witnesses| {
+            let mut latest = BTreeMap::new();
+            for ((name, time), turn) in items {
+                if when.is_none() || time == &when {
+                    let n = latest.entry(name.clone()).or_insert(0u64);
+                    *n = (*n).max(*turn);
+                }
+            }
+            latest.into_iter().collect::<Vec<_>>()
+        };
+        let bindings = found
+            .iter()
+            .filter(|((_, time), _)| when.is_none() || time == &when)
+            .map(|((a, t), n)| (a.clone(), t.clone(), *n))
+            .collect();
+        let withdrawn = self.retired.get(&key).map(collect).unwrap_or_default();
+        let witnesses = collect(found);
+        let revisions: Vec<_> = self
+            .revisions
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter(|r| when.is_none() || r.when == when)
+            .cloned()
+            .collect();
+        if witnesses.is_empty() && withdrawn.is_empty() && revisions.is_empty() {
+            return None;
+        }
+        Some(RoleReceipt {
+            revisions,
+            withdrawn,
+            bindings,
+            action: key.0,
+            object: key.1,
+            older,
+            witnesses,
+        })
+    }
+    fn settle(&mut self, key: &Key, actor: &Binding, repair: bool) -> bool {
+        let mut changed = false;
+        if let Some(log) = self.revisions.get_mut(key) {
+            for r in log {
+                if r.resolved.is_none() && r.when == actor.1 && (repair || r.actor == actor.0) {
+                    changed = true;
+                    r.resolved = Some(self.turn);
+                }
+            }
+        }
+        changed
+    }
+
+    fn suspend(&mut self, (key, actor): Focus) {
+        let Some(report) = self
+            .recent
+            .get_mut(&key)
+            .or_else(|| self.older.get_mut(&key))
+            .and_then(|w| w.remove(&actor))
+        else {
+            return;
+        };
+        self.revisions.entry(key).or_default().push(Suspension {
+            actor: actor.0,
+            when: actor.1,
+            report,
+            doubt: self.turn,
+            resolved: None,
+        });
+    }
+
+    fn retract(&mut self, text: &str, p: &Parsed) {
+        let Some((words, when)) = scope(text, p) else {
+            return;
+        };
+        let (head, verb, marker, object) = match words {
+            [head, aux, neg, v, m, o] if aux.word == "did" && neg.word == "not" => (head, v, m, o),
+            [head, aux, v, m, o] if aux.word == "didn't" => (head, v, m, o),
+            _ => return,
+        };
+        if marker.part != Part::Marker || object.part != Part::Thing {
+            return;
+        }
+        // Use reviewed forms before the regular spelling fallback. No prefix matches.
+        let stem = &verb.word;
+        let past = self
+            .forms
+            .resolve(stem)
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                if stem.ends_with('e') {
+                    format!("{stem}d")
+                } else {
+                    format!("{stem}ed")
+                }
+            });
+        {
+            let key = (past, object.word.clone());
+            let id = (head.word.clone(), when.clone());
+            let was_suspended = self.settle(&key, &id, false);
+            if let Some(w) = self
+                .recent
+                .get_mut(&key)
+                .or_else(|| self.older.get_mut(&key))
+            {
+                if w.remove(&id).is_some() || was_suspended {
+                    self.retired.entry(key).or_default().insert(id, self.turn);
+                }
+            }
+        }
+    }
+    pub(super) fn commit(&mut self, text: &str, base: &Weights) {
+        if !self.enabled {
+            return;
+        }
+        self.turn += 1;
+        let previous = self.focus.take();
+        self.differences = compare_self(text, base, self.turn);
+        let p = tag(text, &base.kinds);
+        self.receipt = self.lookup(text, &p);
+        // Age is a retrieval cost, never a deletion or a reliability score.
+        let stale: Vec<_> = self
+            .touched
+            .iter()
+            .filter(|(_, n)| self.turn - **n > 4)
+            .map(|(k, _)| k.clone())
+            .collect();
+        for key in stale {
+            self.touched.remove(&key);
+            if let Some(v) = self.recent.remove(&key) {
+                self.older.insert(key, v);
+            }
+        }
+        if let Some(r) = &self.receipt {
+            let k = (r.action.clone(), r.object.clone());
+            self.touched.insert(k.clone(), self.turn);
+            if let Some(v) = self.older.remove(&k) {
+                self.recent.insert(k, v);
+            }
+        }
+        if p.question || crate::boundary(text) != crate::Boundary::Closed {
+            return;
+        }
+        let single = sentences(text.trim()).count() == 1;
+        if let Some(focus) = previous.filter(|_| single && qualifies_previous(text, &p)) {
+            self.suspend(focus);
+            return;
+        }
+        for sentence in sentences(text) {
+            // A discourse repair must supply a complete replacement relation.
+            // A second ordinary assertion stays ambiguous.
+            let repair = sentence
+                .split_once(',')
+                .filter(|(lead, _)| lead.trim().eq_ignore_ascii_case("actually"));
+            let body = repair.map_or(sentence, |(_, body)| body.trim());
+            let p = tag(body, &base.kinds);
+            if p.question {
+                continue;
+            }
+            if denied(&p) {
+                self.retract(body, &p);
+                continue;
+            }
+            if let Some((key, name, when)) = relation(body, &p) {
+                let actor = (name, when.clone());
+                if single {
+                    self.focus = Some((key.clone(), actor.clone()));
+                }
+                self.settle(&key, &actor, repair.is_some());
+                self.touched.insert(key.clone(), self.turn);
+                let prior = self.older.remove(&key).unwrap_or_default();
+                let active = self.recent.entry(key.clone()).or_insert(prior);
+                if repair.is_some() {
+                    for name in active.keys().filter(|n| n.1 == when && **n != actor) {
+                        self.retired
+                            .entry(key.clone())
+                            .or_default()
+                            .insert(name.clone(), self.turn);
+                    }
+                    active.retain(|(_, time), _| *time != when);
+                }
+                if let Some(old) = self.retired.get_mut(&key) {
+                    old.remove(&actor);
+                }
+                active.insert(actor, self.turn);
+            }
+        }
+    }
+}
+impl Local {
+    /// Enable explicit indexing for this trial only.
+    pub fn enable_roles(&mut self) {
+        self.roles.enabled = true;
+    }
+    /// Evidence used for the most recent lookup, including ambiguous reports.
+    pub fn role_receipt(&self) -> Option<&RoleReceipt> {
+        self.roles.receipt.as_ref()
+    }
+}
+impl MemoryStore {
+    /// Project an unambiguous bound variable into the candidate pool.
+    pub fn reported_actor(&self, text: &str) -> Option<String> {
+        let receipt = self.local.as_ref()?.roles.lookup(text, &self.parse(text))?;
+        let [(word, _)] = receipt.witnesses.as_slice() else {
+            return None;
+        };
+        Some(word.clone())
+    }
+}
+
+/// Incompatible current claims about a known attribute. This is a reason to
+/// check the evidence, never a verdict about a speaker or their intentions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Disagreement {
+    /// One established attribute on the mind's own record.
+    pub attribute: String,
+    /// Single value explicitly initialized through know_self.
+    pub initialized: String,
+    /// The alternative just attributed to this mind by the speaker.
+    pub reported: String,
+    /// One-based position in this private chat.
+    pub turn: u64,
+}
+
+fn compare_self(text: &str, base: &Weights, turn: u64) -> Vec<Disagreement> {
+    if crate::boundary(text) != crate::Boundary::Closed || text.contains(['“', '”', '"', '?', '‘'])
+    {
+        return vec![];
+    }
+    let mut differences = Vec::new();
+    for sentence in sentences(text) {
+        let p = tag(sentence, &base.kinds);
+        if p.question || denied(&p) || sentence.contains([',', ':', ';']) {
+            continue;
+        }
+        let [subject, attribute, verb, value] = p.words.as_slice() else {
+            continue;
+        };
+        if subject.part != Part::Listener
+            || verb.part != Part::Helper
+            || !matches!(value.part, Part::Thing | Part::Describer | Part::Action)
+        {
+            continue;
+        }
+        let Some(fact) = base
+            .own
+            .get(&attribute.word)
+            .filter(|f| f.lived && f.verb == verb.word)
+        else {
+            continue;
+        };
+        if !fact.value.chars().all(char::is_alphanumeric) {
+            continue;
+        }
+        for c in claims(sentence, &base.names) {
+            if c.owner == Owner::Listener
+                && c.thing == attribute.word
+                && c.value.to_lowercase() == value.word
+                && fact.value.to_lowercase() != value.word
+            {
+                differences.push(Disagreement {
+                    attribute: c.thing,
+                    initialized: fact.value.clone(),
+                    reported: c.value,
+                    turn,
+                });
+            }
+        }
+    }
+    differences
+}
+impl Local {
+    /// Only available for the latest committed chat turn.
+    pub fn disagreements(&self) -> &[Disagreement] {
+        &self.roles.differences
+    }
+}
+
+impl MemoryStore {
+    /// Inspect questions without changing chat scores, history or training.
+    pub fn question_paths(
+        &self,
+        receipt: &RoleReceipt,
+        prompt: &str,
+        coherent: bool,
+    ) -> Vec<(f64, String)> {
+        if receipt.witnesses.len() == 1 {
+            return Vec::new();
+        }
+        let pull = HashMap::new();
+        let moment = Moment {
+            text: prompt,
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &self.all.names,
+        };
+        self.all
+            .voice
+            .questions(&moment, [&receipt.action, &receipt.object], coherent)
+    }
+}
+
+impl MemoryStore {
+    /// Counts of statement endings after linking contexts, number of distinct
+    /// contexts, and competing infinitive, modal or noun evidence.
+    pub fn state_evidence(&self, word: &str) -> (u64, usize, u64) {
+        self.all.voice.state_evidence(word)
+    }
+}
+
+impl MemoryStore {
+    /// Snapshot candidates before a frozen trial. Require evidence in
+    /// multiple linking contexts and more support than competing uses.
+    pub fn state_predicates(&self) -> Vec<&str> {
+        self.all
+            .voice
+            .words()
+            .iter()
+            .map(String::as_str)
+            .filter(|word| {
+                if word.is_empty() || !word.chars().all(char::is_alphabetic) {
+                    return false;
+                }
+                self.all.voice.state_candidate(word)
+            })
+            .collect()
+    }
+}

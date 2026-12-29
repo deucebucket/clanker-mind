@@ -26,6 +26,21 @@ use crate::tone::Tone;
 use crate::web::is_small;
 
 type Token = u32;
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+type RankedSource = (Token, f64, Vec<(Token, f64)>);
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+type CueEvidence<'a> = ((Token, Token), f64, &'a BTreeMap<Token, u32>, f64);
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+type WeightedCue<'a> = ((Token, Token), f64, &'a BTreeMap<Token, u32>);
 /// Before the first word of a sentence read on its own.
 const START: Token = 0;
 /// One token per way a sentence can close: `.`, `?`, `!`.
@@ -94,8 +109,12 @@ const BEAM: usize = 120;
 /// Paths kept alive that open with the same two words, so that one common
 /// opening does not crowd out every other way to answer.
 const SAME_OPENING: usize = 8;
-/// Longest reply, in words and closing marks.
+/// Longest reply in the default search.
+#[cfg(not(feature = "experimental-deliberation"))]
 const MAX_WORDS: usize = 22;
+/// A finite amount of deliberation search work, independent of reply length.
+#[cfg(feature = "experimental-deliberation")]
+const DELIBERATION_EXPANSIONS: usize = BEAM * 22;
 /// Shortest sentence worth saying when nothing is known about replying.
 const MIN_WORDS: usize = 4;
 /// Cues met fewer times than this say nothing yet.
@@ -109,15 +128,37 @@ const FAR_DOUBT: f64 = 20.0;
 /// Ways to go on from one path that are weighed against its whole sentence.
 const ATTENDED: usize = 60;
 /// Words picked before anything is said.
+#[cfg(any(test, not(feature = "experimental-deliberation")))]
 const PICKED: usize = 8;
 /// Most telling cues whose answers are looked through for words to pick.
+#[cfg(any(
+    test,
+    not(any(
+        feature = "experimental-seed-coverage",
+        feature = "experimental-deliberation"
+    ))
+))]
 const PICKED_FROM: usize = 8;
 /// Words most strongly on the mind that may be picked beside those.
+#[cfg(any(test, not(feature = "experimental-deliberation")))]
 const BROUGHT: usize = 40;
 /// Paths kept alive for each picked word beside the likeliest.
+#[cfg(not(feature = "experimental-deliberation"))]
 const PLACES: usize = 6;
 /// Drafts kept for each picked word.
 const EACH: usize = 3;
+/// Cue rows considered by the experimental, count-only seed selector.
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+const COVERAGE_CUES: usize = 96;
+/// Answer rows inspected for each cue in the experimental selector.
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+const COVERAGE_ANSWERS: usize = 48;
 /// Pretended meetings that keep a rarely met pair from promising a word.
 const PROMISE_DOUBT: f64 = 5.0;
 /// How sure word order alone must be to call a sentence a question.
@@ -457,6 +498,11 @@ struct Gains<'a> {
     voice: &'a Voice,
     /// How telling each cue is, and what answered it.
     cues: Vec<(f64, &'a BTreeMap<Token, u32>)>,
+    #[cfg(all(
+        feature = "experimental-seed-coverage",
+        not(feature = "experimental-deliberation")
+    ))]
+    cue_words: Vec<WeightedCue<'a>>,
     /// What every answer gains from not having been met with the cues.
     none: f64,
     /// What each gains on top from having been.
@@ -490,9 +536,23 @@ impl<'a> Gains<'a> {
             .iter()
             .filter_map(|(w, &p)| voice.ids.get(w).map(|&id| (id, p * how.mind)))
             .collect();
+        #[cfg(all(
+            feature = "experimental-seed-coverage",
+            not(feature = "experimental-deliberation")
+        ))]
+        let cue_words = voice
+            .telling_with_words(moment, value)
+            .into_iter()
+            .map(|(cue, tells, answers, _)| (cue, tells * how.pull / whole, answers))
+            .collect();
         Self {
             voice,
             cues: cues.into_iter().map(|c| (c.0, c.1)).collect(),
+            #[cfg(all(
+                feature = "experimental-seed-coverage",
+                not(feature = "experimental-deliberation")
+            ))]
+            cue_words,
             none,
             met,
             pull,
@@ -507,6 +567,7 @@ impl<'a> Gains<'a> {
     }
 
     /// The words most strongly on the mind, whatever the remark calls for.
+    #[cfg(any(test, not(feature = "experimental-deliberation")))]
     fn brought(&self) -> Vec<Token> {
         let mut out: Vec<(Token, f64)> = self.pull.iter().map(|(&t, &p)| (t, p)).collect();
         out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
@@ -671,6 +732,15 @@ impl Voice {
                 .settled_orders(words, fresh)
                 .iter()
                 .all(|&count| count >= 2)
+    }
+
+    #[cfg(feature = "experimental-presence")]
+    pub(crate) fn inside_case(&self, word: &str) -> [u32; 2] {
+        let Some(&id) = self.ids.get(word) else {
+            return [0; 2];
+        };
+        let case = self.cases[id as usize];
+        [case.upper, case.seen]
     }
 
     /// Settled one-word transition counts for each adjacent pair in a phrase.
@@ -1203,6 +1273,39 @@ impl Voice {
                 };
                 let tells = (f64::from(of) / f64::from(met)).ln().powi(2);
                 (met >= CUE_LEAST && counts > 0.0).then_some((
+                    tells * counts,
+                    answers,
+                    f64::from(met),
+                ))
+            })
+            .collect()
+    }
+
+    #[cfg(all(
+        feature = "experimental-seed-coverage",
+        not(feature = "experimental-deliberation")
+    ))]
+    fn telling_with_words<'a>(
+        &'a self,
+        moment: &Moment<'_>,
+        value: Option<&str>,
+    ) -> Vec<CueEvidence<'a>> {
+        let mut cues = self.cues_of(moment.text, moment.felt, value, true);
+        cues.extend(self.cues_before(moment.earlier));
+        let earliers = self.cues.get(&ANY_EARLIER).copied().unwrap_or(0);
+        cues.into_iter()
+            .filter(|&cue| cue != ANY_EARLIER)
+            .filter_map(|cue| {
+                let met = *self.cues.get(&cue)?;
+                let answers = self.answers.get(&cue)?;
+                let (of, counts) = if cue.1 == EARLIER {
+                    (earliers, self.fluency.earlier)
+                } else {
+                    (self.replies, 1.0)
+                };
+                let tells = (f64::from(of) / f64::from(met)).ln().powi(2);
+                (met >= CUE_LEAST && counts > 0.0).then_some((
+                    cue,
                     tells * counts,
                     answers,
                     f64::from(met),
@@ -1847,6 +1950,13 @@ impl Voice {
 
     /// The words a reply to this moment would most tellingly hold, with how
     /// much each would say, the most telling at 1.
+    #[cfg(any(
+        test,
+        not(any(
+            feature = "experimental-seed-coverage",
+            feature = "experimental-deliberation"
+        ))
+    ))]
     fn pick(&self, gains: &Gains<'_>) -> Vec<(Token, f64)> {
         let mut cues = gains.cues.clone();
         cues.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -1869,6 +1979,174 @@ impl Voice {
         let most = out.first().map_or(1.0, |x| x.1);
         out.iter_mut().for_each(|x| x.1 /= most);
         out
+    }
+
+    /// Experimental selector: spend the fixed seed budget across distinct
+    /// learned cue words, using only their observed answer counts.
+    #[cfg(all(
+        feature = "experimental-seed-coverage",
+        not(feature = "experimental-deliberation")
+    ))]
+    fn pick_coverage(&self, gains: &Gains<'_>) -> Vec<(Token, f64)> {
+        let mut cues = gains.cue_words.clone();
+        cues.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        cues.truncate(COVERAGE_CUES);
+        let span = self.words.len().saturating_sub(FIRST_WORD as usize).max(1) as u64;
+        let mut by_word: BTreeMap<Token, BTreeMap<Token, f64>> = BTreeMap::new();
+
+        for ((a, b), cue_weight, answers) in cues {
+            let mut sources = Vec::with_capacity(2);
+            if b == ALONE || b == EARLIER {
+                if a >= FIRST_WORD && a < self.words.len() as Token {
+                    sources.push(a);
+                }
+            } else if a >= FIRST_WORD
+                && a < self.words.len() as Token
+                && b >= FIRST_WORD
+                && b < self.words.len() as Token
+            {
+                sources.push(a);
+                if b != a {
+                    sources.push(b);
+                }
+            }
+            if sources.is_empty() || cue_weight <= 0.0 {
+                continue;
+            }
+
+            let start = FIRST_WORD + ((u64::from(a) ^ u64::from(b)) % span) as Token;
+            for (&answer, &count) in answers.range(start..).take(COVERAGE_ANSWERS / 2).chain(
+                answers
+                    .range(FIRST_WORD..start)
+                    .rev()
+                    .take(COVERAGE_ANSWERS / 2),
+            ) {
+                if answer < FIRST_WORD || answer >= self.words.len() as Token || !self.tells(answer)
+                {
+                    continue;
+                }
+                let baseline = gains.voice.fluency.doubt * self.usual(answer);
+                let evidence =
+                    cue_weight * (f64::from(count) / baseline.max(f64::MIN_POSITIVE)).ln_1p();
+                if evidence <= 0.0 {
+                    continue;
+                }
+                let share = evidence / sources.len() as f64;
+                for &source in &sources {
+                    *by_word
+                        .entry(source)
+                        .or_default()
+                        .entry(answer)
+                        .or_default() += share;
+                }
+            }
+        }
+
+        let mut source_rows: Vec<RankedSource> = by_word
+            .into_iter()
+            .filter_map(|(source, answers)| {
+                let mut ranked: Vec<_> = answers
+                    .into_iter()
+                    .map(|(token, evidence)| (token, evidence + gains.of(token).max(0.0)))
+                    .collect();
+                ranked.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                let strength = ranked.first()?.1;
+                Some((source, strength, ranked))
+            })
+            .collect();
+        source_rows.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+
+        let mut selected = BTreeMap::<Token, f64>::new();
+        for _ in 0..PICKED {
+            let mut added = false;
+            for (_, _, candidates) in &source_rows {
+                if selected.len() == PICKED {
+                    break;
+                }
+                if let Some(&(token, weight)) = candidates
+                    .iter()
+                    .find(|(token, _)| !selected.contains_key(token))
+                {
+                    selected.insert(token, weight);
+                    added = true;
+                }
+            }
+            if !added || selected.len() == PICKED {
+                break;
+            }
+        }
+
+        if selected.len() < PICKED {
+            let mut fallback: Vec<(Token, f64)> = gains
+                .brought()
+                .into_iter()
+                .filter(|&token| {
+                    token >= FIRST_WORD && token < self.words.len() as Token && self.tells(token)
+                })
+                .filter_map(|token| {
+                    let gain = gains.of(token);
+                    (gain > 0.0).then_some((token, gain))
+                })
+                .collect();
+            fallback.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            for (token, weight) in fallback {
+                if selected.len() == PICKED {
+                    break;
+                }
+                selected.entry(token).or_insert(weight);
+            }
+        }
+
+        let mut out: Vec<_> = selected.into_iter().collect();
+        out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        let most = out.first().map_or(1.0, |x| x.1);
+        out.iter_mut().for_each(|x| x.1 /= most);
+        out
+    }
+
+    /// Experimental selector with no word evidence caps before ranking.
+    /// Path enumeration downstream remains bounded.
+    #[cfg(feature = "experimental-deliberation")]
+    fn pick_deliberation(&self, gains: &Gains<'_>) -> Vec<(Token, f64)> {
+        let about: BTreeSet<Token> = gains
+            .cues
+            .iter()
+            .flat_map(|(_, answers)| answers.keys().copied())
+            .chain(gains.pull.keys().copied())
+            .filter(|&token| token & PAIR == 0 && self.tells(token))
+            .collect();
+        let mut out: Vec<(Token, f64)> = about
+            .into_iter()
+            .filter_map(|token| {
+                let gain = gains.of(token);
+                (gain > 0.0).then(|| (token, (self.usual(token) * gain.exp()).min(1.0) * gain))
+            })
+            .collect();
+        out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        let most = out.first().map_or(1.0, |x| x.1);
+        out.iter_mut().for_each(|x| x.1 /= most);
+        out
+    }
+
+    #[cfg(all(
+        not(feature = "experimental-seed-coverage"),
+        not(feature = "experimental-deliberation")
+    ))]
+    fn pick_active(&self, gains: &Gains<'_>) -> Vec<(Token, f64)> {
+        self.pick(gains)
+    }
+
+    #[cfg(all(
+        feature = "experimental-seed-coverage",
+        not(feature = "experimental-deliberation")
+    ))]
+    fn pick_active(&self, gains: &Gains<'_>) -> Vec<(Token, f64)> {
+        self.pick_coverage(gains)
+    }
+
+    #[cfg(feature = "experimental-deliberation")]
+    fn pick_active(&self, gains: &Gains<'_>) -> Vec<(Token, f64)> {
+        self.pick_deliberation(gains)
     }
 
     /// Whether a word says something by itself.
@@ -2285,7 +2563,7 @@ impl Voice {
             pulled: false,
         }];
         let mut done: Vec<(f64, Vec<Token>)> = Vec::new();
-        let picked = self.pick(&gains);
+        let picked = self.pick_active(&gains);
         let all = picked.iter().map(|x| x.1).sum::<f64>().max(1e-9);
         let mut promises: HashMap<(Token, Token), Vec<f64>> = HashMap::new();
         // The share of what a reply tells that is what it was to tell, so
@@ -2297,9 +2575,35 @@ impl Voice {
         };
         // Many paths end in the same two words.
         let mut follow: HashMap<(Token, Token), Vec<Next>> = HashMap::new();
-        for _ in 0..=MAX_WORDS {
+        #[cfg(not(feature = "experimental-deliberation"))]
+        let mut steps = 0;
+        #[cfg(feature = "experimental-deliberation")]
+        let mut expansions = 0;
+        loop {
+            #[cfg(not(feature = "experimental-deliberation"))]
+            if steps > MAX_WORDS {
+                break;
+            }
+            #[cfg(feature = "experimental-deliberation")]
+            if expansions >= DELIBERATION_EXPANSIONS {
+                break;
+            }
+            if live.is_empty() {
+                break;
+            }
+            #[cfg(not(feature = "experimental-deliberation"))]
+            {
+                steps += 1;
+            }
             let mut grown: Vec<Path<'_>> = Vec::new();
             for path in &live {
+                #[cfg(feature = "experimental-deliberation")]
+                {
+                    if expansions >= DELIBERATION_EXPANSIONS {
+                        break;
+                    }
+                    expansions += 1;
+                }
                 let n = path.tokens.len();
                 let (a, b) = (path.tokens[n - 2], path.tokens[n - 1]);
                 if (1..STOP).contains(&b) && !conversing {
@@ -2415,20 +2719,25 @@ impl Voice {
                 *kept += 1;
                 *kept <= SAME_OPENING
             });
-            // Paths that say a picked word are kept beside the likeliest.
-            let mut places = vec![PLACES; picked.len()];
-            let mut at = 0;
-            grown.retain(|p| {
-                at += 1;
-                let mut kept = at <= BEAM;
-                for (place, (t, _)) in places.iter_mut().zip(&picked) {
-                    if *place > 0 && p.tokens.contains(t) {
-                        *place -= 1;
-                        kept = true;
+            #[cfg(not(feature = "experimental-deliberation"))]
+            {
+                // Paths that say a picked word are kept beside the likeliest.
+                let mut places = vec![PLACES; picked.len()];
+                let mut at = 0;
+                grown.retain(|p| {
+                    at += 1;
+                    let mut kept = at <= BEAM;
+                    for (place, (t, _)) in places.iter_mut().zip(&picked) {
+                        if *place > 0 && p.tokens.contains(t) {
+                            *place -= 1;
+                            kept = true;
+                        }
                     }
-                }
-                kept
-            });
+                    kept
+                });
+            }
+            #[cfg(feature = "experimental-deliberation")]
+            grown.truncate(BEAM);
             live = grown;
         }
         done.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
@@ -2513,6 +2822,156 @@ mod tests {
             names: &Names::new(),
         };
         voice.speak(&moment, 3).into_iter().map(|d| d.1).collect()
+    }
+
+    #[cfg(feature = "experimental-deliberation")]
+    #[test]
+    fn experimental_deliberation_keeps_all_eligible_pulled_words() {
+        let mut voice = Voice::default();
+        let names = Names::new();
+        let words: Vec<String> = (b'a'..=b'l')
+            .map(|suffix| format!("deliberationword{}", suffix as char))
+            .collect();
+        let training = words.join(" ");
+        voice.reply(
+            None,
+            "unrelatedcue",
+            Vadugwi::NEUTRAL,
+            &format!("{training}."),
+            Vadugwi::NEUTRAL,
+            &names,
+        );
+        let pull: HashMap<String, f64> = words.iter().map(|word| (word.clone(), 20.0)).collect();
+        let moment = Moment {
+            text: "unrelatedcue",
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &names,
+        };
+        let gains = Gains::new(&voice, &moment, None);
+        assert_eq!(voice.pick(&gains).len(), PICKED);
+        let deliberated = voice.pick_deliberation(&gains);
+        assert_eq!(deliberated, voice.pick_active(&gains));
+        assert_eq!(deliberated, voice.pick_deliberation(&gains));
+        assert_eq!(deliberated.len(), words.len());
+        let selected: BTreeSet<&str> = deliberated
+            .iter()
+            .map(|(token, _)| voice.words[*token as usize].as_str())
+            .collect();
+        assert!(words.iter().all(|word| selected.contains(word.as_str())));
+    }
+
+    #[cfg(feature = "experimental-deliberation")]
+    #[test]
+    fn experimental_deliberation_can_finish_a_long_narrow_learned_path() {
+        let mut voice = Voice::default();
+        let names = Names::new();
+        let words: Vec<String> = (b'a'..=b'z')
+            .flat_map(|first| (b'a'..=b'z').map(move |second| (first, second)))
+            .take(30)
+            .map(|(first, second)| format!("sequence{}{}", first as char, second as char))
+            .collect();
+        let response = format!("{}.", words.join(" "));
+        for _ in 0..8 {
+            voice.reply(
+                None,
+                "sequencecue",
+                Vadugwi::NEUTRAL,
+                &response,
+                Vadugwi::NEUTRAL,
+                &names,
+            );
+        }
+        let moment = Moment {
+            text: "sequencecue",
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &HashMap::new(),
+            own_name: None,
+            names: &names,
+        };
+        let drafts = voice.speak(&moment, 3);
+        assert!(
+            drafts
+                .iter()
+                .any(|(_, draft)| draft.split_whitespace().count() > 22),
+            "no completed draft went beyond 22 words: {drafts:?}"
+        );
+    }
+
+    #[cfg(all(
+        feature = "experimental-seed-coverage",
+        not(feature = "experimental-deliberation")
+    ))]
+    #[test]
+    fn experimental_seed_coverage_uses_distinct_learned_cue_words() {
+        let mut voice = Voice::default();
+        let names = Names::new();
+        let cues = [
+            ("cuedawn", "dawnreply"),
+            ("cuebrook", "brookreply"),
+            ("cuefield", "fieldreply"),
+            ("cueglass", "glassreply"),
+            ("cueharbor", "harborreply"),
+            ("cueisland", "islandreply"),
+            ("cuejuniper", "juniperreply"),
+            ("cuekettle", "kettlereply"),
+            ("cuelantern", "lanternreply"),
+            ("cuemeadow", "meadowreply"),
+            ("cuenorth", "northreply"),
+            ("cueorchard", "orchardreply"),
+            ("cueprairie", "prairiereply"),
+            ("cueriver", "riverreply"),
+            ("cuesilver", "silverreply"),
+            ("cuetimber", "timberreply"),
+        ];
+        for (cue, answer) in cues {
+            for _ in 0..16 {
+                voice.reply(
+                    None,
+                    cue,
+                    Vadugwi::NEUTRAL,
+                    &format!("{answer} arrives."),
+                    Vadugwi::NEUTRAL,
+                    &names,
+                );
+            }
+        }
+        let text = cues
+            .iter()
+            .map(|(cue, _)| *cue)
+            .collect::<Vec<_>>()
+            .join(" ");
+        let moment = Moment {
+            text: &text,
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &HashMap::new(),
+            own_name: None,
+            names: &names,
+        };
+        let gains = Gains::new(&voice, &moment, None);
+        assert!(voice.pick(&gains).len() <= PICKED);
+        let balanced = voice.pick_coverage(&gains);
+        assert_eq!(balanced, voice.pick_coverage(&gains));
+        assert!(!balanced.is_empty() && balanced.len() <= PICKED);
+        let selected: BTreeSet<&str> = balanced
+            .iter()
+            .map(|(token, _)| voice.words[*token as usize].as_str())
+            .collect();
+        let distinct_answers = cues
+            .iter()
+            .filter(|(_, answer)| selected.contains(*answer))
+            .count();
+        assert!(
+            distinct_answers >= 7,
+            "only {distinct_answers} distinct cue answers: {balanced:?}"
+        );
+        let empty = Voice::default();
+        let empty_gains = Gains::new(&empty, &moment, None);
+        assert!(empty.pick_coverage(&empty_gains).is_empty());
     }
 
     #[test]
@@ -2964,5 +3423,51 @@ mod tests {
         let text = "Do you have any rope and some tea for the shop?";
         assert_eq!(belongs(&voice, text), belongs(&again, text));
         assert_eq!(belongs(&voice, text), belongs(&joined, text));
+    }
+}
+
+#[cfg(feature = "experimental-presence")]
+mod inquiry;
+
+#[cfg(feature = "experimental-presence")]
+impl Voice {
+    pub(crate) fn state_candidate(&self, word: &str) -> bool {
+        let (support, contexts, against) = self.state_evidence(word);
+        contexts >= 2 && support > against
+    }
+    // Distinct linking contexts ending a statement are stronger evidence
+    // for a state predicate than the tagger's broad action label. Count only
+    // observed three-token runs. Never infer a class from a suffix.
+    pub(crate) fn state_evidence(&self, word: &str) -> (u64, usize, u64) {
+        let Some(&id) = self.ids.get(word) else {
+            return (0, 0, 0);
+        };
+        let endings = |prefix: &str| -> u64 {
+            let Some(&first) = self.ids.get(prefix) else {
+                return 0;
+            };
+            let Some(next) = self.two.get(&(first, id)) else {
+                return 0;
+            };
+            [1, 3]
+                .into_iter()
+                .filter_map(|t| next.next.get(&t))
+                .map(|s| u64::from(s.count))
+                .sum()
+        };
+        let support = [
+            "am", "i'm", "feel", "felt", "feeling", "very", "really", "so", "seem", "seems",
+            "looks", "are", "is", "was", "were",
+        ]
+        .map(endings);
+        let alternatives = [
+            "to", "will", "can", "could", "would", "a", "an", "the", "my", "your",
+        ]
+        .map(endings);
+        (
+            support.iter().sum(),
+            support.iter().filter(|&&n| n > 0).count(),
+            alternatives.iter().sum(),
+        )
     }
 }

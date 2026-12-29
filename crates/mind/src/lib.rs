@@ -7,6 +7,8 @@
 
 mod audit;
 mod disposition;
+#[cfg(feature = "experimental-deliberation")]
+pub mod experiences;
 mod history;
 pub use history::Backdrop;
 mod inquiry;
@@ -20,9 +22,13 @@ mod usage;
 mod version;
 
 pub use audit::{mask, ArchivePage, ArchiveRow, Audit, KEPT};
+#[cfg(feature = "experimental-presence")]
+pub use clanker_memory::DreamBank;
 pub use clanker_memory::Marked;
 pub use disposition::Disposition;
 pub use mind::{Composed, Lesson, Mind, Reply, Side};
+#[cfg(feature = "experimental-presence")]
+pub use mind::{Forecast, Presence};
 pub use ratings::{Exchange, Rating, Ratings};
 pub use reader::{read_all, EngineProcess, Reader};
 pub use usage::{since_start, Meter, Tally, Usage};

@@ -59,6 +59,13 @@ fn telling(text: &str) -> BTreeSet<String> {
 pub struct Subject(BTreeMap<String, f64>);
 
 impl Subject {
+    /// Read-side salience only. Never use this to write quadratic company links.
+    #[cfg(feature = "experimental-deliberation")]
+    pub fn hear_whole(&mut self, text: &str) {
+        self.0.values_mut().for_each(|hold| *hold *= HOLD);
+        self.0.extend(crate::web::tokenize(text).map(|w| (w, 1.0)));
+    }
+
     /// Take in a line, whoever said it.
     pub fn hear(&mut self, text: &str) {
         self.0.values_mut().for_each(|hold| *hold *= HOLD);

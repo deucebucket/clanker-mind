@@ -1,0 +1,127 @@
+//! A participant key identifies the source, while the Presence value itself
+//! identifies the conversation. Two simultaneous windows can start independently.
+use super::*;
+use clanker_memory::{DreamBank, Local};
+use std::mem::swap;
+
+/// In-memory conversational state for an isolated trial. Dropping this ends
+/// the conversation. No transcript is copied into the long-term weights.
+pub struct Presence {
+    attempts: expectation::Attempts,
+    source: String,
+    local: Option<Box<Local>>,
+    own: Vadugwi,
+    people: BTreeMap<String, Person>,
+    last: BTreeMap<String, Last>,
+    listener_params: Params,
+    estimator: ContagionEstimator,
+    #[cfg(feature = "experimental-deliberation")]
+    experiences: BTreeMap<String, crate::experiences::Experience>,
+}
+impl Presence {
+    /// Track explicitly reported predicates in this chat only.
+    pub fn enable_reports(&mut self) {
+        self.local.as_mut().unwrap().enable_reports();
+    }
+    /// A matched self-report is evidence for recall, never a generated answer.
+    pub fn state_report(&self) -> Option<&clanker_memory::StateReport> {
+        self.local.as_ref()?.state_report()
+    }
+    /// Start with a reviewed verb-form school snapshot.
+    pub fn use_forms(&mut self, forms: &clanker_memory::PastForms) {
+        self.local.as_mut().unwrap().use_forms(forms);
+    }
+    /// Current direct conflicts with explicitly initialized self attributes.
+    pub fn disagreements(&self) -> &[clanker_memory::Disagreement] {
+        self.local.as_ref().unwrap().disagreements()
+    }
+    /// Index explicit actor reports in this chat only.
+    pub fn enable_roles(&mut self) {
+        self.local.as_mut().unwrap().enable_roles();
+    }
+    /// Inspect the evidence for the last role query.
+    pub fn role_receipt(&self) -> Option<&clanker_memory::RoleReceipt> {
+        self.local.as_ref()?.role_receipt()
+    }
+    /// Keep the subject, reported slots, prior turns and mood in play while
+    /// suspending word-link and listener model training for this conversation.
+    pub fn freeze_weights(&mut self) {
+        self.local.as_mut().unwrap().freeze_weights();
+    }
+    /// Explicit review of a transferable pair already witnessed in this chat.
+    pub fn review_pair(&self, bank: &mut DreamBank, a: &str, b: &str) -> bool {
+        self.local
+            .as_ref()
+            .is_some_and(|local| local.review(bank, &self.source, a, b))
+    }
+    fn exchange<R: Reader>(&mut self, mind: &mut Mind<R>, bank: &DreamBank) {
+        mind.store.exchange_local(&mut self.local, bank);
+        swap(&mut self.own, &mut mind.own);
+        swap(&mut self.people, &mut mind.people);
+        swap(&mut self.last, &mut mind.last);
+        swap(&mut self.estimator, &mut mind.estimator);
+        swap(&mut self.listener_params, &mut mind.listener_params);
+        #[cfg(feature = "experimental-deliberation")]
+        swap(&mut self.experiences, &mut mind.experiences);
+    }
+}
+
+impl<R: Reader> Mind<R> {
+    /// Start a new chat from the shared disposition and the existing person's
+    /// prior. Supply an independent source identifier, never a display name.
+    pub fn presence(&self, source: &str) -> Presence {
+        Presence {
+            attempts: expectation::Attempts::default(),
+            source: source.into(),
+            local: Some(Box::default()),
+            own: self.own,
+            people: self
+                .people
+                .get_key_value(source)
+                .map(|(k, v)| (k.clone(), *v))
+                .into_iter()
+                .collect(),
+            last: BTreeMap::new(),
+            listener_params: self.listener_params.clone(),
+            estimator: self.estimator.clone(),
+            #[cfg(feature = "experimental-deliberation")]
+            experiences: BTreeMap::new(),
+        }
+    }
+
+    /// Run the regular turn using this conversation's active state. The voice,
+    /// parser, disposition and learned web are shared. No write to either
+    /// sidecar is performed, even if a reader fails during draft evaluation.
+    pub fn hear_present(
+        &mut self,
+        chat: &mut Presence,
+        bank: &DreamBank,
+        text: &str,
+    ) -> io::Result<Reply> {
+        let before = (
+            chat.own,
+            chat.people.clone(),
+            chat.last.clone(),
+            chat.estimator.clone(),
+            chat.listener_params.clone(),
+        );
+        chat.exchange(self, bank);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.hear(&chat.source, text)
+        }));
+        chat.exchange(self, bank);
+        if !matches!(&result, Ok(Ok(_))) {
+            (
+                chat.own,
+                chat.people,
+                chat.last,
+                chat.estimator,
+                chat.listener_params,
+            ) = before;
+        }
+        result.unwrap_or_else(|payload| std::panic::resume_unwind(payload))
+    }
+}
+
+mod expectation;
+pub use expectation::Forecast;

@@ -1,0 +1,159 @@
+//! Frozen reader transfer from complete lessons, including conflicting evidence.
+#![cfg(feature = "experimental-presence")]
+use clanker_memory::MemoryStore;
+use clanker_mind::{EngineProcess, Reader};
+use std::path::Path;
+
+#[test]
+fn scope_uses_diverse_learned_contexts_and_survives_a_restart() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("state-scope.words");
+    for ext in ["words", "fresh"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let mut base = EngineProcess::start(&root).unwrap();
+    let mut bank = MemoryStore::open(&file).unwrap();
+    let mut blank = EngineProcess::start_scoped(&root, &bank).unwrap();
+    let predicates = [
+        "happy",
+        "glad",
+        "hopeful",
+        "confident",
+        "joyful",
+        "pleased",
+        "delighted",
+        "content",
+    ];
+    for w in predicates {
+        for text in [
+            format!("They feel {w}."),
+            format!("They feel {w}."),
+            format!("Are they really {w}?"),
+            format!("She is {w}"),
+        ] {
+            bank.read(&text, &base.read(&text).unwrap());
+        }
+        assert_eq!(bank.state_evidence(w), (2, 1, 0));
+    }
+    assert!(bank.state_predicates().is_empty());
+    for w in predicates {
+        let text = format!("He seems {w}!");
+        bank.read(&text, &base.read(&text).unwrap());
+        assert_eq!(bank.state_evidence(w), (3, 2, 0));
+    }
+    for text in [
+        "They feel love.",
+        "There is love.",
+        "I believe in the power of my love.",
+        "We need to love.",
+    ] {
+        bank.read(text, &base.read(text).unwrap());
+    }
+    assert_eq!(bank.state_evidence("love"), (2, 2, 2));
+    bank.settle().unwrap();
+    drop(bank);
+    let reopened = MemoryStore::open(&file).unwrap();
+    assert!(!reopened.state_predicates().contains(&"love"));
+    let mut scoped = EngineProcess::start_scoped(&root, &reopened).unwrap();
+    for w in predicates {
+        assert!(reopened.state_predicates().contains(&w));
+        let text = format!("I am {w}.");
+        let before = base.lands(&text).unwrap();
+        assert_eq!(blank.lands(&text).unwrap().felt, before.felt);
+        let after = scoped.lands(&text).unwrap();
+        assert!(
+            before.felt.v < 128 && after.felt.v > 128,
+            "{text} {:?} {:?}",
+            before.felt,
+            after.felt
+        );
+        assert_eq!(after.felt.i, 128);
+        assert_eq!(
+            base.read(&text).unwrap().felt,
+            scoped.read(&text).unwrap().felt
+        );
+        for guard in [
+            format!("I am not {w}."),
+            format!("I am {w} for you."),
+            format!("You are {w}."),
+            format!("I am {w}?"),
+            format!("I am {w} but she isn't."),
+            format!("I am {w}. He is not."),
+        ] {
+            assert_eq!(
+                base.lands(&guard).unwrap().felt,
+                scoped.lands(&guard).unwrap().felt
+            );
+        }
+    }
+    assert_eq!(
+        base.lands("I am love.").unwrap().felt,
+        scoped.lands("I am love.").unwrap().felt
+    );
+}
+
+#[test]
+fn reports_belong_to_one_chat_and_carry_the_source_reading() {
+    use clanker_mind::{Disposition, DreamBank, Mind};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("state-reports.words");
+    for ext in ["words", "fresh", "mind"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let mut reader = EngineProcess::start(&root).unwrap();
+    let mut store = MemoryStore::open(&file).unwrap();
+    for text in [
+        "We feel happy.",
+        "She seems happy.",
+        "We feel sad.",
+        "They are sad.",
+    ] {
+        store.read(text, &reader.read(text).unwrap());
+    }
+    store.settle().unwrap();
+    drop(store);
+    let mut mind = Mind::open(&file, reader, Disposition::HALF_FULL, false).unwrap();
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut a = mind.presence("same");
+    let mut b = mind.presence("same");
+    let mut control = mind.presence("same");
+    for c in [&mut a, &mut b, &mut control] {
+        c.freeze_weights();
+    }
+    a.enable_reports();
+    b.enable_reports();
+    let q = "How did I say I felt?";
+    let first = mind.hear_present(&mut a, &bank, "I'm not happy.").unwrap();
+    mind.hear_present(&mut control, &bank, "I am happy.")
+        .unwrap();
+    for c in [&mut b, &mut control] {
+        mind.hear_present(c, &bank, q).unwrap();
+        assert!(c.state_report().is_none());
+    }
+    mind.hear_present(&mut b, &bank, "I feel sad.").unwrap();
+    for _ in 0..9 {
+        for c in [&mut a, &mut b] {
+            mind.hear_present(c, &bank, "The sky grew dark.").unwrap();
+        }
+    }
+    for c in [&mut a, &mut b] {
+        mind.hear_present(c, &bank, q).unwrap();
+    }
+    let report = a.state_report().unwrap();
+    assert_eq!(report.turn, 1);
+    assert_eq!(report.felt, first.heard.felt);
+    assert_eq!(report.predicate, "happy");
+    assert!(report.negated);
+    let report = b.state_report().unwrap();
+    assert_eq!(report.turn, 2);
+    assert_eq!(report.predicate, "sad");
+    assert!(!report.negated);
+    mind.hear_present(&mut a, &bank, "How do you think I feel about it?")
+        .unwrap();
+    assert!(a.state_report().is_none());
+    let mut fresh = mind.presence("same");
+    fresh.enable_reports();
+    mind.hear_present(&mut fresh, &bank, q).unwrap();
+    assert!(fresh.state_report().is_none());
+}

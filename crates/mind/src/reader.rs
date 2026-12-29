@@ -30,8 +30,6 @@ pub struct EngineProcess {
 /// text; the answer is the seven axes, then `word|CLASS|PHASE` for
 /// each word, all split by tabs.
 const SERVE: &str = "\
-import sys
-from engine.pendulum import compute_vadug
 from engine.phase import get_phase
 for line in sys.stdin:
     try:
@@ -40,6 +38,8 @@ for line in sys.stdin:
         out = [str(x) for x in (r.v, r.a, r.d, r.u, r.g, r.w, r.i)]
         out += ['|'.join((t['word'], t['role'], get_phase(t['word']))) for t in c['trace'] if t['word']]
     except Exception:
+        if strict:
+            raise
         out = ['128', '128', '128', '0', '128', '128', '128']
     print('\\t'.join(out), flush=True)
 ";
@@ -47,8 +47,32 @@ for line in sys.stdin:
 impl EngineProcess {
     /// Start the engine from the repository that contains `engine/`.
     pub fn start(repo_root: &Path) -> io::Result<Self> {
+        Self::spawn(
+            repo_root,
+            "import sys\nfrom engine.pendulum import compute_vadug\nstrict = False",
+        )
+    }
+
+    /// A separate process for paired, frozen perspective trials. No changes
+    /// to the default bridge or the participant's training data.
+    #[cfg(feature = "experimental-presence")]
+    pub fn start_scoped(
+        repo_root: &Path,
+        memory: &clanker_memory::MemoryStore,
+    ) -> io::Result<Self> {
+        let source = concat!(
+            include_str!("reader/state_scope.py"),
+            "\nimport sys\nstrict = True\ncompute_vadug = scoped_reader(sys.stdin.readline().split())"
+        );
+        let mut child = Self::spawn(repo_root, source)?;
+        writeln!(child.stdin, "{}", memory.state_predicates().join(" "))?;
+        child.stdin.flush()?;
+        Ok(child)
+    }
+
+    fn spawn(repo_root: &Path, setup: &str) -> io::Result<Self> {
         let mut child = Command::new("python3")
-            .args(["-u", "-c", SERVE])
+            .args(["-u", "-c", &format!("{setup}\n{SERVE}")])
             .current_dir(repo_root)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

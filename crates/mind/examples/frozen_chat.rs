@@ -1,0 +1,155 @@
+//! Synthetic evaluation only. One fresh chat per group. No persistence.
+#[cfg(not(feature = "experimental-presence"))]
+fn main() {
+    eprintln!("enable experimental-presence");
+}
+#[cfg(feature = "experimental-presence")]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use clanker_mind::{Disposition, DreamBank, EngineProcess, Mind};
+    use std::io::{self, BufRead};
+    let args: Vec<_> = std::env::args().collect();
+    let read_only = args.iter().skip(5).any(|s| s == "--read-only");
+    let scoped = args.iter().skip(3).any(|s| s == "--scoped");
+    let reader = if scoped {
+        let memory = clanker_memory::MemoryStore::open(&args[1]).map_err(|e| format!("{e:?}"))?;
+        eprintln!("licensed={}", memory.state_predicates().len());
+        EngineProcess::start_scoped(args[2].as_ref(), &memory)?
+    } else {
+        EngineProcess::start(args[2].as_ref())?
+    };
+    let mut m = Mind::open(&args[1], reader, Disposition::HALF_FULL, false)
+        .map_err(|e| format!("{e:?}"))?;
+    let bank = DreamBank::default();
+    let mut forms = clanker_memory::PastForms::default();
+    if let Some(path) = std::env::var_os("CLANKER_REVIEWED_FORMS") {
+        for (i, line) in std::fs::read_to_string(path)?.lines().enumerate() {
+            let (emphatic, simple) = line.split_once('\t').ok_or("invalid school contrast")?;
+            if !forms.contrast(i as u64, emphatic, simple) {
+                return Err(format!("invalid contrast {}", i + 1).into());
+            }
+        }
+    }
+    let fresh = |m: &Mind<EngineProcess>| {
+        let mut chat = m.presence("fresh");
+        chat.use_forms(&forms);
+        chat.freeze_weights();
+        if args.iter().skip(5).any(|s| s == "--reports") {
+            chat.enable_reports();
+        }
+        if args.get(3).is_some_and(|s| s == "roles") {
+            chat.enable_roles();
+        }
+        chat
+    };
+    let mut chat = fresh(&m);
+    eprintln!("settled={} ties={:?}", m.memory().len(), m.memory().ties());
+    for line in io::stdin().lock().lines() {
+        let text = line?;
+        if text.is_empty() {
+            chat = fresh(&m);
+            continue;
+        }
+        let paths = args.get(4).is_some_and(|s| s == "paths");
+        let gaps = paths || args.get(4).is_some_and(|s| s == "gaps");
+        let trace = args.get(4).is_some_and(|s| s == "reports")
+            || gaps
+            || args.get(4).is_some_and(|s| s == "trace");
+        let listen = trace && text.starts_with("~ ");
+        m.compose_replies(!listen && !read_only);
+        let text = if listen { &text[2..] } else { &text };
+        let reply = m.hear_present(&mut chat, &bank, text)?;
+        if listen {
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "reports") {
+            if args.iter().skip(5).any(|s| s == "--reach") {
+                let paths = chat
+                    .state_report()
+                    .map(|r| m.memory().report_paths(r))
+                    .unwrap_or_default();
+                let support = paths
+                    .first()
+                    .map(|(_, t)| {
+                        m.memory().sequence_counts(
+                            &t.trim_end_matches('.')
+                                .replace(',', "")
+                                .split_whitespace()
+                                .map(String::from)
+                                .collect::<Vec<_>>(),
+                        )
+                    })
+                    .unwrap_or_default();
+                println!(
+                    "{}\t{support:?}\t{paths:?}",
+                    u8::from(chat.state_report().is_some())
+                );
+                continue;
+            }
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let report = chat
+                .state_report()
+                .map(|r| (r.predicate.as_str(), u8::from(r.negated), r.turn))
+                .unwrap_or(("", 0, 0));
+            let pool: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
+            println!("{report:?}\t{said:?}\t{pool:?}");
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "perspective") {
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let pool: Vec<_> = reply.drafts.iter().map(|d| (&d.text, d.worth())).collect();
+            println!(
+                "{:?}\t{:?}\t{:?}\t{said:?}\t{pool:?}",
+                reply.heard.felt.to_bytes(),
+                reply.landed.felt.to_bytes(),
+                reply.own.to_bytes()
+            );
+            continue;
+        }
+        if gaps {
+            let gap = chat.role_inquiry();
+            let overlap = |text: &str| gap.as_ref().map_or(0, |i| m.question_overlap(i, text));
+            let reason = gap.as_ref().map_or("-", |i| i.gap);
+            let any = reply
+                .drafts
+                .iter()
+                .map(|d| overlap(&d.text))
+                .max()
+                .unwrap_or(0);
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let names = chat
+                .role_receipt()
+                .map(|r| r.witnesses.clone())
+                .unwrap_or_default();
+            if paths {
+                let start = std::time::Instant::now();
+                let questions = chat
+                    .role_receipt()
+                    .map(|r| {
+                        m.memory()
+                            .question_paths(r, text, args.get(5).is_none_or(|s| s != "local"))
+                    })
+                    .unwrap_or_default();
+                println!("{reason}\t{}\t{questions:?}", start.elapsed().as_micros());
+                continue;
+            }
+            println!("{names:?}\t{reason}\t{any}\t{}\t{said:?}", overlap(said));
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "trace") {
+            let receipt = chat.role_receipt();
+            let support = receipt.map(|r| r.witnesses.clone()).unwrap_or_default();
+            let terms: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| (d.text.clone(), d.worth(), d.contributions().to_vec()))
+                .collect();
+            println!("{support:?}\t{terms:?}");
+            continue;
+        }
+        let drafts: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
+        let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+        let filled = u8::from(reply.filled.is_some());
+        println!("{said:?}\t{drafts:?}\t{filled}");
+    }
+    Ok(())
+}

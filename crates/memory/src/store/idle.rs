@@ -209,6 +209,8 @@ mod tests {
             settled: 0,
             durable: false,
             accept_chat_examples: true,
+            #[cfg(feature = "experimental-presence")]
+            local: None,
         };
         let mut idle = IdleCycle::default();
         for t in 0..200 {

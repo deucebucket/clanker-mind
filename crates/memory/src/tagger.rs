@@ -188,6 +188,13 @@ const BEING: &[&str] = &[
 /// Words that own what follows, and so announce a thing as a marker does.
 const OWNERS: &[&str] = &["my", "our", "your", "his", "her", "their", "its"];
 
+impl Tagged {
+    /// Whether this occurrence supplies an owner before a thing.
+    pub fn possessive(&self) -> bool {
+        OWNERS.contains(&self.word.as_str())
+    }
+}
+
 pub(crate) fn closed(word: &str) -> Option<Part> {
     CLOSED
         .iter()
@@ -449,7 +456,7 @@ pub fn tag(text: &str, kinds: &Kinds) -> Parsed {
     outline(text, tagged)
 }
 
-fn outline(text: &str, words: Vec<Tagged>) -> Parsed {
+pub(crate) fn outline(text: &str, words: Vec<Tagged>) -> Parsed {
     let first = words.iter().find(|t| t.part != Part::Opener);
     let question = text.trim_end().ends_with('?')
         || first.is_some_and(|t| matches!(t.part, Part::Asker))

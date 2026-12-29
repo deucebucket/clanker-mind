@@ -14,3 +14,8 @@ clanker-dynamics = { path = "../dynamics" }
 
 [dev-dependencies]
 clanker-testkit = { path = "../testkit" }
+
+[features]
+experimental-seed-coverage = []
+experimental-deliberation = []
+experimental-presence = []

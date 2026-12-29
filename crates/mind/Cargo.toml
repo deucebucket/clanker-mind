@@ -15,3 +15,7 @@ clanker-memory = { path = "../memory" }
 
 [dev-dependencies]
 clanker-testkit = { path = "../testkit" }
+
+[features]
+experimental-deliberation = ["clanker-memory/experimental-deliberation"]
+experimental-presence = ["clanker-memory/experimental-presence"]
