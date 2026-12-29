@@ -2,6 +2,22 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #107 · Who owns a report, and can the voice use it?
+
+SER5 offline, frozen 44,531-word bank. Same final 30 authored conversations (64 input turns, SHA-256 098bb03e1200c1d7fde43b318a91a96e6e020b759fc54050957e28dd4f3c773b for tools/source_conversations.py) on three builds. Inputs were tests only. No prescribed replies. Scope E (17f0164) separates quotations and clauses, uses a second lexical reading for joined punctuation and leaves the original VADUGWI trace intact.
+
+| Build | Correct personal records / 25 | Wrong | Missing | Matching final replies / 25 |
+| --- | ---: | ---: | ---: | ---: |
+| C | 1 | 1 | 23 | 1 |
+| D | 17 | 2 | 6 | 13 |
+| E | 20 | 0 | 5 | 16 |
+
+E withheld records on five controls. Four correct records had no matching draft. All 14 other replies including controls used “tough”. No exact final input echoes detected. This checks final recall only. Earlier emotional fit, relevance and unsupported generic claims still fail.
+
+Development checks (tools/check_source_suite.py --strict) on E covered 1,926 cases with 966 matching reports, 885 correct abstentions, 75 missing and zero incorrect bindings. Strict mode permits misses. These include cases used to revise the reader. Release test groups passed 47 + 6 + 5 + 2 + 15 + 4 and strict Clippy passed.
+
+Fresh contrasts after freezing E (tools/check_source_contrasts.py) exposed a serious regression risk. Across 120 paired comparisons only 60 passed both sides. Direct reports scored 108/120. Controls had 72 correct abstentions and 48 false bindings, 12 each for retraction, later screenplay attribution, later doubt and repeating another person's words. This measures memory before speech. Keep the reader offline. Next test source updates across turns, suppression of unsupported claims when evidence is missing, and unseen speaker changes without prompt exceptions.
+
 ### 29 Dec · #89 and #83 · Speaker memory inside a paragraph
 
 In a spontaneous seven-turn SER5 exchange I described a camera tint problem, then corrected Clanker about my state and a family member’s. The original trial missed the request and failed all three state questions, even after the correction. The reader skipped a full paragraph when it ended in a question, checked only the last token for a predicate, and rejected the Peace class even with prior predicate evidence.
