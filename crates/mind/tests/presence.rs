@@ -772,3 +772,137 @@ fn reviewed_past_forms_transfer_to_new_actors_without_crossing_events() {
         }
     }
 }
+
+#[test]
+fn uncertainty_retains_evidence_and_is_bound_to_chat_actor_and_time() {
+    let mut mind = open(&path("doubt"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    for (actor, verb, object) in [
+        ("Dara", "painted", "door"),
+        ("Mara", "washed", "box"),
+        ("Jules", "opened", "gate"),
+    ] {
+        for doubt in [
+            "I am unsure if that was true.",
+            "I’m uncertain whether it is accurate!",
+            "I'm not certain that this happened.",
+            "I doubt that was correct.",
+            "I am not sure whether that happened.",
+        ] {
+            for gap in [0, 7, 32] {
+                let mut chat = mind.presence("same");
+                let mut other = mind.presence("same");
+                let report = format!("Yesterday, {actor} {verb} the {object}.");
+                let query = format!("Who {verb} the {object} yesterday?");
+                let today = format!("Who {verb} the {object} today?");
+                for c in [&mut chat, &mut other] {
+                    c.enable_roles();
+                    for text in [&format!("Today, Cole {verb} the {object}."), &report] {
+                        mind.hear_present(c, &bank, text).unwrap();
+                    }
+                }
+                mind.hear_present(&mut chat, &bank, doubt).unwrap();
+                for _ in 0..gap {
+                    mind.hear_present(&mut chat, &bank, "The rain stopped.")
+                        .unwrap();
+                }
+                mind.hear_present(&mut chat, &bank, &query).unwrap();
+                let r = chat.role_receipt().unwrap();
+                assert!(r.witnesses.is_empty(), "{report} {doubt} {r:?}");
+                assert!(r.withdrawn.is_empty());
+                assert_eq!(r.revisions.len(), 1);
+                let revision = &r.revisions[0];
+                assert_eq!(revision.actor, actor.to_lowercase());
+                assert_eq!(revision.when.as_deref(), Some("yesterday"));
+                assert_eq!(
+                    (revision.report, revision.doubt, revision.resolved),
+                    (2, 3, None)
+                );
+                assert_eq!(r.older, gap > 4);
+                mind.hear_present(&mut other, &bank, &query).unwrap();
+                let untouched = other.role_receipt().unwrap();
+                assert!(untouched.revisions.is_empty());
+                assert_eq!(untouched.witnesses, [(actor.to_lowercase(), 2)]);
+                mind.hear_present(&mut chat, &bank, &today).unwrap();
+                let intact = chat.role_receipt().unwrap();
+                assert!(intact.revisions.is_empty());
+                assert_eq!(intact.witnesses, [("cole".into(), 1)]);
+                mind.hear_present(&mut chat, &bank, &report).unwrap();
+                mind.hear_present(&mut chat, &bank, &query).unwrap();
+                let restored = chat.role_receipt().unwrap();
+                assert_eq!(restored.witnesses, [(actor.to_lowercase(), 6 + gap)]);
+                assert_eq!(restored.revisions[0].resolved, Some(6 + gap));
+            }
+        }
+    }
+}
+
+#[test]
+fn uncertainty_does_not_cross_unresolved_references_or_other_speakers() {
+    let mut mind = open(&path("doubt_scope"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let report = "Dara opened the door.";
+    let q = "Who opened the door?";
+    let doubt = "I am unsure if that was true.";
+    for history in [
+        vec![report, "He is unsure if that was true."],
+        vec![report, "I am sure that was true."],
+        vec![report, "I am not unsure if that was true."],
+        vec![report, "I am unsure whether it was painted."],
+        vec![report, "I doubt Cole opened the box."],
+        vec![report, "I am unsure if that was true?"],
+        vec![report, "I was unsure if that was true."],
+        vec![report, "'I am unsure if that was true'."],
+        vec![report, "“I am unsure if that was true.”"],
+        vec![report, "I am unsure if that was true"],
+        vec![report, "The weather changed.", doubt],
+        vec![report, q, doubt],
+        vec![report, "Cole opened the box.", doubt],
+        vec!["Cole opened the box. Dara opened the door.", doubt],
+        vec![report, "Dara opened the door. Cole opened the box.", doubt],
+    ] {
+        let mut chat = mind.presence("local");
+        chat.enable_roles();
+        for text in &history {
+            mind.hear_present(&mut chat, &bank, text).unwrap();
+        }
+        mind.hear_present(&mut chat, &bank, q).unwrap();
+        let r = chat.role_receipt().unwrap();
+        assert!(r.revisions.is_empty(), "{history:?} {r:?}");
+        assert_eq!(r.witnesses.len(), 1);
+        assert_eq!(r.witnesses[0].0, "dara");
+    }
+}
+
+#[test]
+fn uncertainty_reaches_inquiry_without_becoming_a_denial() {
+    let mut mind = open(&path("inquiry_source"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut chat = mind.presence("local");
+    chat.enable_roles();
+    let q = "Who opened the door?";
+    mind.hear_present(&mut chat, &bank, "Dara opened the door.")
+        .unwrap();
+    for (text, gap) in [
+        ("I doubt it happened.", Some("uncertain")),
+        ("Dara did not open the door.", Some("withdrawn")),
+        ("Dara opened the door.", None),
+        ("Cole opened the door.", Some("conflict")),
+        ("Actually, Jules opened the door.", None),
+    ] {
+        mind.hear_present(&mut chat, &bank, text).unwrap();
+        assert!(chat.role_inquiry().is_none());
+        mind.hear_present(&mut chat, &bank, q).unwrap();
+        let inquiry = chat.role_inquiry();
+        assert_eq!(inquiry.as_ref().map(|i| i.gap), gap, "{text}");
+        if let Some(i) = inquiry {
+            assert_eq!(mind.question_overlap(&i, q), 2);
+            assert_eq!(mind.question_overlap(&i, "Who opened the box?"), 1);
+            assert_eq!(mind.question_overlap(&i, "Who painted the box?"), 0);
+            assert_eq!(mind.question_overlap(&i, "Dara opened the door."), 0);
+        }
+    }
+}

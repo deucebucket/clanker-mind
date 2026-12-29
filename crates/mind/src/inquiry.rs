@@ -72,3 +72,24 @@ impl<R: Reader> Mind<R> {
             .len()
     }
 }
+
+#[cfg(feature = "experimental-presence")]
+impl crate::Presence {
+    /// Inspect an unresolved actor request after the turn, using only the
+    /// reported relation. Neither the proposed names nor a generated question
+    /// become evidence. The generator and ranker remain unchanged.
+    pub fn role_inquiry(&self) -> Option<Inquiry> {
+        let r = self.role_receipt()?;
+        let gap = match r.witnesses.len() {
+            1 => return None,
+            0 if r.revisions.iter().any(|s| s.resolved.is_none()) => "uncertain",
+            0 => "withdrawn",
+            _ => "conflict",
+        };
+        Some(Inquiry {
+            gap,
+            prior: true,
+            anchors: BTreeSet::from([r.action.clone(), r.object.clone()]),
+        })
+    }
+}

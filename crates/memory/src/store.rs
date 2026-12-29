@@ -1,7 +1,7 @@
 #[cfg(feature = "experimental-presence")]
 mod presence;
 #[cfg(feature = "experimental-presence")]
-pub use presence::{Disagreement, DreamBank, Local, PastForms, RoleReceipt};
+pub use presence::{Disagreement, DreamBank, Local, PastForms, RoleReceipt, Suspension};
 mod projection;
 pub use projection::{WebEdge, WebView};
 mod idle;

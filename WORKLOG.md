@@ -2,6 +2,16 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## Source doubt and the missing question · 29 Dec
+
+SER5 development trial for #89 on draft #82. A chat-local revision links the report turn, speaker doubt and fresh evidence without storing text. The question diagnostic now distinguishes conflict, withdrawal and unresolved doubt. The grammar covers a first-person uncertainty predicate referring to a single immediately preceding report. Another intervening question clears that focus. A first test accidentally asked a question before expressing doubt and failed. Separate tests now cover both sequences.
+
+On the original 240 questions, 16 reviewed verb contrasts plus this scope rule produced 72 correct name selections of 112 answerable under the offline preference, with zero unsupported name selections (previously 8). Default selection still chose no projected names. Passive and reworded requests remain uncovered. This replay preceded the additional quotation and denial safeguards.
+
+On the final build, tools/check_doubt.py ran 96 histories with frozen weights, six actor pairs in both orders across eight conditions. 84 matched both eligible names and gap status, 42/48 complete pairs. All 12 modal self-corrections retained stale support. Of 36 recognized conflicts or doubts, zero produced a complete interrogative draft containing a question word and an action or object anchor. No winner ended in a question mark, repeated a whole turn verbatim or answered with only the correct name. These checks cannot establish semantic correctness or rule out partial copying. Both feature configurations passed 15 presence tests and workspace all-feature Clippy passed. No live scoring or training change.
+
+Next measure transfer to unfamiliar uncertainty predicates and question forms without adding sentence triggers. Compare the generator's candidate coverage before changing any rank weights. Multiple-source dependencies and the locked evaluation remain open.
+
 ## Source-bound irregular denials · first controlled change
 
 Jerry's supplied *Deterministic Non-Neural Architectures for Multi-Turn Conversational Question Answering* motivates separating role support from surface preference. This trial addresses only part of T4 and T6. The mappings are taught explicitly. No claim that its full proposed architecture or reported benchmarks have been reproduced.

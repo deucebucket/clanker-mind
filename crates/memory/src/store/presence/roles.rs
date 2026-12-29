@@ -3,7 +3,27 @@
 use super::*;
 
 type Key = (String, String);
-type Witnesses = BTreeMap<(String, Option<String>), u64>;
+type Binding = (String, Option<String>);
+type Witnesses = BTreeMap<Binding, u64>;
+
+// A pronoun can only revise the immediately preceding single report. Keep
+// its identity separate from recency, which also changes on retrieval.
+type Focus = (Key, Binding);
+
+/// A source qualified a previous assertion without denying it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suspension {
+    /// Person named in the original report.
+    pub actor: String,
+    /// Time modifier of that report, if any.
+    pub when: Option<String>,
+    /// Earlier report and later qualification, in local user-turn order.
+    pub report: u64,
+    /// Turn on which certainty was withdrawn.
+    pub doubt: u64,
+    /// A fresh assertion or denial can settle this suspension.
+    pub resolved: Option<u64>,
+}
 
 #[derive(Default)]
 pub(super) struct Roles {
@@ -16,6 +36,8 @@ pub(super) struct Roles {
     pub receipt: Option<RoleReceipt>,
     differences: Vec<Disagreement>,
     retired: BTreeMap<Key, Witnesses>,
+    focus: Option<Focus>,
+    revisions: BTreeMap<Key, Vec<Suspension>>,
 }
 
 /// Provenance for an actor lookup. Multiple values leave the request open.
@@ -33,6 +55,8 @@ pub struct RoleReceipt {
     pub older: bool,
     /// Actors explicitly withdrawn and their withdrawal turns.
     pub withdrawn: Vec<(String, u64)>,
+    /// Source changes for this relation, including resolved uncertainty.
+    pub revisions: Vec<Suspension>,
 }
 
 // Joachim Lambek, The Mathematics of Sentence Structure (1958), §5 p.160,
@@ -105,6 +129,42 @@ fn relation(text: &str, p: &Parsed) -> Option<(Key, String, Option<String>)> {
         when,
     ))
 }
+// Narrow grammatical scope, not a keyword trigger. Require the speaker's
+// present uncertainty and a complete proposition about the previous report.
+// An omitted referent, another speaker or an embedded new event cannot bind.
+fn qualifies_previous(text: &str, p: &Parsed) -> bool {
+    if text.trim().starts_with(['\'', '’'])
+        || text
+            .trim()
+            .trim_end_matches(['.', '!'])
+            .ends_with(['\'', '’'])
+        || text
+            .trim()
+            .trim_end_matches(['.', '!'])
+            .chars()
+            .any(|c| !c.is_alphanumeric() && !c.is_whitespace() && !matches!(c, '\'' | '’'))
+    {
+        return false;
+    }
+    let words: Vec<_> = p.words.iter().map(|w| w.word.as_str()).collect();
+    let tail = match words.as_slice() {
+        ["i", "am", body @ ..] | ["i'm", body @ ..] => match body {
+            ["not", "sure" | "certain" | "confident", "if" | "whether" | "that", rest @ ..]
+            | ["uncertain" | "unsure", "if" | "whether", rest @ ..] => rest,
+            _ => return false,
+        },
+        ["i", "doubt", rest @ ..] => rest,
+        _ => return false,
+    };
+    matches!(
+        tail,
+        [
+            "that" | "this" | "it",
+            "is" | "was",
+            "true" | "correct" | "accurate"
+        ] | ["that" | "this" | "it", "happened"]
+    )
+}
 impl Roles {
     pub(super) fn lookup(&self, text: &str, p: &Parsed) -> Option<RoleReceipt> {
         if !self.enabled || !p.question {
@@ -130,10 +190,19 @@ impl Roles {
             .collect();
         let withdrawn = self.retired.get(&key).map(collect).unwrap_or_default();
         let witnesses = collect(found);
-        if witnesses.is_empty() && withdrawn.is_empty() {
+        let revisions: Vec<_> = self
+            .revisions
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter(|r| when.is_none() || r.when == when)
+            .cloned()
+            .collect();
+        if witnesses.is_empty() && withdrawn.is_empty() && revisions.is_empty() {
             return None;
         }
         Some(RoleReceipt {
+            revisions,
             withdrawn,
             bindings,
             action: key.0,
@@ -142,6 +211,37 @@ impl Roles {
             witnesses,
         })
     }
+    fn settle(&mut self, key: &Key, actor: &Binding, repair: bool) -> bool {
+        let mut changed = false;
+        if let Some(log) = self.revisions.get_mut(key) {
+            for r in log {
+                if r.resolved.is_none() && r.when == actor.1 && (repair || r.actor == actor.0) {
+                    changed = true;
+                    r.resolved = Some(self.turn);
+                }
+            }
+        }
+        changed
+    }
+
+    fn suspend(&mut self, (key, actor): Focus) {
+        let Some(report) = self
+            .recent
+            .get_mut(&key)
+            .or_else(|| self.older.get_mut(&key))
+            .and_then(|w| w.remove(&actor))
+        else {
+            return;
+        };
+        self.revisions.entry(key).or_default().push(Suspension {
+            actor: actor.0,
+            when: actor.1,
+            report,
+            doubt: self.turn,
+            resolved: None,
+        });
+    }
+
     fn retract(&mut self, text: &str, p: &Parsed) {
         let Some((words, when)) = scope(text, p) else {
             return;
@@ -169,13 +269,14 @@ impl Roles {
             });
         {
             let key = (past, object.word.clone());
+            let id = (head.word.clone(), when.clone());
+            let was_suspended = self.settle(&key, &id, false);
             if let Some(w) = self
                 .recent
                 .get_mut(&key)
                 .or_else(|| self.older.get_mut(&key))
             {
-                let id = (head.word.clone(), when.clone());
-                if w.remove(&id).is_some() {
+                if w.remove(&id).is_some() || was_suspended {
                     self.retired.entry(key).or_default().insert(id, self.turn);
                 }
             }
@@ -186,6 +287,7 @@ impl Roles {
             return;
         }
         self.turn += 1;
+        let previous = self.focus.take();
         self.differences = compare_self(text, base, self.turn);
         let p = tag(text, &base.kinds);
         self.receipt = self.lookup(text, &p);
@@ -212,6 +314,11 @@ impl Roles {
         if p.question || crate::boundary(text) != crate::Boundary::Closed {
             return;
         }
+        let single = sentences(text.trim()).count() == 1;
+        if let Some(focus) = previous.filter(|_| single && qualifies_previous(text, &p)) {
+            self.suspend(focus);
+            return;
+        }
         for sentence in sentences(text) {
             // A discourse repair must supply a complete replacement relation.
             // A second ordinary assertion stays ambiguous.
@@ -228,10 +335,14 @@ impl Roles {
                 continue;
             }
             if let Some((key, name, when)) = relation(body, &p) {
+                let actor = (name, when.clone());
+                if single {
+                    self.focus = Some((key.clone(), actor.clone()));
+                }
+                self.settle(&key, &actor, repair.is_some());
                 self.touched.insert(key.clone(), self.turn);
                 let prior = self.older.remove(&key).unwrap_or_default();
                 let active = self.recent.entry(key.clone()).or_insert(prior);
-                let actor = (name, when.clone());
                 if repair.is_some() {
                     for name in active.keys().filter(|n| n.1 == when && **n != actor) {
                         self.retired

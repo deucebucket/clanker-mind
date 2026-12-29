@@ -42,12 +42,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             chat = fresh(&m);
             continue;
         }
-        let trace = args.get(4).is_some_and(|s| s == "trace");
+        let gaps = args.get(4).is_some_and(|s| s == "gaps");
+        let trace = gaps || args.get(4).is_some_and(|s| s == "trace");
         let listen = trace && text.starts_with("~ ");
         m.compose_replies(!listen);
         let text = if listen { &text[2..] } else { &text };
         let reply = m.hear_present(&mut chat, &bank, text)?;
         if listen {
+            continue;
+        }
+        if gaps {
+            let gap = chat.role_inquiry();
+            let overlap = |text: &str| gap.as_ref().map_or(0, |i| m.question_overlap(i, text));
+            let reason = gap.as_ref().map_or("-", |i| i.gap);
+            let any = reply
+                .drafts
+                .iter()
+                .map(|d| overlap(&d.text))
+                .max()
+                .unwrap_or(0);
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let names = chat
+                .role_receipt()
+                .map(|r| r.witnesses.clone())
+                .unwrap_or_default();
+            println!("{names:?}\t{reason}\t{any}\t{}\t{said:?}", overlap(said));
             continue;
         }
         if args.get(4).is_some_and(|s| s == "trace") {
