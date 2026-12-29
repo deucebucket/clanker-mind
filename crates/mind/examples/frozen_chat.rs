@@ -74,6 +74,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if args.iter().any(|s| s == "--ground-names") {
                 chat.ground_names();
             }
+            if args.iter().any(|s| s == "--name-slot") {
+                chat.name_slot();
+            }
             for (i, line) in naming.lines().enumerate() {
                 let (a, b) = line.split_once('\t').expect("missing contrast");
                 assert!(chat.naming_lesson(i as u64, a, b), "lesson {}", i + 1);

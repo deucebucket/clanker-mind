@@ -27,6 +27,10 @@ impl Presence {
     pub fn ground_names(&mut self) {
         self.local.as_mut().unwrap().ground_names();
     }
+    /// Compare single values on their reviewed relation in isolated trials.
+    pub fn name_slot(&mut self) {
+        self.local.as_mut().unwrap().name_slot();
+    }
     /// Compare different requests about the same subject in an offline trial.
     pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
         self.local

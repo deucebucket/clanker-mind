@@ -385,7 +385,11 @@ impl<R: Reader> Mind<R> {
         if let Some((term, _, _)) = self.store.reviewed_name(cue.text) {
             if !drafts.iter().any(|d| d.text.eq_ignore_ascii_case(term)) {
                 let mut suggestion = self.weighed(cue.state, cue, 0.0, term.to_owned())?;
-                suggestion.answers += self.store.naming_support(cue.text);
+                let (support, cohesion) = self.store.naming_support(cue.text);
+                suggestion.answers += support;
+                if let Some(value) = cohesion {
+                    suggestion.holds = value;
+                }
                 drafts.push(suggestion);
             }
         }

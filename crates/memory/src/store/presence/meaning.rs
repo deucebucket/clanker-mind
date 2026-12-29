@@ -4,6 +4,8 @@ use super::*;
 
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
+    slot: bool,
+    scopes: BTreeMap<u64, BTreeSet<Pair>>,
     grounded: bool,
     neighbors: BTreeMap<u64, BTreeSet<Pair>>,
     naming: BTreeMap<u64, BTreeMap<String, i32>>,
@@ -42,6 +44,28 @@ fn adjacent(text: &str) -> BTreeSet<Pair> {
         .windows(2)
         .map(|w| (w[0].clone(), w[1].clone()))
         .collect()
+}
+
+// A question word or participant can govern a distant operation. Record
+// the directional relation only. Do not keep the intervening words.
+fn scopes(text: &str) -> BTreeSet<Pair> {
+    let mut governor = None;
+    let mut result = BTreeSet::new();
+    for w in text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+    {
+        let word = w.to_lowercase();
+        let part = crate::tagger::closed(&word);
+        if part == Some(Part::Asker)
+            || (governor.is_none() && matches!(part, Some(Part::Speaker | Part::Listener)))
+        {
+            governor = Some(word);
+        } else if let Some(head) = &governor {
+            result.insert((head.clone(), word));
+        }
+    }
+    result
 }
 
 impl Meanings {
@@ -134,6 +158,13 @@ impl Meanings {
             .symmetric_difference(&no)
             .map(|word| (word.clone(), if yes.contains(word) { 1 } else { -1 }))
             .collect();
+        self.scopes.insert(
+            id,
+            scopes(naming)
+                .into_iter()
+                .filter(|(_, word)| delta.get(word) == Some(&1))
+                .collect(),
+        );
         let other_pairs = adjacent(other);
         self.neighbors.insert(
             id,
@@ -157,6 +188,7 @@ impl Meanings {
         let mut clues = BTreeSet::new();
         let mut vote = 0i64;
         let pairs = adjacent(question);
+        let relations = scopes(question);
         let mut positioned = false;
         for word in tokenize(question).collect::<BTreeSet<_>>() {
             if self.accepted.contains_key(&word) {
@@ -171,10 +203,14 @@ impl Meanings {
             if support.abs() >= 2 {
                 vote += support;
                 if support > 0
-                    && self.neighbors.values().any(|examples| {
-                        examples
-                            .intersection(&pairs)
-                            .any(|(a, b)| a == &word || b == &word)
+                    && self.neighbors.iter().any(|(id, examples)| {
+                        (!self.slot
+                            || self.scopes[id]
+                                .intersection(&relations)
+                                .any(|(_, operation)| operation == &word))
+                            && examples
+                                .intersection(&pairs)
+                                .any(|(a, b)| a == &word || b == &word)
                     })
                 {
                     positioned = true;
@@ -212,6 +248,11 @@ impl Local {
     pub fn ground_names(&mut self) {
         self.meanings.get_or_insert_with(Meanings::default).grounded = true;
     }
+    /// Compare a supported, one-word projection as an atomic value.
+    pub fn name_slot(&mut self) {
+        self.ground_names();
+        self.meanings.as_mut().unwrap().slot = true;
+    }
     /// Inspect the same projection before the turn commits.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.meanings.as_ref()?.identify(question)
@@ -227,17 +268,17 @@ impl Local {
 impl MemoryStore {
     /// Dice overlap times mean information in the settled voice. Unseen
     /// words give no weight. This is a score, not a factual probability.
-    pub fn naming_support(&self, question: &str) -> f64 {
+    pub fn naming_support(&self, question: &str) -> (f64, Option<f64>) {
         let Some(m) = self
             .local
             .as_ref()
             .and_then(|l| l.meanings.as_ref())
             .filter(|m| m.grounded)
         else {
-            return 0.;
+            return (0., None);
         };
-        let Some((term, _, _)) = m.identify(question) else {
-            return 0.;
+        let Some((term, _, matched)) = m.identify(question) else {
+            return (0., None);
         };
         let evidence = &m.accepted[term].1;
         let words: BTreeSet<_> = tokenize(question)
@@ -255,7 +296,11 @@ impl MemoryStore {
             .intersection(evidence)
             .filter_map(|w| self.all.voice.subject_information(w))
             .sum();
-        2. * information / (words.len() + evidence.len()) as f64
+        let scale = 2. / (words.len() + evidence.len()) as f64;
+        // A label has no internal joins. Score how tightly the reviewed
+        // definition and this request fit instead. Zero support cannot qualify.
+        let cohesion = (m.slot && information > 0.).then(|| (matched as f64 * scale).ln());
+        (information * scale, cohesion)
     }
     /// Local suggestion, source visitor turn and count of distinct clues.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
@@ -493,20 +538,29 @@ mod naming_tests {
         assert_eq!(m.identify(good), Some(("ravell", 1, 2)));
         assert!(m.identify(displaced).is_none());
         assert!(m.identify(incidental).is_none());
-        assert!(m.identify("Which glorp fits copper copper copper?").is_none());
+        assert!(m
+            .identify("Which glorp fits copper copper copper?")
+            .is_none());
         m.observe("A ravell is a copper wheel beside a garden shed.");
         assert!(m.review("ravell", 2, 2, true));
         assert!(m.identify(good).is_none());
-        assert_eq!(m.identify("Which glorp fits a copper wheel beside a garden shed?"),
-            Some(("ravell", 2, 5)));
+        assert_eq!(
+            m.identify("Which glorp fits a copper wheel beside a garden shed?"),
+            Some(("ravell", 2, 5))
+        );
         assert!(m.review("ravell", 2, 3, false));
-        assert!(m.identify("Which glorp fits a copper wheel beside a garden shed?").is_none());
+        assert!(m
+            .identify("Which glorp fits a copper wheel beside a garden shed?")
+            .is_none());
     }
 
     #[test]
     fn grounding_preserves_competition_between_reversed_roles() {
         for reversed in [false, true] {
-            let mut m = Meanings {grounded: true, ..Default::default()};
+            let mut m = Meanings {
+                grounded: true,
+                ..Default::default()
+            };
             lesson(&mut m, 1);
             lesson(&mut m, 2);
             let mut declarations = [
@@ -516,13 +570,55 @@ mod naming_tests {
             if reversed {
                 declarations.reverse();
             }
-            for (i,(label, text)) in declarations.into_iter().enumerate() {
+            for (i, (label, text)) in declarations.into_iter().enumerate() {
                 m.observe(text);
-                assert!(m.review(label, i as u64+1, 1, true));
+                assert!(m.review(label, i as u64 + 1, 1, true));
             }
-            assert!(m.identify("Which glorp describes a bird chasing a cat?").is_none());
-            assert!(m.identify("Which glorp describes a cat chasing a bird?").is_none());
+            assert!(m
+                .identify("Which glorp describes a bird chasing a cat?")
+                .is_none());
+            assert!(m
+                .identify("Which glorp describes a cat chasing a bird?")
+                .is_none());
         }
+    }
+
+    #[test]
+    fn naming_operation_requires_compatible_question_and_neighbor_in_one_lesson() {
+        let mut m = Meanings {grounded:true, ..Default::default()};
+        assert!(m.lesson(11, "What did I call the paper kite?", "Where did I fly the paper kite?"));
+        assert!(m.lesson(12, "What do you call the tall ship?", "Where do you keep the tall ship?"));
+        m.observe("A vilven is a metal lantern with a glass door.");
+        assert!(m.review("vilven",1,1,true));
+        let description = "What did I call the metal lantern with a glass door?";
+        let shifted = "Can I call the metal lantern with a glass door safe?";
+        assert!(m.identify(shifted).is_some());
+        m.slot = true;
+        assert_eq!(m.identify(description),Some(("vilven",1,4)));
+        assert!(m.identify(shifted).is_none());
+        assert!(m.identify("Does the metal lantern with a glass door need a call?").is_none());
+        assert!(m.review("vilven",1,2,false));
+        assert!(m.identify(description).is_none());
+    }
+
+    #[test]
+    fn reviewed_request_patterns_refresh_by_source_without_phrases() {
+        let mut m = Meanings {grounded:true, slot:true, ..Default::default()};
+        for i in 1..=2 {
+            lesson(&mut m,i);
+        }
+        for i in 0..32 {
+            assert!(m.lesson(1, "Which glorp fits the woven bag?", "Which dye fits the woven bag?"));
+            assert_eq!(m.scopes[&1].len(),1);
+            assert_eq!(m.neighbors[&1].len(),2);
+            m.observe("A naver is a smooth copper wheel.");
+            assert!(m.review("naver",i+1,i+1,true));
+            assert_eq!(m.identify("Which glorp fits a smooth copper wheel?"), Some(("naver",i+1,3)));
+        }
+        assert!(m.lesson(1, "Which dye suits the wheel?", "Which glorp suits the wheel?"));
+        assert!(m.identify("Which glorp fits a smooth copper wheel?").is_none());
+        assert!(m.scopes[&1].iter().all(|(_,word)| word!="glorp"));
+        assert!(m.neighbors[&1].iter().all(|(a,b)| a!="glorp" && b!="glorp"));
     }
 
     #[test]
