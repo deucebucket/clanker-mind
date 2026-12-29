@@ -299,3 +299,11 @@ PASS on SER5 using disposable copies of the frozen development weights. Run carg
 - tools/check_ui.py passed ten viewport sizes in both motion modes, simulated build drift and reload, 76 dashboard comparisons and the chat controls.
 
 NOT RUN automatic training from owner feedback (#4). Reply quality and filler loops remain open in #62. No scoring or weight policy changed. Roll back to 093e07b for the prior server, retaining the existing private data and sidecars. That version resumes numeric-only logging.
+
+## 2026-12-29 · Mechanical brain and conversation layout (#74)
+
+At 1280 × 820 the original 60% instrument pane left 512 px for chat. The running path count touched the clock. The revised panel reserves up to 47% on ordinary desktops with a 350 px minimum and 780 px cap. At that viewport it gives the conversation about 678 px. Phones use 30% of the viewport height for the brain with bounds for short and tall displays. The new-chat action sits alongside the tabs. The mechanical bearings stay registered to the image. Screen-space labels and connector ends fit around them. Selected readings scroll independently, and the graph and evidence occupy separate rows.
+
+Run tools/check_layout.py with Python Playwright, a frozen development word file and an optional screenshot filename prefix on SER5. The initial run exposed 17 views with clipped graph words or overlapping evidence. Visual inspection also caught a malformed compact decimal, unreadable short-window labels and a partial third line. PASS after correction for 18 sizes × 4 views with a real embedded page, synthetic large readings, long words, 24 drafts and expanded evidence. The test selects the long node and checks that its full text survives. The 320 px reset restores the empty view. The test uses a disposable copy and does not send any visitor text.
+
+PASS tools/check_ui.py for both motion modes, ten sizes and 76 dashboard comparisons. PASS tools/check_web.py for all three layers, geometric separation, keyboard selection and Escape at 1280 × 800 and 390 × 844. Physical keyboards and other browser engines NOT RUN. Rollback is the UI from 39af71e. No change to engine, learning, ranking, memory, feedback, background cycles or response timing.
