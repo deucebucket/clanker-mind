@@ -144,6 +144,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>400,921 turns passed with their groups, including 166,581 of 4–12 words and 173,358 of 13–29 words. Separately, 857 of 2,641 tutoring groups passed the structure and contrast checks. The five novels yielded 23,112 passages.</p>
       <p>Adding 112 damaged exchanges, an unfinished paragraph tail and a broken tutor comparison to a controlled training run left all three learned files byte-identical to the clean run. In another test, 150 unreviewed chat turns left the voice and grammatical role weights unchanged across a restart. Word associations still changed.</p>
     </details>
+    <h3 id="sources">Training source review <small class="below">29 Dec · on hold</small></h3>
+    <div class="checks">
+      <div><b>78,105</b>Additional dialogue groups after checks for structure and duplicates</div>
+      <div><b>133,054</b>Additional passages from ten more books</div>
+      <div><b>4 files</b>Dialogue variants with no further distinct groups</div>
+      <div><b>299,983 / 407,141</b>Shortened samples that still passed after adding a period</div>
+    </div>
+    <p class="note">No additional material was taught. Cutting a line in half can leave a valid sentence. This challenge shows why an ending mark cannot verify the source. <a href="https://github.com/deucebucket/clanker-mind/pull/71">Audit method</a></p>
+    <details><summary>How the comparison works</summary>
+      <p>Six dialogue files and fifteen books yielded 834,498 conversation turns and 155,405 book passages for possible review. The extra dialogue pool contains 433,589 of those turns. We counted complete groups once after normalizing case and whitespace. Different groups can share lines, and related sources can share authors or generation methods.</p>
+      <p>We separately took the first half of each eligible line of at least twelve words, kept cuts ending in a letter, added a period and tested the boundary again. These altered examples were discarded. Original context and source review are still necessary.</p>
+    </details>
     <h3 id="inquiry">Missing information <small>29 Dec · observation only</small></h3>
     <div class="checks">
       <div><b>84 / 144</b>Controlled turns with a possible gap</div>
