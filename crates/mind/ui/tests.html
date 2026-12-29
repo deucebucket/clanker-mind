@@ -92,6 +92,27 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
         <p class="note">This experiment used the December 26 voice before the new parser. Blind quality and exact copying for combined recall are unmeasured. It remains off by default. <a href="/test-results.json" download="clanker-web.json">Download aggregate data</a></p>
       </details>
     </div>
+    <h3 id="context">Whole conversation <small class="below">29 Dec · failed context check</small></h3>
+    <p>When two people trade places in a story, can Clanker tell who ends up with the book?</p>
+    <div class="checks">
+      <div><b>56 / 112</b>Correct full answers preferred by the answer-fit score</div>
+      <div><b>0 / 56</b>Pairs correct in both directions</div>
+      <div><b>0 / 16</b>Longer pairs correct with the clue early or late</div>
+      <div><b>5 / 56</b>Pairs where the top generated reply changed at all</div>
+    </div>
+    <p class="note">Eight name pairs appeared in seven forms including transfer, denial, correction and paraphrase. Each test reversed ownership and kept both names. The first three measures compare two complete candidate answers. The last checks the winning free draft independently. Changing a reply alone does not show it was correct.</p>
+    <details><summary>What did learning a saying change?</summary>
+      <p>On a small controlled vocabulary, 24 readings raised the score of “A penny saved is a penny earned” from −22.91 to −14.18. The version ending in “spent” reached −18.29. These scores sum log probabilities over eight transitions including punctuation. Higher scores mean more familiar word order.</p>
+      <p>The unrelated opening “The quiet river” gave “earned” the same 4.11 advantage over “spent”. This is evidence of learning local order. Understanding the saying remains unproven.</p>
+    </details>
+    <h3 id="idle-test">Idle associations <small>29 Dec · frozen weights</small></h3>
+    <div class="checks">
+      <div><b>2,000 / 2,000</b>Checks with a path and generated words</div>
+      <div><b>1,132</b>Distinct three-word paths</div>
+      <div><b>2,000</b>Distinct generated fragments</div>
+      <div><b>0.342 ms</b>95th percentile time in memory</div>
+    </div>
+    <p class="note">These checks used one frozen memory on SER5. Timing excludes disk and network. Variety does not measure coherence. The shared log displays idle output and never trains the mind.</p>
     <h3 id="ranking">Choosing a draft <small class="below">29 Dec · rejected change</small></h3>
     <p>Does discounting words repeated from the current remark help Clanker pick a better answer?</p>
     <div class="checks">

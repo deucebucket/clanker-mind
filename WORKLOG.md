@@ -194,3 +194,29 @@ mkdir -p scratch
 TMPDIR="$PWD/scratch" systemd-run --user --scope -p CPUQuota=230% -p CPUWeight=idle -p MemoryMax=5100M -p MemorySwapMax=0 nice -n 19 ionice -c3 python3 tools/brain_lanes.py --weights full.words --lanes 4 --jobs 2 --turns 18
 python3 -m unittest discover -s tools -p test_brain_lanes.py
 ```
+
+## 2026-12-29 · Full inputs and whole answers (#65)
+
+**FAIL against role reversal.** Run `cargo run --release --example context_trial -- full.words clanker` on the 496 MiB frozen development copy. This passes the complete text, including the question, into the engine, subject and cue. It compares the existing answering term on two complete competing answers, then independently generates and selects from actual drafts. It uses no chat history, per-turn training, fact override or prior-draft penalty.
+
+| Construction | Correct answer-fit choices | Both directions correct | Changed free winner |
+|---|---:|---:|---:|
+| Single sentence | 8/16 | 0/8 | 1/8 |
+| Transfer between people | 8/16 | 0/8 | 2/8 |
+| Explicit negation | 8/16 | 0/8 | 2/8 |
+| Correction | 8/16 | 0/8 | 0/8 |
+| Paraphrase | 8/16 | 0/8 | 0/8 |
+| Evidence before distractors | 8/16 | 0/8 | 0/8 |
+| Evidence after distractors | 8/16 | 0/8 | 0/8 |
+
+No ties. No free winner exactly matched the reference. Among the longer prompts the Jerry answer scored −0.78818753 and the Brian answer −0.79053168 either way. A different free answer does not establish understanding. Short synthetic passages do not test sustained multi-turn planning.
+
+**PASS for local learning, FAIL for contextual discrimination.** Run `cargo test --release -p clanker-memory --lib saying_learning -- --nocapture`. Begin with four equally exposed lines, train one 24 more times. Sum all eight smoothed word-order log scores from Voice::joins, including the closing mark. This diagnostic includes the opening join even though reading alone trains START and chat uses TURN. It is distinct from the final draft score. The target and alternative went from −22.911913 each to −14.179872 and −18.286493. Two unrelated controls went from −23.600264 each to −19.024977 and −23.131598. The same 4.106621 margin survives the wrong opening.
+
+## 2026-12-29 · Idle output and visible evidence (#10, #11, #59)
+
+**PASS on frozen weights.** Run `cargo run --release --example reflection_trial -- full.words`. Across 2,000 deterministic ticks there were 2,000 supported paths, 1,132 distinct paths and 2,000 distinct voiced fragments. Memory-only p50/p95/max measured 269/342/930 microseconds. Diversity cannot establish meaning. The rotation test initially lacked unrelated background mass, which made the intended hub less informative than other valid paths. Adding unrelated observations restored the intended contrast.
+
+The worker skips busy periods, probes up to 64 starting words, explores at most eight eligible starts and 512 two-link paths, drops the mind lock before persistence and never teaches from its output. It discounts fresh observations and avoids rare words. This reduces exposure risk without guaranteeing that an individual word or combination cannot recur. The shared append-only log is a separate output, excluded from learned-state snapshots. It uses stable byte positions and bounded reads. No automatic expiry. At one 100-byte record every three seconds this is roughly 1.05 GB per year.
+
+**PASS on SER5 Chromium.** Two independent visitors saw the same generated fragment. Local pause left the second browser updating. The unsent chat draft survived changing views. Pagination and restart worked with an extended test journal. The full weights had an identical digest after both runs. Ten viewport sizes and both motion settings cover the mechanical display, the new tab, real chat and score details. The UI distinguishes grammar from emotional classification and marks the parser's uncertain positions. A clear tag is a parser judgment, not measured accuracy.

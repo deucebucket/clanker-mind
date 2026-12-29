@@ -36,7 +36,9 @@ Agreed with the owner on 2026-12-25: "make sure it doesnt sway". Check every cha
 3. Learned weights propose the next words.
 4. VADUGWI chooses between the drafts.
 
-`crates/mind/tests/direction.rs` fails if a piece of any sentence reaches the disk, or if the classes differ from the engine's.
+`crates/mind/tests/direction.rs` fails if a piece of a training sentence reaches learned storage, or if the classes differ from the engine's.
+
+**Shared idle output, 2026-12-29**. The owner requested a persistent public Thoughts tab. The web server writes its generated fragments to a separate `<weights>.thoughts` journal. Never pass it to the learner, scorer, replay, bench, or memory snapshot tools. Deploys preserve it on the data volume. It grows over time and needs separate monitoring and backup. Test with `python3 tools/check_thoughts.py full.words` using frozen development weights.
 
 **The owner's rules**
 

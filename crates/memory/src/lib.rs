@@ -28,6 +28,6 @@ mod web;
 pub use claims::{Ask, Owner};
 pub use company::Subject;
 pub use passages::passages;
-pub use store::{Cue, Entry, Filled, Link, MemoryStore, OpenError, Recalled};
+pub use store::{Cue, Entry, Filled, Link, MemoryStore, OpenError, Recalled, Reflection};
 pub use tagger::{tag, Kinds, Parsed, Part, Phrase, Tagged};
 pub use voice::{Fluency, Marked};

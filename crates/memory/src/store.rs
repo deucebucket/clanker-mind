@@ -99,6 +99,22 @@ pub struct Recalled {
     pub theirs: bool,
 }
 
+/// Bounded indirect associations inspected during one idle reflection.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Reflection {
+    /// Two-link candidate paths inspected.
+    pub checked: usize,
+    /// Indirect targets supported by at least two distinct middle words.
+    pub inferred: usize,
+    /// Strongest supported indirect target, or zero when none was found.
+    pub strength: f64,
+    /// A strongest supported two-link association, or a positive fallback
+    /// path when no target has multiple independent supports.
+    pub path: Vec<String>,
+    /// Words recalled by the settled voice along `path`, when available.
+    pub fragment: Vec<String>,
+}
+
 /// What prompts a recall.
 #[derive(Clone, Copy, Debug)]
 pub struct Cue<'a> {
@@ -341,6 +357,21 @@ pub struct MemoryStore {
 }
 
 impl MemoryStore {
+    /// Inspect a small rotating slice of learned word associations without
+    /// changing stored memory. Inferences are returned for this tick only.
+    pub fn reflect(&self, tick: u64) -> Reflection {
+        let (checked, inferred, strength, path) =
+            self.all.company.reflect(&self.fresh.company, tick);
+        let fragment = self.all.voice.reflect(&path, tick, &self.fresh.voice);
+        Reflection {
+            checked,
+            inferred,
+            strength,
+            path,
+            fragment,
+        }
+    }
+
     /// Open the weights at `path`, or start with none if absent.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, OpenError> {
         let path = path.as_ref().to_owned();
@@ -988,6 +1019,23 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
 #[cfg(test)]
 mod topic_tests {
     use super::*;
+
+    #[test]
+    fn reflection_has_no_text_or_fragment_when_memory_has_no_settled_words() {
+        let store = MemoryStore {
+            path: PathBuf::new(),
+            all: Weights::default(),
+            fresh: Weights::default(),
+            settled: 0,
+            durable: false,
+        };
+        let reflection = store.reflect(0);
+        assert_eq!(reflection.checked, 0);
+        assert_eq!(reflection.inferred, 0);
+        assert_eq!(reflection.strength, 0.0);
+        assert!(reflection.path.is_empty());
+        assert!(reflection.fragment.is_empty());
+    }
 
     #[test]
     fn keeps_novel_is_opt_in_and_does_not_abate_other_reply_words() {

@@ -19,6 +19,7 @@ SIZES = [(320, 568), (390, 844), (430, 932), (699, 780), (700, 750),
 def verify(page, url, folder):
     errors = []
     real_replies = []
+    events = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     def inspect_real_reply(response):
         if response.ok and response.url.endswith("/hear") and response.request.method == "POST":
@@ -27,8 +28,42 @@ def verify(page, url, folder):
                 real_replies.append(payload["reply"])
     page.on("response", inspect_real_reply)
     page.set_default_timeout(8000)
+    brain_keys = ("hear", "you", "feel", "web", "memory", "aim", "judge", "voice", "learn")
+    brain_snapshots = []
+
+    def level(key):
+        value = page.locator(f'#sites .site[data-key="{key}"]').get_attribute("data-level")
+        assert value is not None, f"missing data-level for {key}"
+        value = float(value)
+        assert 0 <= value <= 1, (key, value)
+        return value
+
+    def check_brain_idle():
+        assert page.locator("#brain image").get_attribute("href") == "/mechanism-v1.webp"
+        assert page.locator("#brain image").evaluate("""async el => {
+          const image = new Image(); image.src = el.href.baseVal;
+          await image.decode(); return image.naturalWidth > 0;
+        }""")
+        assert page.locator("#sites .site").count() == len(brain_keys)
+        assert {page.locator("#sites .site").nth(i).get_attribute("data-key")
+                for i in range(len(brain_keys))} == set(brain_keys)
+        assert all(level(key) == 0 for key in brain_keys)
+
+    def check_brain_reply(heard, recalled, draft_count, chosen):
+        levels = {key: level(key) for key in brain_keys}
+        measured, ties_added = events[-1]
+        assert type(measured) is bool
+        assert type(ties_added) is int and ties_added >= 0
+        assert (levels["hear"] > 0) == heard
+        assert (levels["web"] > 0) == bool(recalled)
+        assert (levels["voice"] > 0) == bool(draft_count)
+        assert (levels["judge"] > 0) == bool(chosen and draft_count > 1)
+        assert (levels["learn"] > 0) == bool(measured or ties_added > 0)
+        brain_snapshots.append(levels)
+
     page.goto(url + "/#owner=" + (folder / "owner.key").read_text())
     page.wait_for_selector("#stats b",state="attached")
+    check_brain_idle()
     page.locator("#who").fill("Example")
     page.locator("#text").fill("My name is Orion.")
     page.locator("#send").click()
@@ -38,6 +73,12 @@ def verify(page, url, folder):
     page.wait_for_selector(".own .rate")
     assert "Orion" in page.locator(".own .words").last.inner_text()
     assert real_replies, "real /hear response was not observed"
+    roles = page.locator(".categories").last
+    roles.locator("summary").click()
+    assert "what · asker" in roles.inner_text().lower()
+    assert "my · speaker" in roles.inner_text().lower()
+    assert "null" not in roles.inner_text().lower()
+    roles.locator("summary").click()
     for draft in real_replies[-1]["drafts"]:
         parts = draft.get("contributions")
         assert isinstance(parts, dict) and parts, draft
@@ -124,17 +165,34 @@ def verify(page, url, folder):
                  for i in range(12)]
         reply = dict(said=drafts[-1], drafts=drafts, recalled=links, minded=[],
                      heard=[126]*7, own=[130]*7, wanted=[166]*7, speaker=[144]*7)
+        measured = "unmeasured" not in calls[-1]
+        ties_added = 0 if "no-ties-added" in calls[-1] else (7 if "many-ties" in calls[-1] else 2)
+        # Use distinct signals per fixture; the visualization must reflect the
+        # returned event magnitudes instead of painting every site identically.
+        shift = (sum(calls[-1].encode("utf-8")) % 25) - 12
+        reply.update(heard=[126 + shift, 110, 90, 125, 135, 145, 155],
+                     own=[130 - shift, 115, 95, 130, 140, 150, 160],
+                     wanted=[166 + shift, 120, 100, 135, 145, 155, 165],
+                     speaker=[144 - shift, 130, 110, 145, 155, 165, 175])
         if "unicode" in calls[-1]:
             drafts[-1]["text"] = "É漢字🧠" * 128
         if "silence" in calls[-1]:
             reply.update(said=None, drafts=[], recalled=[], wanted=None)
-        route.fulfill(json=dict(reply=reply, used=used, state=state, parts=[], id=None))
+            measured, ties_added = False, 0
+        if "no-recall" in calls[-1]:
+            reply["recalled"] = []
+        route.fulfill(json=dict(reply=reply, used=used, state=state, parts=[], id=None,
+                                measured=measured, ties_added=ties_added))
+        events.append((measured, ties_added))
 
     page.route("**/hear", answer)
     for reduced in [False, True]:
         page.emulate_media(reduced_motion="reduce" if reduced else "no-preference")
         page.goto(url)
         page.wait_for_selector("#stats b",state="attached")
+        mechanism = page.request.get(url + "/mechanism-v1.webp")
+        assert mechanism.ok and "image/webp" in mechanism.headers.get("content-type", "")
+        check_brain_idle()
         assert not page.locator("#shelfbtn").is_visible()
         for width,height in SIZES:
             page.set_viewport_size(dict(width=width, height=height))
@@ -143,6 +201,16 @@ def verify(page, url, folder):
             assert page.locator("#text").bounding_box()["width"] >= 90, width
             assert page.locator("#log").bounding_box()["height"] > 40, (width,height)
         page.set_viewport_size(dict(width=1280, height=800))
+        for width, height in SIZES:
+            page.set_viewport_size(dict(width=width, height=height))
+            attr = "data-tab" if width < 700 else "data-view"
+            page.locator(f"button[{attr}=thoughts]").click()
+            expect(page.locator("#journalstatus")).to_have_text("No idle thoughts recorded yet.")
+            assert not page.locator("#say").is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.locator(f"button[{attr}=chat]").click()
+            assert page.locator("#say").is_visible()
+        page.set_viewport_size(dict(width=1280, height=800))
         # Freeze the illustration timers. A complete reply must be available
         # even if the first animation never finishes.
         page.evaluate("""() => { window.setTimeout = () => 1; }""")
@@ -150,6 +218,7 @@ def verify(page, url, folder):
             page.locator("#text").fill(f"turn {i}")
             page.locator("#text").press("Enter")
             page.wait_for_selector("#send:enabled")
+            check_brain_reply(True, True, 24, True)
             assert page.locator(".own").count() == i+1
             assert page.locator(".own .words").last.text_content() == "Sample 23 " + "detail "*32
             assert page.locator(".draft").count() == 24
@@ -188,6 +257,7 @@ def verify(page, url, folder):
         page.locator("#text").fill("silence")
         page.locator("#send").click()
         page.wait_for_selector(".quiet")
+        check_brain_reply(True, False, 0, False)
         page.set_viewport_size(dict(width=1280, height=800))
         assert not page.locator("#network path").count()
         assert not page.locator(".draft").count()
@@ -195,6 +265,7 @@ def verify(page, url, folder):
         page.locator("#text").fill("single")
         page.locator("#send").click()
         page.wait_for_selector(".draft")
+        check_brain_reply(True, True, 1, True)
         assert "One draft" in page.locator("#score-compare").inner_text()
         assert "no other draft" in page.locator("#score-compare").inner_text()
         page.locator("#text").fill("partial")
@@ -202,6 +273,13 @@ def verify(page, url, folder):
         page.wait_for_selector("#send:enabled")
         page.locator(".draft").last.press("Enter")
         assert "Some score terms were missing" in page.locator("#score-compare").inner_text()
+        page.locator("#text").fill("unmeasured")
+        page.locator("#text").press("Enter")
+        page.wait_for_selector("#send:enabled")
+        check_brain_reply(True, True, 24, True)
+        assert brain_snapshots[0]["voice"] != brain_snapshots[3]["voice"], brain_snapshots
+        assert any(brain_snapshots[0][key] != brain_snapshots[1][key]
+                   for key in ("you", "feel", "aim")), brain_snapshots
         print("PASS 10 sizes, stalled timers, rapid turns, score, links, tabs, error, silence", reduced)
         # A fresh document restores real timers. A later response and reset
         # must survive callbacks left over from the first long reply.
@@ -222,9 +300,19 @@ def verify(page, url, folder):
         page.wait_for_selector(".hello")
         page.wait_for_timeout(1500)
         assert not page.locator(".draft, .site.on, .site.was, #network path, .own").count()
+        assert all(level(key) == 0 for key in brain_keys)
         assert page.locator("#clock").inner_text() == "At rest"
         print("PASS active timers, Unicode, winner score and interrupted reset", reduced)
-    assert len(calls)==18
+    # A missing illustration must leave the chat path fully usable.
+    page.route("**/mechanism-v1.webp", lambda r: r.fulfill(status=503, body="missing"))
+    page.goto(url)
+    page.wait_for_selector("#stats b",state="attached")
+    page.locator("#text").fill("asset-failed")
+    page.locator("#text").press("Enter")
+    page.wait_for_selector(".own .words")
+    assert "Sample 23" in page.locator(".own .words").last.inner_text()
+    page.unroute("**/mechanism-v1.webp")
+    assert len(calls)==21
     assert not errors, errors
 
 

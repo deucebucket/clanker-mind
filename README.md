@@ -10,7 +10,7 @@ A small mind that learns words from conversation and answers in its own sentence
 
 Most chat programs predict text with a very large neural network. This one counts words and does arithmetic. It runs on an ordinary processor, and each reply takes a few tenths of a second.
 
-- **It remembers words, not sentences.** Each word keeps its weights, how it felt, and what job it does. Text is read, turned into weights and thrown away. A test fails if a piece of any sentence reaches the disk.
+- **It remembers words, not sentences.** Each word keeps its weights, how it felt, and what job it does. Text is read, turned into weights and thrown away. The direction test checks that learned state contains no pieces of training sentences.
 - **It writes its own replies.** There are no canned lines. It picks words that answer you, orders a sentence toward them, writes about two dozen drafts, and says the one that weighs best as a whole.
 - **It reads feeling with math.** The [Clanker engine](https://github.com/deucebucket/clanker) turns each remark into seven numbers, by rules you can trace.
 - **It knows who "you" is.** Said to Clanker, "you" means Clanker. In a book it reads, "you" is someone else.
@@ -132,7 +132,7 @@ The site runs the voice of 2026-12-26. It has not met its goal yet. On the devel
 
 ## Privacy
 
-The public site is one shared mind. What you type can shape what it says to others. This version records numerical diagnostics and rating positions without saving transcript text. Earlier versions kept chat logs for 90 days. Do not type anything private.
+The public site is one shared mind. What you type can shape what it says to others. This version records numerical diagnostics and rating positions without saving transcript text. The public Thoughts tab preserves generated idle fragments in a separate output journal. The learner and reply scorer have no access to it. Earlier versions kept chat logs for 90 days. Do not type anything private.
 
 ## License
 

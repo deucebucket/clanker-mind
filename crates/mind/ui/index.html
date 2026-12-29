@@ -32,16 +32,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .tabs { display: none; }
 .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
 .scan { position: relative; min-height: 0; overflow: hidden; background: radial-gradient(ellipse 62% 66% at 50% 47%, #16233D 0%, #0C1424 78%); }
-#fibres { position: absolute; inset: 0; width: 100%; height: 100%; }
 #brain { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 #brain text { font-family: var(--font); }
-.site .pin { fill: #0C1424; stroke: #C4D0E4; stroke-width: 1.4; transition: fill .4s, stroke .4s; }
-.site.was .pin { stroke: var(--signal); }
-.site.on .pin { stroke: var(--hot); fill: var(--signal); }
 .site text { paint-order: stroke; stroke: #0C1424; stroke-width: 4px; stroke-linejoin: round; }
-.site text.name { fill: var(--text); font-size: 15px; font-weight: 600; }
-.site text.got { fill: #A9B8D0; font-size: 12.5px; }
-.site.on text.got, .site.was text.got { fill: var(--hot); }
 .word { font-size: 14px; font-weight: 600; fill: var(--hot); paint-order: stroke; stroke: #0C1424; stroke-width: 4px; opacity: 0; transition: opacity .4s; }
 #now { position: absolute; left: 18px; bottom: 12px; right: 18px; font-size: 17px; line-height: 1.3; color: var(--text); text-shadow: 0 0 8px #0C1424, 0 0 8px #0C1424; }
 #clock { position: absolute; right: 18px; top: 12px; font-size: 12.5px; color: var(--dim); }
@@ -137,8 +130,6 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
   .block + .block { border-left: 0; border-top: 1px solid var(--line); }
   .drafts { max-height: 96px; }
   .stats span:nth-child(n+3) { display: none; }
-  .site text.got { display: none; }
-  .site text.name { font-size: 21px; }
   .word { font-size: 19px; }
 }
 /* Phones and the fold's cover screen: one column, brain pinned on top, tabs below */
@@ -151,7 +142,7 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
   #brain text, #clock { display: none; }
   #now { left: 12px; right: 12px; bottom: 7px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meter { grid-row: 3; gap: 5px 14px; padding: 7px 12px 8px; border-top: 0; border-bottom: 1px solid var(--line); font-size: 11.5px; }
-  .tabs { grid-row: 4; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .tabs { grid-row: 4; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-bottom: 1px solid var(--line); }
   .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 4px; color: var(--dim); font-size: 13.5px; cursor: pointer; }
   .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--signal); }
   .readout, .chat { grid-row: 5; grid-column: 1; min-height: 0; }
@@ -161,7 +152,7 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
   .chan { height: 26px; font-size: 13.5px; }
   .draft { font-size: 13.5px; padding: 5px 6px; }
   .draft span { white-space: normal; }
-  body[data-tab=chat] .readout { display: none; }
+  body[data-tab=thoughts] .readout, body[data-tab=chat] .readout { display: none; }
   body[data-tab=signals] .chat, body[data-tab=drafts] .chat { display: none; }
   body[data-tab=signals] #signals, body[data-tab=drafts] #draftsblock { display: block; }
   form#say { grid-template-columns: 64px minmax(0, 1fr) auto; }
@@ -191,24 +182,19 @@ input::placeholder, textarea::placeholder { color: #7787A3; }
 .stats span:nth-child(n+4) {display:none}
 .scan {background:radial-gradient(ellipse at 50% 54%,#103a42,#061920 74%); isolation:isolate}
 .scan::before {content:""; position:absolute; inset:0; background:radial-gradient(#6ba19c40 .8px, transparent 1px) 0 0 / 19px 19px; mask-image:linear-gradient(90deg,black,transparent 40%,transparent 60%,black)}
-#brain,#fibres,#network {position:absolute; inset:40px 0 29px; width:100%; height:calc(100% - 69px)}
+#brain,#network {position:absolute; inset:40px 0 29px; width:100%; height:calc(100% - 69px)}
 .views {position:absolute; left:18px; top:12px; display:flex; gap:3px; padding:3px; border:1px solid #34515a; border-radius:10px; background:#081d24; z-index:1}
 .views button {cursor:pointer; border:none; background:none; color:var(--dim); padding:6px 14px; font-size:13px; border-radius:7px}
 .views [aria-pressed=true] {background:#254750; color:#ecfffb; font-weight:bold}
 #clock {top:21px; font:12px var(--mono); color:var(--land)}
 #now {font-size:14px; text-align:center; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; color:#d0e6e6}
 .site { cursor:pointer; outline:none }
-.site .pin {stroke:#88eddc; fill:#0b3037; stroke-width:2.5}
-.site .halo {fill:#061920bd; stroke:#75ead655; stroke-width:1.5}
-.site:hover .halo,.site:focus-visible .halo,.site.selected .halo {stroke:var(--hot);stroke-width:3;fill:#75461c}
 .site text {stroke:#051b21; stroke-width:6px}
-.site text.name {font-size:19px;letter-spacing:.1px}
-.site text.got {display:none}
 .site.selected text {fill:var(--hot)}
 #network text {fill:#d9f6f2;font:17px var(--font)}
 #network .origin {fill:var(--signal);font-weight:600}
 #network .weight {fill:var(--dim);font:14px var(--mono)}
-.scan.web #fibres,.scan.web #brain,#network[hidden] {display:none}
+.scan.web #brain,#network[hidden] {display:none}
 #usednote {display:none}
 .meter {padding:12px 20px; background:#0a2027}
 .use div i {background:var(--land)}
@@ -262,10 +248,8 @@ input::placeholder, textarea::placeholder {color:#657774}
   .views {left:8px;top:5px;padding:2px}
   .views button {padding:5px 10px;font-size:12px}
   #clock {display:block;top:14px;right:12px;font-size:11px}
-  #brain,#fibres,#network {inset:31px 0 22px;height:calc(100% - 53px)}
+  #brain,#network {inset:31px 0 22px;height:calc(100% - 53px)}
   #now {font-size:12px;bottom:5px}
-  .site .halo {r:27px}
-  .site .pin {r:10px}
   #network text {font-size:24px}
   #network .weight {font-size:20px}
   .meter {padding:7px 10px;gap:7px}
@@ -296,6 +280,87 @@ input::placeholder, textarea::placeholder {color:#657774}
   .drafts {max-height:24dvh}
   .draft span {overflow-wrap:anywhere}
 }
+.scan {background:#03181e}
+.scan::before {opacity:.48}
+#brain {inset:42px 0 72px;height:calc(100% - 114px)}
+#brain image {pointer-events:none}
+.site .partname {fill:#daeceb;font-size:39px;font-weight:600}
+.site .read {fill:#91c7c6;font:32px var(--mono)}
+.site .wire {stroke:#60969e;opacity:.53;stroke-width:2.2;fill:none}
+.site .target {fill:transparent}
+.site .track,.site .arc,.rotor {fill:none;pointer-events:none}
+.site .track {stroke:#041518a8;stroke-width:15}
+.site .arc {stroke:var(--aqua,#62fff1);stroke-width:10}
+.site .bearing {stroke:#062127;stroke-width:5;fill:#92b9bb}
+.site .rotor {stroke:#aed3d3;opacity:.44;stroke-width:8}
+.site .light {mix-blend-mode:screen;pointer-events:none}
+.site.lit .rotor {stroke:#ffdb88;opacity:1}
+.site.lit .wire {stroke:#70e7d6;opacity:.75;stroke-width:3}
+.site.lit .bearing {fill:#fff7c1;stroke:#f9b767}
+.site:is(:hover,:focus-visible,.selected) .partname {fill:#ffd48c}
+.site:is(:hover,:focus-visible,.selected) .track {stroke:#ffc25c;stroke-width:14}
+.site:is(:hover,:focus-visible,.selected) .wire {stroke:#ffc25c;opacity:1;stroke-width:5}
+#idle {font:11px var(--mono);color:#7fbdba;position:absolute;right:18px;bottom:39px}
+#reflection {position:absolute;bottom:0;width:100%;padding:10px 18px;border-top:1px solid #2f5558;background:#0b242ae6;display:flex;align-items:center;gap:14px;min-height:48px}
+#reflection b {font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:#f6bd7a;flex-shrink:0}
+#reflection div {min-width:0;flex:1}
+#idea {display:block;font:18px/1.23 Georgia,serif;color:#f0f4ec;overflow-wrap:anywhere}
+#path {display:block;color:#80e6cd;font:12px/1.45 var(--mono);overflow-wrap:anywhere}
+#reflection button {background:none;border:1px solid #416267;border-radius:6px;padding:5px 9px;cursor:pointer;color:var(--text);font-size:12px}
+#now {bottom:66px;font-size:13px}
+#idle {bottom:auto;top:20px;right:108px}
+#brain {inset:44px 0 88px;height:calc(100% - 132px)}
+#network {inset:44px 0 88px;height:calc(100% - 132px)}
+@media(max-width:699px) {
+  .scan {height:36dvh;min-height:225px}
+  #brain,#network {inset:33px 0 80px;height:calc(100% - 113px)}
+  .site .wire {display:none}
+  #reflection {padding:7px 10px;gap:8px}
+  #reflection b {font-size:9px}
+  #idea {font-size:15px}
+  #path {font-size:11px}
+  #idle {font-size:10px;right:65px;top:14px}
+  #now {bottom:59px}
+}
+@media(max-height:620px) and (min-width:700px) {
+  #brain,#network {inset:15px 0 56px;height:calc(100% - 71px)}
+  #reflection {padding:4px 10px;min-height:42px}
+  #now {bottom:42px;font-size:11px}
+  #idle {display:none}
+  .scan {height:auto}
+}
+@media(max-width:480px) { #idle {display:none} }
+@media(max-height:560px) and (max-width:699px) { .scan {min-height:150px;height:30dvh} }
+
+#chatviews {display:flex;gap:19px}
+#chatviews button {padding:6px 1px;border:0;border-bottom:2px solid transparent;color:var(--dim);background:none;font-family:inherit;cursor:pointer;font-size:15px;font-weight:600}
+#chatviews button[aria-selected=true] {color:var(--you);border-color:var(--you)}
+#thoughts,body[data-tab=thoughts] .chat > :not(.chathead):not(#thoughts),body[data-tab=thoughts] #keeping {display:none!important}
+body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;min-height:0;flex:1}
+.journalhead,#pagination,.thoughtmeta {display:flex;justify-content:space-between;align-items:center;gap:9px}
+.journalhead {padding:18px 24px;border-bottom:1px solid var(--line);background:#ebefe9}
+.journalhead h2 {text-transform:none;letter-spacing:0;font:26px/1.15 Georgia,serif;margin:0 0 4px;color:var(--text)}
+.journalhead span,#journalstatus {font-size:13px;color:var(--dim)}
+#history {overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 24px 20px;overflow-wrap:anywhere}
+.thought {padding:17px 0;border-bottom:1px solid var(--line)}
+.thoughtmeta {font:11px/1.4 var(--mono);color:var(--dim);flex-wrap:wrap}
+.thought p {font:22px/1.25 Georgia,serif;margin:7px 0}
+.thought .route {font:13px/1.4 var(--mono);color:var(--you);margin-top:6px}
+#journalstatus:empty {display:none}
+#pagination {justify-content:center;margin-top:18px}
+#idea,#path {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:700px){
+ .chathead:has(#keeping[hidden]) {display:flex}
+ .chathead {padding:12px clamp(12px,1.7vw,24px);flex-wrap:wrap;gap:6px}
+}
+@media(max-width:699px){
+ #chatviews,body[data-tab=thoughts] .chathead {display:none}
+ .journalhead {padding:10px 14px}
+ .journalhead h2 {font-size:21px}
+ #history {padding:0 14px 18px}
+ .thought p {font-size:19px}
+ .thoughtmeta {font-size:10px}
+}
 </style>
 </head>
 <body data-tab="chat">
@@ -316,10 +381,19 @@ input::placeholder, textarea::placeholder {color:#657774}
         <button type="button" id="links" aria-pressed="false">Word web</button>
       </div>
       <svg id="network" viewBox="0 0 680 460" hidden role="img" aria-label="Words and the ties that recalled them"></svg>
-      <canvas id="fibres" aria-hidden="true"></canvas>
-      <svg id="brain" viewBox="90 66 780 560" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Select a step in the reply">
-        <g id="words"></g><g id="sites"></g>
+      <svg id="brain" viewBox="-254 -28 2044 1080" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Inspect the mechanical brain">
+        <defs>
+          <radialGradient id="lamp"><stop stop-color="#fff8b3"/><stop offset=".36" stop-color="#ffa629" stop-opacity=".75"/><stop offset="1" stop-color="#ff8422" stop-opacity="0"/></radialGradient>
+          <linearGradient id="edge"><stop stop-color="white" stop-opacity="0"/><stop offset=".06" stop-color="white"/><stop offset=".94" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+          <mask id="cut"><rect width="1536" height="1024" fill="url(#edge)"/></mask>
+        </defs>
+        <image href="/mechanism-v1.webp" width="1536" height="1024" mask="url(#cut)"/>
+        <g id="wiring"></g>
+        <g transform="translate(648 400)"><g id="idler" opacity="0"><circle r="49" fill="none" stroke="#ffe593" stroke-width="9" stroke-dasharray="10 7"/><path d="M0 -56V-26" stroke="#fff4ce" stroke-width="10"/></g></g>
+        <g id="sites"></g>
       </svg>
+      <div id="idle"></div>
+      <div id="reflection"><b>Idle thought</b><div><span id="idea"></span><span id="path">Waiting for an association</span></div><button type="button" id="pause" title="Pause idle updates on this screen" aria-pressed="false">Pause</button></div>
       <div class="num" id="clock">At rest</div>
       <div id="now" aria-live="polite">Select a point to explore how a reply takes shape.</div>
     </div>
@@ -344,18 +418,26 @@ input::placeholder, textarea::placeholder {color:#657774}
 
   <nav class="tabs" role="tablist" aria-label="Views">
     <button role="tab" data-tab="chat" aria-selected="true">Chat</button>
+    <button role="tab" data-tab="thoughts" aria-selected="false">Thoughts</button>
     <button role="tab" data-tab="signals" aria-selected="false">Signals</button>
     <button role="tab" data-tab="drafts" aria-selected="false">Drafts</button>
   </nav>
 
   <section class="chat" aria-label="Conversation">
-    <div class="chathead"><span class="kicker">Conversation</span><div id="keeping" hidden><button class="ghost" id="clear" type="button">New conversation</button></div></div>
+    <div class="chathead"><nav id="chatviews" aria-label="Conversation views" role="tablist"><button role="tab" data-view="chat" aria-selected="true">Chat</button><button role="tab" data-view="thoughts" aria-selected="false">Thoughts</button></nav><div id="keeping" hidden><button class="ghost" id="clear" type="button">New conversation</button></div></div>
+    <section id="thoughts" aria-label="Shared thought log">
+      <div class="journalhead"><div><h2>Thought log</h2><span>Shared by everyone · Idle output only</span></div><button id="latest" class="ghost" type="button" hidden>Latest ↑</button></div>
+      <div id="history" tabindex="0"><div id="entries"></div>
+        <p id="journalstatus" role="status"></p>
+        <div id="pagination"><button class="ghost" id="newer" hidden>Newer</button><button class="ghost" id="older" hidden>Older</button></div>
+      </div>
+    </section>
     <form id="shelf">
       <textarea id="book" aria-label="Text to read" placeholder="Paste the text here" required></textarea>
       <div class="row"><button class="go" id="readit">Read it</button><span id="readnote"></span></div>
     </form>
     <div id="log" role="log" aria-label="Messages"><div class="hello"><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><b>Talk to Clanker.</b>Each word wakes up others. Watch Clanker connect them, weigh possible replies and learn from what you say.</div></div>
-    <p id="notice" hidden>Everyone teaches the same mind. Your words can appear in other conversations. Please keep private details out. <a href="/about">More about it</a></p>
+    <p id="notice" hidden>Everyone teaches the same mind. Words can appear in other chats and the public thought log. Please keep private details out. <a href="/about">More about it</a></p>
     <p id="updated" role="status" hidden>Clanker was updated. <button class="ghost" id="reload" type="button">Load the new version</button></p>
     <div id="oops" role="alert"></div>
     <form id="say">
@@ -372,180 +454,154 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const svg = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const wait = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
+
 const worth = d => d.worth;
 const AXES = ["Valence", "Arousal", "Dominance", "Urgency", "Gravity", "Self-worth", "Intent"];
 
+// Centers and bearings are registered to the 1536 x 1024 cutaway.
+// The left and right lists show the measurements behind each instrument.
 const SITES = {
-  hear:   { x: 424, y: 432, name: "Hearing",     idle: "reads how words feel", side: -1 },
-  you:    { x: 646, y: 326, name: "Listener", idle: "its picture of you", side: 1 },
-  feel:   { x: 480, y: 300, name: "Feeling",     idle: "its own mood", side: -1 },
-  web:    { x: 596, y: 214, name: "Word web",    idle: "words wake words", side: 1 },
-  memory: { x: 548, y: 414, name: "In mind",     idle: "words that came up", side: 1 },
-  aim:    { x: 236, y: 268, name: "Aim",         idle: "what a reply should feel like", side: 1 },
-  judge:  { x: 356, y: 178, name: "Judge",       idle: "reads its own drafts", side: 1 },
-  voice:  { x: 284, y: 352, name: "Voice",       idle: "builds sentences", side: -1 },
-  learn:  { x: 730, y: 492, name: "Learning",    idle: "measures how replies land", side: -1 },
+  hear:   {x:261, y:493, r:46, row:520, name:"Hearing", idle:"The input reading"},
+  you:    {x:814, y:187, r:47, row:76, right:true, name:"Listener", idle:"The speaker’s estimated mood"},
+  feel:   {x:600, y:582, r:45, row:792, name:"Feeling", idle:"Clanker’s own state"},
+  web:    {x:1074,y:246, r:98, row:284, right:true, name:"Word web", idle:"Words recalled from your cues"},
+  memory: {x:1336,y:555, r:42, row:510, right:true, name:"Memory", idle:"Words held in the current topic"},
+  aim:    {x:480, y:130, r:35, row:116, name:"Aim", idle:"The intended emotional effect"},
+  judge:  {x:540, y:340, r:116,row:313, name:"Judge", idle:"The gap between the two leading scores"},
+  voice:  {x:867, y:566, r:78, row:715, right:true, name:"Voice", idle:"Drafts built on this turn"},
+  learn:  {x:1017,y:725, r:36, row:927, right:true, name:"Learning", idle:"New topic links or measured feedback"}
 };
-const ROUTE = [["in", "hear"], ["hear", "you"], ["you", "feel"], ["feel", "web"], ["web", "memory"], ["memory", "aim"], ["aim", "voice"], ["voice", "judge"], ["judge", "voice"], ["voice", "out"], ["memory", "learn"]];
-const ENDS = { in: { x: 70, y: 540 }, out: { x: 120, y: 470 } };
-
-// The brain is drawn as nerve fibres, coloured by the way they run, as in a
-// tractography scan. The fibres are only a picture; what travels along them in
-// amber is a step that was really taken.
-const CORTEX = "M150 326C142 236 214 150 332 114C432 86 562 84 652 120C742 156 798 234 800 312C801 366 768 408 716 422C682 431 652 430 622 432C572 470 502 494 420 490C358 487 314 470 302 438C298 426 300 416 290 410C248 424 196 412 172 388C156 372 152 350 150 326Z";
-// The deep groove along the side, which no fibre crosses at the surface.
-const GROOVE = "M284 398C372 378 470 352 586 306C492 368 400 402 300 432Z";
-const LITTLE = "M604 448C652 426 764 420 800 452C822 494 784 552 706 556C642 558 598 520 604 448Z";
-const sheet = $("fibres"), ink = sheet.getContext("2d"), rest = document.createElement("canvas");
-const fibres = [], bundles = {}, heat = {}, pulses = new Set();
-// The ways taken for the last reply. They stay lit until the next remark.
-const taken = new Set(), KEPT = .2;
-let turn = 0;
-let scale = 1, left = 0, top_ = 0, dots = 1, calm = 128;
-
-function rand(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
-function growFibres() {
-  const r = rand(11), probe = document.createElement("canvas").getContext("2d");
-  const cortex = new Path2D(CORTEX), little = new Path2D(LITTLE), groove = new Path2D(GROOVE), within = (p, x, y) => probe.isPointInPath(p, x, y);
-  const grow = (x, y, angle, turn, steps, home, wander = .07, step = 7) => {
-    const line = [x, y];
-    for (let k = 0; k < steps; k++) {
-      angle += turn + (r() - .5) * wander; x += Math.cos(angle) * step; y += Math.sin(angle) * step;
-      if (home && (!within(home, x, y) || (home === cortex && within(groove, x, y)))) break;
-      line.push(x, y);
-    }
-    if (line.length > 9 && !(home === cortex && within(groove, line[0], line[1]))) fibres.push(line);
-  };
-  // The crossing in the middle, fanning out to the whole surface.
-  for (let i = 0; i < 620; i++) {
-    const t = r(), a = Math.PI * (1.06 + t * .88), x = 470 + Math.cos(a) * 168 + (r() - .5) * 20, y = 338 + Math.sin(a) * 88 + (r() - .5) * 16;
-    grow(x, y, a + (r() - .5) * .5, (r() - .5) * .07, 14 + r() * 34, cortex);
-  }
-  // Long ones from front to back, above and below the crossing.
-  for (let i = 0; i < 210; i++) grow(200 + r() * 210, 215 + r() * 175, -.42 + (r() - .5) * .5, .012 + r() * .016, 34 + r() * 44, cortex, .05);
-  for (let i = 0; i < 150; i++) grow(316 + r() * 150, 424 + r() * 48, -.12 + (r() - .5) * .3, -.012 - r() * .012, 24 + r() * 32, cortex, .05);
-  // Short loops under the surface, from one fold to the next.
-  const rim = document.createElementNS(NS, "path"); rim.setAttribute("d", CORTEX); const around = rim.getTotalLength();
-  for (let i = 0; i < 540; i++) {
-    const at = r() * around, p = rim.getPointAtLength(at), q = rim.getPointAtLength((at + 2) % around), along = Math.atan2(q.y - p.y, q.x - p.x), deep = 4 + r() * 20;
-    grow(p.x - Math.sin(along) * deep, p.y + Math.cos(along) * deep, along + .9, -.13 - r() * .06, 9 + r() * 9, cortex, .06, 5);
-  }
-  // The stem, and the little brain branching off it.
-  for (let i = 0; i < 90; i++) grow(520 + r() * 70, 372 + r() * 20, 1.25 + (r() - .5) * .22, -.003 + r() * .004, 26 + r() * 8, null, .03, 8);
-  for (let i = 0; i < 240; i++) { const a = -1 + r() * 2.3; grow(630 + r() * 34, 484 + r() * 16, a, (r() - .5) * .09, 12 + r() * 24, little, .1, 6); }
-
-  for (const key in SITES) {
-    const s = SITES[key]; heat[key] = 0;
-    s.near = fibres.map(line => { let d = 1e9; for (let k = 0; k < line.length; k += 4) d = Math.min(d, Math.hypot(line[k] - s.x, line[k + 1] - s.y)); return [d, line]; }).filter(([d]) => d < 46).sort((a, b) => a[0] - b[0]).slice(0, 80).map(([d, line]) => line);
-  }
-  for (const [a, b] of ROUTE) {
-    const p = SITES[a] || ENDS[a], q = SITES[b] || ENDS[b], bend = a === "judge" ? -.16 : .2;
-    bundles[a + ">" + b] = Array.from({ length: 16 }, () => {
-      const w = bend + (r() - .5) * .3, o = () => (r() - .5) * 18, x0 = p.x + o(), y0 = p.y + o(), x1 = q.x + o(), y1 = q.y + o();
-      const mx = (x0 + x1) / 2 + (y1 - y0) * w, my = (y0 + y1) / 2 - (x1 - x0) * w, line = [];
-      for (let k = 0; k <= 30; k++) { const t = k / 30, u = 1 - t; line.push(u * u * x0 + 2 * u * t * mx + t * t * x1, u * u * y0 + 2 * u * t * my + t * t * y1); }
-      return { line, late: r() * .28 };
-    });
-  }
-}
-function trail(c, line, from = 0, to = line.length) { c.beginPath(); c.moveTo(line[from], line[from + 1]); for (let k = from + 2; k < to; k += 2) c.lineTo(line[k], line[k + 1]); c.stroke(); }
-function place(c) { c.setTransform(scale * dots, 0, 0, scale * dots, left * dots, top_ * dots); c.lineCap = c.lineJoin = "round"; }
-function layFibres() {
-  const box = sheet.getBoundingClientRect(); if (!box.width || !box.height) return;
-  dots = Math.min(2, devicePixelRatio || 1); scale = Math.min(box.width / 780, box.height / 560); left = (box.width - 780 * scale) / 2 - 90 * scale; top_ = (box.height - 560 * scale) / 2 - 66 * scale;
-  for (const c of [sheet, rest]) { c.width = Math.round(box.width * dots); c.height = Math.round(box.height * dots); }
-  const c = rest.getContext("2d"); place(c);
-  const grad = c.createLinearGradient(180,130,700,560);
-  grad.addColorStop(0,"#24575c"); grad.addColorStop(.48,"#0a3039"); grad.addColorStop(1,"#152c42");
-  c.fillStyle=grad; c.strokeStyle="#73cfc3"; c.lineWidth=2;
-  c.shadowColor="#26bdab"; c.shadowBlur=16*dots;
-  for(const shape of [CORTEX,LITTLE]) {const p=new Path2D(shape); c.fill(p);c.stroke(p);}
-  c.shadowBlur=0;
-  const folds = new Path2D("M155 292 Q202 248 237 265 T305 225 Q328 183 286 132 M222 174 Q245 190 253 217 M170 372 Q203 341 238 360 T300 333 Q330 303 308 274 M382 103 Q413 137 388 179 T403 247 Q438 277 380 321 M489 94 Q523 136 492 166 T476 227 Q517 255 491 309 M560 100 Q608 137 557 186 T574 265 M678 133 Q625 168 672 212 T657 285 Q606 303 624 362 T582 446 M777 226 Q719 206 720 268 T798 327 M305 433 Q408 419 540 347 T696 312 M728 341 Q692 383 749 408 M364 480 Q394 433 454 440 T553 397");
-  c.strokeStyle="#021820aa"; c.lineWidth=10; c.stroke(folds);
-  c.strokeStyle="#64b8b955"; c.lineWidth=2;c.stroke(folds);
-   c.globalCompositeOperation = "lighter"; c.lineWidth = Math.max(.8, .55 / scale);
-  for (const line of fibres) {
-    const n = line.length, flat = Math.abs(Math.cos(Math.atan2(line[n - 1] - line[1], line[n - 2] - line[0])));
-    const mix = (a, b) => Math.round(a + (b - a) * flat);
-    c.strokeStyle = `rgba(${mix(62, 32)},${mix(158, 204)},${mix(238, 157)},.21)`; trail(c, line);
-  }
-  paint(performance.now());
-}
-function paint(now) {
-  ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, sheet.width, sheet.height);
-  const breath = still ? .5 : .5 + .5 * Math.sin(now / 1000 * 2 * Math.PI / (8.5 - calm / 255 * 5.5));
-  ink.globalAlpha = .72 + .28 * breath; ink.drawImage(rest, 0, 0); ink.globalAlpha = 1;
-  place(ink); ink.globalCompositeOperation = "lighter"; ink.lineWidth = 1.1;
-  for (const key in heat) {
-    if (heat[key] < .02) continue;
-    const s = SITES[key], glow = ink.createRadialGradient(s.x, s.y, 0, s.x, s.y, 74);
-    glow.addColorStop(0, `rgba(255,176,59,${.42 * heat[key]})`); glow.addColorStop(1, "rgba(255,120,30,0)");
-    ink.fillStyle = glow; ink.fillRect(s.x - 74, s.y - 74, 148, 148);
-    ink.strokeStyle = `rgba(255,168,66,${.5 * heat[key]})`; for (const line of s.near) trail(ink, line);
-  }
-  for (const way of taken) {
-    const lit = bundles[way];
-    ink.lineWidth = 1.3; ink.strokeStyle = "rgba(255,176,59,.34)"; for (const { line } of lit.slice(0,4)) trail(ink, line);
-    ink.lineWidth = 2.2; ink.strokeStyle = "rgba(255,206,130,.6)"; for (const { line } of lit.slice(0, 1)) trail(ink, line);
-  }
-  for (const p of pulses) {
-    const k = (now - p.t0) / p.ms;
-    for (const { line, late } of p.bundle) {
-      const head = (k * 1.5 - late) * 31, n = line.length / 2, to = Math.min(n, Math.max(0, Math.ceil(head))), from = Math.max(0, Math.floor(head - 12));
-      ink.lineWidth = 1; ink.strokeStyle = "rgba(255,176,59,.16)"; trail(ink, line);
-      if (to - from < 2) continue;
-      ink.lineWidth = 2; ink.strokeStyle = "rgba(255,190,90,.6)"; trail(ink, line, from * 2, to * 2);
-      ink.lineWidth = 2.6; ink.strokeStyle = "rgba(255,240,208,.95)"; trail(ink, line, Math.max(from, to - 4) * 2, to * 2);
-    }
-  }
-  ink.globalCompositeOperation = "source-over";
-}
-let drawn = 0, before = 0;
-function beat(now) {
-  const lively = pulses.size || Object.values(heat).some(h => h > KEPT + .01);
-  if (!$("scan").classList.contains("web") && now - drawn > (lively ? 24 : 125)) {
-    const gone = Math.min(100, now - before); before = drawn = now;
-    for (const key in heat) { const floor = SITES[key].g.classList.contains("was") ? KEPT : 0; heat[key] = Math.max(floor, heat[key] - gone / 700); }
-    paint(now);
-  }
-  requestAnimationFrame(beat);
-}
+const compact = matchMedia("(max-width: 699px)");
 function buildBrain() {
-  growFibres();
-  for (const key in SITES) {
-    const s = SITES[key], g = svg("g", { class: "site" });
-    g.setAttribute("role","button");
-    g.setAttribute("tabindex","0");
-    g.append(svg("circle",{class:"halo",cx:s.x,cy:s.y,r:17}),svg("circle",{class:"pin",cx:s.x,cy:s.y,r:6}));
-    g.append(svg("text",{class:"name",x:s.x + s.side * 23,y:s.y + 6,"text-anchor":s.side>0?"start":"end"},s.name));
-    const pick = () => inspect(selected === key ? null : key);
+  const fit = () => $("brain").setAttribute("viewBox",compact.matches ? "30 -10 1440 1045" : "-254 -28 2044 1080");
+  fit(); compact.addEventListener("change",fit);
+  // Keep small instruments legible as the draft panel grows.
+  new ResizeObserver(()=>{
+    const scale=$("brain").getScreenCTM()?.a;
+    if(!scale || compact.matches) return;
+    const size=Math.min(59,Math.max(38,13/scale));
+    for(const s of Object.values(SITES)){
+      s.g.querySelector(".partname").style.fontSize=size+"px";
+      s.label.style.fontSize=(size*.85)+"px";
+      s.label.setAttribute("y",s.row+size*1.16);
+      const x=s.right?1760:-224;
+      const offset=Math.min(190,Math.max(0,($("brain").clientWidth/scale-2044)/2-20));
+      for(const node of s.g.querySelectorAll("text"))node.setAttribute("x",x+(s.right?offset:-offset));
+    }
+  }).observe($("brain"));
+  for (const [key,s] of Object.entries(SITES)) {
+    const g = svg("g",{class:"site",role:"button",tabindex:0,"data-key":key,"data-level":0});
+    s.g = g;
+    const lx = s.right ? 1760 : -224, end = s.right ? 1500 : 36;
+    const tx = s.right ? "end" : "start", y = s.row;
+    const joint = s.right ? Math.max(1380,s.x+100) : Math.min(130,s.x-100);
+    const wire = svg("path",{class:"wire",d:`M${end} ${y} H${joint} L${s.x} ${s.y}`});
+    s.label = svg("text",{class:"read",x:lx,y:y+45,"text-anchor":tx});
+    g.append(wire,svg("text",{class:"partname",x:lx,y:y-1,"text-anchor":tx},s.name),s.label);
+    const spindle=svg("g",{transform:`translate(${s.x} ${s.y})`});
+    s.light=svg("circle",{class:"light",r:s.r+105,fill:"url(#lamp)",opacity:0});
+    s.arc=svg("circle",{class:"arc",r:s.r,pathLength:100,transform:"rotate(-90)", "stroke-dasharray":"0 100"});
+    s.rotor=svg("circle",{class:"rotor",r:s.r+11,pathLength:100,"stroke-dasharray":"1.15 3.85"});
+    spindle.append(s.light, svg("circle",{class:"track",r:s.r}),s.arc,s.rotor,
+      svg("circle",{class:"bearing",r:13}),svg("circle",{class:"target",r:Math.max(78,s.r)}));
+    g.append(spindle);
+    const pick=()=>inspect(selected===key?null:key);
     g.addEventListener("click",pick);
-    g.addEventListener("keydown",e=>{if(e.key==="Enter" || e.key===" "){e.preventDefault();pick();}});
-    $("sites").append(g); s.g = g; setDetail(key, s.idle);
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}});
+    $("sites").append(g); setDetail(key,s.idle);
   }
-  new ResizeObserver(layFibres).observe(sheet); layFibres();
-  if (!still) requestAnimationFrame(beat);
 }
-async function run(a, b, ms = 100) {
-  const way = a + ">" + b, during = turn, pulse = { bundle: bundles[way], t0: performance.now(), ms };
-  if (!still) { pulses.add(pulse); await wait(ms); pulses.delete(pulse); }
-  if (during === turn) taken.add(way);
+function energize(key,amount,label) {
+  const s=SITES[key], level=Math.min(1,Math.max(0,amount));
+  s.g.dataset.level=level;
+  s.g.classList.toggle("lit",level>0);
+  s.label.textContent=label;
+  s.arc.setAttribute("stroke-dasharray",level*100+" 100");
+  s.light.setAttribute("opacity",level*.76);
+  s.rotor.setAttribute("transform","rotate("+(level*270)+")");
+  if (!level || still) return;
+  s.rotor.animate([{transform:"rotate(0deg)"},{transform:"rotate("+level*270+"deg)"}],
+    {duration:400+level*500,easing:"cubic-bezier(.2,.8,.2,1)"});
+  s.light.animate([{opacity:0},{opacity:Math.min(1,level+.48)},{opacity:level*.76}],{duration:870});
 }
-// Let go of the last reply's ways, for a new one to be thought of.
 function letGo() {
-  turn++; taken.clear(); pulses.clear();
-  for (const k in SITES) { SITES[k].g.classList.remove("was", "on"); heat[k] = 0; }
-  $("words").replaceChildren();
-  if (still) paint(0);
+  for(const [key,s] of Object.entries(SITES)) {
+    for(const node of [s.light,s.rotor]) node.getAnimations().forEach(a=>a.cancel());
+    energize(key,0,""); setDetail(key,s.idle);
+  }
+  for(const line of $("wiring").children) line.getAnimations().forEach(a=>a.cancel());
+  $("wiring").replaceChildren();
+  inspect(selected);
 }
-function fire(key, text) {
-  const s = SITES[key]; s.g.classList.remove("was"); s.g.classList.add("on"); heat[key] = still ? .5 : 1;
-  if (still) paint(0);
-  if (text) { setDetail(key,text); $("now").textContent = s.name + ": " + text; }
-  const during = turn;
-  setTimeout(() => { if (during !== turn) return; s.g.classList.remove("on"); s.g.classList.add("was"); }, 260);
+function wire(path,level) {
+  if(!level)return;
+  const line=svg("path",{d:path,fill:"none",stroke:"#ffbd60","stroke-width":8,
+    "stroke-linecap":"round",pathLength:1,opacity:.18+.68*level});
+  $("wiring").append(line);
+  if(!still) line.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:580,easing:"ease-out"});
+  line.setAttribute("stroke-dasharray","1 1");
+}
+function activate(r,parts,measured,ties,margin) {
+  const count=parts?.length || 0, recalled=r.recalled.length, drafts=r.drafts.length;
+  const valence = a => a ? a[0]/255 : 0;
+  const mood = a => a ? "V "+a[0] : "";
+  const pressure=n=>n/(n+5);
+  energize("hear",count ? pressure(count) : Math.max(.05,valence(r.heard)),count?count+" words":mood(r.heard));
+  energize("you",valence(r.speaker),mood(r.speaker));
+  energize("feel",valence(r.own),mood(r.own));
+  energize("web",recalled/12,recalled+" recalled");
+  energize("memory",r.filled?1:r.minded.length/8,r.filled?"Fact":r.minded.length+" in mind");
+  energize("aim",valence(r.wanted),mood(r.wanted));
+  energize("judge",margin===null ? 0 : .12+.88*margin/(1+margin),margin===null?"":"Δ "+margin.toFixed(2));
+  energize("voice",drafts/24,drafts+" drafts");
+  energize("learn",measured ? 1 : pressure(ties),ties?"+"+ties+" links":measured?"Feedback":"");
+  wire("M299 516 C422 542 375 431 568 438",Number(SITES.hear.g.dataset.level));
+  wire("M656 494 C839 520 795 374 946 394 S1048 347 1100 342",recalled/12);
+  wire("M438 695 C420 629 491 670 517 561 Q540 495 582 494",drafts/24);
+  wire("M872 910 C850 793 994 842 1036 608 Q1057 567 1090 541",Number(SITES.learn.g.dataset.level));
+}
+let lastTick=0, sampling=false, paused=false;
+$("pause").addEventListener("click",()=>{
+  paused=!paused;
+  $("pause").setAttribute("aria-pressed",paused);
+  $("pause").textContent=paused?"Resume":"Pause";
+  if(!paused) {reflection(); updateLog();}
+});
+async function reflection() {
+  if(document.hidden || playing || sampling || paused) return;
+  sampling=true;
+  try {
+    const response=await fetch("/reflection");
+    if(!response.ok) throw Error();
+    const sample=await response.json();
+    if (paused || playing) return;
+    if(!sample.tick || sample.age_ms>8500 || !sample.checked) {
+      $("idle").textContent=""; $("idler").setAttribute("opacity",0); return;
+    }
+    $("idle").textContent=sample.checked+" paths · "+sample.inferred+" candidates";
+    $("idle").title="Background check "+sample.tick+" · strongest indirect support "+sample.strength.toFixed(3);
+    if(sample.tick===lastTick) return;
+    lastTick=sample.tick;
+    if(sample.path?.length) {
+      $("path").textContent=sample.path.join(" → ");
+      $("idea").textContent=(sample.fragment||[]).join(" ");
+      $("idea").title=$("idea").textContent;
+      updateLog();
+    }
+    // A server check drives these three pulses. Leave the stored chat
+    // instrument readings untouched and skip motion if requested.
+    if(!still) {
+      for(const [key,n] of [["web",sample.checked/512],["memory",sample.path.length/3],["voice",sample.fragment.length/7]]){
+        if(n>0) SITES[key].light.animate([{opacity:0},{opacity:.3+.65*n},{opacity:0}],{duration:1300,easing:"ease-in-out"});
+      }
+    }
+    const dial=$("idler");
+    dial.setAttribute("opacity",.85);
+    const angle=sample.checked%360;
+    dial.setAttribute("transform","rotate("+angle+")");
+    if(!still) dial.animate([{transform:"rotate(0deg)"},{transform:"rotate("+(360+angle)+"deg)"}],{duration:1950,easing:"ease-in-out"});
+  } catch { $("idle").textContent=""; }
+  finally { sampling=false; }
 }
 let selected = null, summary = $("now").textContent;
 function setDetail(key, value) {
@@ -623,7 +679,7 @@ let running = null, playing = false;
 if (returningVisitor()) $("keeping").hidden = false;
 function returningVisitor() { try { return !!localStorage.getItem("clanker-key"); } catch { return false; } }
 function showState(st) {
-  mark("mind", st.own); calm = st.own[1];
+  mark("mind", st.own);
   if (running && st.version !== running) { $("updated").hidden = false; }
   running ??= st.version;
   const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even", stats = $("stats");
@@ -655,10 +711,30 @@ function showUsed(u) {
 
 // The reply is ready before the brain has shown how it came about, so it is
 // said first and the steps are replayed beside it, until the next remark.
-function play(mine, r, st, parts, used, id, structure = []) {
-  const now = turn, came = r.recalled.map(w => w.word);
+function play(mine, r, st, parts, used, id, structure = [], measured = false, ties = 0, roles = []) {
+  const came = r.recalled.map(w => w.word);
   meta(mine, [`valence ${r.heard[0]}`, `arousal ${r.heard[1]}`, `urgency ${r.heard[3]}`, ...(r.minded.length ? ["talk is about " + r.minded.slice(0, 4).map(m => m.word).join(", ")] : [])]);
-  if (parts && parts.length) { const row = el("div", "parts"); for (const [w, cls, seen, phase] of parts) { const p = el("span", "part " + phase); p.title = `${phase.toLowerCase()}, met ${seen.toLocaleString()} times`; p.append(el("b", null, w), el("i", null, job(w, cls))); row.append(p); } mine.append(row); $("log").scrollTop = 1e9; }
+  if (roles.length || parts?.length) {
+    const details=el("details","analysis categories");
+    const clear=roles.filter(t=>t[2]).length;
+    const evidence=new Map((parts||[]).map(([w,,,,jobs=[]])=>[w.toLowerCase().replaceAll("’","'"),jobs]));
+    details.append(el("summary",null,roles.length ? "Word roles · "+clear+" clear · "+(roles.length-clear)+" tentative" : "Word evidence"));
+    for(const [word,role,sure] of roles){
+      const token=evidence.get(word);
+      const counts=token?.map(([part,n])=>part+" × "+n).join(", ");
+      const line=el("div",null);
+      line.append(el("b",null,word),document.createTextNode(" · "+role+(sure?"":" (tentative)")+(counts?" · "+counts:"")));
+      details.append(line);
+    }
+    const row=el("div","parts");
+    for(const [w,cls,seen,phase,,known] of parts||[]) {
+      const p=el("span","part "+phase);
+      p.title=phase.toLowerCase()+", "+(known===false?"no word entry":"met "+seen.toLocaleString()+" times");
+      p.append(el("b",null,w),el("i",null,job(w,cls))); row.append(p);
+    }
+    if(row.childElementCount){details.append(el("div",null,"Emotional reading"),row);}
+    mine.append(details);
+  }
   if (structure.length || r.calculation) {
     const details=el("details","analysis");
     details.append(el("summary",null,r.calculation ? "Calculation · " + r.calculation : "Sentence structure · " + structure.length));
@@ -744,29 +820,17 @@ function play(mine, r, st, parts, used, id, structure = []) {
     you: `Valence ${r.speaker[0]} · self-worth ${r.speaker[5]}`,
     feel: `Valence ${r.own[0]} · gravity ${r.own[4]}`,
     web: came.length ? `Recalled ${came.length} words` : "No ties recalled",
-    memory: r.filled ? "Known fact · " + r.filled : came.slice(0, 4).join(", ") || "No words recalled",
+    memory: r.filled ? "Known fact · " + r.filled : r.minded.slice(0, 4).map(m=>m.word).join(", ") || "No topic words",
     aim: r.wanted ? "Target valence " + r.wanted[0] : "Drafting off",
     voice: r.drafts.length + " drafts",
     judge: r.said ? "Chosen score " + worth(r.said).toFixed(2) : "No reply",
-    learn: st.turns.toLocaleString() + " replies measured"
+    learn: (measured ? "Previous reply measured · " : "") + ties + " new topic links"
   };
   for (const [key, value] of Object.entries(details)) setDetail(key, value);
   summary = r.calculation || details.voice + " · " + details.web;
   inspect(selected);
-  // Only the illustration runs on a timer. Every measurement is already visible.
-  if (still) {
-    for (const [a,b] of ROUTE) taken.add(a + ">" + b);
-    for (const s of Object.values(SITES)) s.g.classList.add("was");
-    paint(0);
-  } else {
-    (async () => {
-      for (const [a,b] of ROUTE) {
-        await run(a,b,85);
-        if (turn !== now) return;
-        if (SITES[b]) fire(b);
-      }
-    })();
-  }
+  const margin=chosen && runner ? Math.abs(worth(chosen)-worth(runner)) : null;
+  activate(r,parts,measured,ties,margin);
 }
 
 const hello = $("log").querySelector(".hello");
@@ -836,7 +900,7 @@ $("say").addEventListener("submit", async e => {
   const mine = bubble("you", who, text);
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
   gauge("processor", "measuring", 0); playing = true;
-  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure); }
+  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure, out.measured, out.ties_added, out.roles); }
   catch (err) { mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); }
   finally { playing = false; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
@@ -844,7 +908,7 @@ $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classLis
 $("shelf").addEventListener("submit", async e => {
   e.preventDefault();
   $("readit").disabled = true; $("readnote").textContent = "Reading. A long book takes a few minutes.";
-  try { const out = await post("/read", $("book").value); $("readnote").textContent = `Read ${out.read.toLocaleString()} sentences and kept only what they did to the weights.`; showState(out.state); $("book").value = ""; fire("web", `read ${out.read.toLocaleString()} sentences`); }
+  try { const out = await post("/read", $("book").value); $("readnote").textContent = `Read ${out.read.toLocaleString()} sentences and kept only what they did to the weights.`; showState(out.state); $("book").value = ""; energize("learn",out.read/(out.read+10),out.read+" read"); setDetail("learn",out.read+" sentences read"); inspect("learn"); }
   catch (err) { $("readnote").textContent = "Could not read it: " + err.message; }
   finally { $("readit").disabled = false; }
 });
@@ -871,9 +935,57 @@ if (touch && view) {
   $("send").addEventListener("mousedown", e => { if (document.activeElement === $("text")) e.preventDefault(); });
 }
 $("who").addEventListener("keydown", e => { if (e.key === "Enter" && !$("text").value.trim()) { e.preventDefault(); $("text").focus(); } });
-function tab(name) { document.body.dataset.tab = name; document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name)); }
-document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => tab(b.dataset.tab)));
+const pages=[null];
+let logRequest=0, logTime=0, olderCursor=null;
+function updateLog(){
+  if(document.body.dataset.tab!=="thoughts" || paused) return;
+  if(pages.length>1 || $("history").scrollTop>4) { $("latest").hidden=false; return; }
+  showPage(false);
+}
+async function showPage(jump=true){
+  const request=++logRequest, cursor=pages[pages.length-1];
+  try{
+    const response=await fetch("/thoughts"+(cursor===null?"":"?before="+cursor));
+    if(!response.ok) throw Error();
+    const {rows,before}=await response.json();
+    if(request!==logRequest || (!jump && (paused || $("history").scrollTop>4))) return;
+    const stamp=rows[0]?.at;
+    if(!jump && stamp===logTime && !$("journalstatus").textContent) return;
+    logTime=stamp;
+    const items=rows.map(row=>{
+      const item=el("article","thought"), meta=el("div","thoughtmeta");
+      const date=new Date(row.at);
+      const time=el("time",null,date.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"}));
+      time.dateTime=date.toISOString();
+      meta.append(time,el("span",null,row.checked+" paths · "+row.inferred+" candidates"));
+      item.append(meta);
+      if(row.fragment.length) item.append(el("p",null,row.fragment.join(" ")));
+      item.append(el("div","route",row.path.join(" → ")));
+      return item;
+    });
+    $("entries").replaceChildren(...items);
+    $("journalstatus").textContent=rows.length?"":"No idle thoughts recorded yet.";
+    $("older").hidden=before===null;
+    olderCursor=before;
+    $("newer").hidden=pages.length===1;
+    $("latest").hidden=pages.length===1;
+    if(jump) $("history").scrollTop=0;
+  }catch{
+    if(request===logRequest) { $("journalstatus").textContent="Thought log unavailable."; $("latest").hidden=false; }
+  }
+}
+$("older").addEventListener("click",()=>{ if(olderCursor!==null){ pages.push(olderCursor); showPage(); } });
+$("newer").addEventListener("click",()=>{if(pages.length>1) pages.pop();showPage();});
+$("latest").addEventListener("click",()=>{pages.length=1; showPage();});
+function tab(name) {
+  document.body.dataset.tab=name;
+  document.querySelectorAll(".tabs button,#chatviews button").forEach(b=>b.setAttribute("aria-selected",(b.dataset.tab||b.dataset.view)===name));
+  if(name==="thoughts") { pages.length=1;showPage(); }
+  else if(name==="chat") $("log").scrollTop=$("log").scrollHeight;
+}
+document.querySelectorAll(".tabs button,#chatviews button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab||b.dataset.view)));
 buildBrain(); buildChans(); drawWeb([]); inspect(null);
+reflection(); setInterval(reflection, 2100);
 refresh(); setInterval(refresh, 10000); document.addEventListener("visibilitychange", refresh);
 $("reload").addEventListener("click", () => location.reload());
 </script>

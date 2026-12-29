@@ -275,6 +275,29 @@ fn opens(token: Token) -> bool {
     token < STOP || token == TURN || token == START
 }
 
+fn fresh_token(fresh: &Voice, settled: &Voice, token: Token) -> Token {
+    if token < FIRST_WORD {
+        return token;
+    }
+    settled
+        .words
+        .get(token as usize)
+        .and_then(|w| fresh.ids.get(w))
+        .copied()
+        .unwrap_or(Token::MAX)
+}
+
+fn fresh_pair(fresh: &Voice, settled: &Voice, pair: (Token, Token)) -> (Token, Token) {
+    (
+        fresh_token(fresh, settled, pair.0),
+        fresh_token(fresh, settled, pair.1),
+    )
+}
+
+fn fresh_token_for_word(fresh: &Voice, word: &str) -> Token {
+    fresh.ids.get(word).copied().unwrap_or(Token::MAX)
+}
+
 /// How often a word has been written with a capital inside a sentence.
 #[derive(Clone, Copy, Default)]
 struct Case {
@@ -517,6 +540,115 @@ impl<'a> Gains<'a> {
 }
 
 impl Voice {
+    /// Let settled word order carry a short idle thought from the given path.
+    /// Counts in `fresh` are held back because they have not had time to settle.
+    pub(crate) fn reflect(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
+        let mut context: Vec<Token> = path
+            .iter()
+            .rev()
+            .take(12)
+            .filter_map(|word| self.ids.get(&word.to_lowercase()).copied())
+            .collect();
+        context.reverse();
+        if context.is_empty() {
+            return Vec::new();
+        }
+        let mut out = Vec::with_capacity(7);
+        let mut state = tick ^ 0x9e37_79b9_7f4a_7c15;
+        for _ in 0..7 {
+            let mut weights: BTreeMap<Token, u64> = BTreeMap::new();
+            let upto = context.len().min(12);
+            for back in 1..=upto {
+                let at = context.len() - back;
+                let b = context[at];
+                let pair = (
+                    at.checked_sub(1)
+                        .map_or(START, |previous| context[previous]),
+                    b,
+                );
+                let recency = 32u64 >> (back - 1).min(5);
+                for (followers, fresh_followers, recency) in [
+                    (
+                        self.two.get(&pair),
+                        fresh.two.get(&fresh_pair(fresh, self, pair)),
+                        recency * 2,
+                    ),
+                    (
+                        self.one.get(&b),
+                        fresh.one.get(&fresh_token(fresh, self, b)),
+                        recency,
+                    ),
+                ] {
+                    let Some(followers) = followers else { continue };
+                    let span = self.words.len().saturating_sub(FIRST_WORD as usize).max(1) as u64;
+                    let start = FIRST_WORD + ((state ^ u64::from(b)) % span) as Token;
+                    for (&next, step) in followers
+                        .next
+                        .range(start..)
+                        .take(24)
+                        .chain(followers.next.range(FIRST_WORD..start).rev().take(24))
+                    {
+                        if next < FIRST_WORD || next >= self.words.len() as Token {
+                            continue;
+                        }
+                        let word = &self.words[next as usize];
+                        if out
+                            .last()
+                            .is_some_and(|last| last == &self.words[next as usize])
+                        {
+                            continue;
+                        }
+                        if word.is_empty()
+                            || word.len() > 48
+                            || !word.bytes().all(|c| c.is_ascii_alphabetic())
+                        {
+                            continue;
+                        }
+                        let removed = fresh_followers
+                            .and_then(|f| f.next.get(&fresh_token_for_word(fresh, word)))
+                            .map_or(0, |s| s.count);
+                        let settled = step.count.saturating_sub(removed);
+                        // A word can contribute to both tallies in the same line.
+                        let fresh_id = fresh_token_for_word(fresh, word) as usize;
+                        let id = next as usize;
+                        let uses = self.used[id]
+                            .saturating_sub(fresh.used.get(fresh_id).copied().unwrap_or(0));
+                        let inside = self.cases[id]
+                            .seen
+                            .saturating_sub(fresh.cases.get(fresh_id).map_or(0, |case| case.seen));
+                        let settled_uses = uses.max(inside);
+                        if settled < 2 || settled_uses < 20 {
+                            continue;
+                        }
+                        *weights.entry(next).or_default() += u64::from(settled) * recency;
+                    }
+                }
+            }
+            let total: u64 = weights.values().sum();
+            if total == 0 {
+                break;
+            }
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let mut pick = state % total;
+            let chosen = weights
+                .into_iter()
+                .find_map(|(token, weight)| {
+                    if pick < weight {
+                        Some(token)
+                    } else {
+                        pick -= weight;
+                        None
+                    }
+                })
+                .unwrap();
+            out.push(self.words[chosen as usize].clone());
+            context.push(chosen);
+        }
+        out
+    }
+
     /// Learn the word order of a text read on its own.
     pub fn read(&mut self, text: &str) {
         for (sentence, kind) in parse(text) {
@@ -2090,6 +2222,145 @@ mod tests {
             names: &Names::new(),
         };
         voice.speak(&moment, 3).into_iter().map(|d| d.1).collect()
+    }
+
+    #[test]
+    fn idle_reflection_uses_only_settled_word_transitions() {
+        let mut voice = Voice::default();
+        for _ in 0..24 {
+            voice.read("the quiet river carries leaves");
+        }
+        let path = vec!["quiet".to_owned()];
+        let fresh = Voice::default();
+        let first = voice.reflect(&path, 9, &fresh);
+        assert_eq!(first, voice.reflect(&path, 9, &fresh));
+        assert!(!first.is_empty());
+        assert!(first.len() <= 7);
+        assert!(first
+            .iter()
+            .all(|w| w.bytes().all(|c| c.is_ascii_alphabetic())));
+        assert!(first.contains(&"river".to_owned()));
+
+        // If every observation belongs to the unsettled batch, nothing can
+        // seed a reflection, even though the aggregate has repeated joins.
+        assert!(voice.reflect(&path, 9, &voice).is_empty());
+        assert!(Voice::default().reflect(&path, 9, &fresh).is_empty());
+    }
+
+    #[test]
+    fn idle_reflection_is_bounded_by_path_and_local_followers() {
+        let mut voice = Voice::default();
+        for _ in 0..24 {
+            voice.read("green leaves fall softly");
+        }
+        let path = vec!["green".to_owned()];
+        let reflection = voice.reflect(&path, 3, &Voice::default());
+        assert!(reflection.len() <= 7);
+        assert!(reflection.first().is_some_and(|w| w == "leaves"));
+    }
+
+    #[test]
+    fn saying_learning_tracks_a_prefix_and_shows_where_it_stops_helping() {
+        let mut voice = Voice::default();
+        for line in [
+            "a penny saved is a penny earned",
+            "a penny saved is a penny spent",
+            "the quiet river is a penny earned",
+            "the quiet river is a penny spent",
+        ] {
+            voice.read(line);
+        }
+
+        let measure = |voice: &Voice, prefix: &str, continuation: &str| {
+            let mut context: Vec<Token> = prefix
+                .split_whitespace()
+                .map(|word| voice.ids[word])
+                .collect();
+            continuation
+                .split_whitespace()
+                .map(|word| {
+                    let next = voice.ids[word];
+                    let one = voice
+                        .one
+                        .get(context.last().unwrap())
+                        .and_then(|f| f.next.get(&next))
+                        .map_or(0, |s| s.count);
+                    let pair = voice
+                        .two
+                        .get(&(context[context.len() - 2], context[context.len() - 1]))
+                        .and_then(|f| f.next.get(&next))
+                        .map_or(0, |s| s.count);
+                    context.push(next);
+                    (one, pair)
+                })
+                .collect::<Vec<_>>()
+        };
+        let cases = [
+            ("saved", "a penny saved", "is a penny earned"),
+            ("saved-alt", "a penny saved", "is a penny spent"),
+            ("control", "the quiet river", "is a penny earned"),
+            ("control-alt", "the quiet river", "is a penny spent"),
+        ];
+        // Include every join, even those the reply generator would skip
+        // because reading alone teaches START, not the turn marker.
+        let score = |voice: &Voice, stage: &str| {
+            let moment = Moment {
+                text: "",
+                felt: Vadugwi::NEUTRAL,
+                earlier: None,
+                pull: &HashMap::new(),
+                own_name: None,
+                names: &Names::new(),
+            };
+            cases.map(|(label,p,c)| {
+                let text=format!("{p} {c}.");
+                let joins:Vec<_>=voice.joins(&moment,&text).into_iter().flatten().collect();
+                let total=joins.iter().sum::<f64>();
+                let (given,_,steps)=voice.weigh(&moment,&text);
+                println!("whole {stage} {label} joins={} sum={total:.6} average={:.6} weakest={:.6} reply={given:.6} steps={steps}", joins.len(),total/joins.len() as f64,voice.holds(&moment,&text));
+                assert_eq!(joins.len(),8);
+                total
+            })
+        };
+        let base = score(&voice, "base");
+        let before: Vec<_> = cases
+            .iter()
+            .map(|(_, p, c)| measure(&voice, p, c))
+            .collect();
+
+        for _ in 0..24 {
+            voice.read("a penny saved is a penny earned");
+        }
+        let totals = score(&voice, "trained");
+        assert!((base[0] - base[1]).abs() < 1e-10);
+        assert!(totals[0] > totals[1]);
+        assert!(((totals[0] - totals[1]) - (totals[2] - totals[3])).abs() < 1e-10);
+        let after: Vec<_> = cases
+            .iter()
+            .map(|(_, p, c)| measure(&voice, p, c))
+            .collect();
+
+        println!("saying-learning; step counts are (one-word, two-word), before -> after");
+        for (n, (label, _, _)) in cases.iter().enumerate() {
+            for step in 0..4 {
+                println!(
+                    "{label} step{}: {:?} -> {:?}",
+                    step + 1,
+                    before[n][step],
+                    after[n][step]
+                );
+            }
+        }
+        assert!(after[0].iter().zip(&before[0]).all(|(a, b)| a.1 > b.1));
+        assert!(after[1][..3]
+            .iter()
+            .zip(&before[1][..3])
+            .all(|(a, b)| a.1 > b.1));
+        assert_eq!(after[1][3].1, before[1][3].1);
+        assert_eq!(after[2][0].1, before[2][0].1);
+        assert_eq!(after[2][1].1, before[2][1].1);
+        assert!(after[2][2].1 > before[2][2].1);
+        assert!(after[2][3].1 > before[2][3].1);
     }
 
     /// Five hundred words that each answer glad or sorry remarks, and five

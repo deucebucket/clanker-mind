@@ -39,6 +39,9 @@
 //! carry the header `X-Clanker: 1`, which a page on another site cannot
 //! send.
 
+#[path = "clanker-mind/thoughts.rs"]
+mod thoughts;
+
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -48,6 +51,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use clanker_memory::Entry;
+#[cfg(test)]
+use clanker_memory::Part;
 use clanker_mind::{
     Audit, Composed, Disposition, EngineProcess, Meter, Mind, Rating, Ratings, Reply, Side, Tally,
     Usage, Version, KEPT,
@@ -176,6 +182,8 @@ impl Read for Until {
 /// What every connection shares.
 struct Shared {
     mind: Mutex<Mind<EngineProcess>>,
+    reflection: Mutex<Option<ReflectionSample>>,
+    journal: PathBuf,
     pace: Mutex<Pace>,
     exposure: Exposure,
     tally: Mutex<Tally>,
@@ -186,6 +194,17 @@ struct Shared {
     package: Package,
     /// Which Clanker this is.
     version: Version,
+}
+
+/// The latest idle output, independent of chat and learning.
+struct ReflectionSample {
+    tick: u64,
+    checked: usize,
+    inferred: usize,
+    strength: f64,
+    path: Vec<String>,
+    fragment: Vec<String>,
+    at: Instant,
 }
 
 /// Where the parts of the program are, for saying how big they are.
@@ -340,6 +359,15 @@ fn main() -> io::Result<()> {
     println!("version {}, taught {}", version.program, version.taught);
     let shared = Shared {
         mind: Mutex::new(mind),
+        reflection: Mutex::new(None),
+        journal: store.with_file_name({
+            let mut name = store
+                .file_name()
+                .ok_or_else(|| bad("missing weights name"))?
+                .to_owned();
+            name.push(".thoughts");
+            name
+        }),
         pace: Mutex::default(),
         exposure,
         tally: Mutex::default(),
@@ -359,13 +387,49 @@ fn main() -> io::Result<()> {
     let busy = std::sync::atomic::AtomicUsize::new(0);
     std::thread::scope(|threads| {
         use std::sync::atomic::Ordering::SeqCst;
+        let (shared, busy) = (&shared, &busy);
+        let _reflector = std::thread::Builder::new()
+            .name("idle-reflection".to_owned())
+            .spawn_scoped(threads, move || {
+                let mut tick = since_1970();
+                loop {
+                    std::thread::sleep(Duration::from_secs(3));
+                    if busy.load(SeqCst) != 0 {
+                        continue;
+                    }
+                    let Ok(mind) = shared.mind.try_lock() else {
+                        continue;
+                    };
+                    if busy.load(SeqCst) != 0 {
+                        continue;
+                    }
+                    tick = tick.saturating_add(1);
+                    let reflected = mind.memory().reflect(tick);
+                    drop(mind);
+                    if reflected.path.is_empty() {
+                        continue;
+                    }
+                    let sample = ReflectionSample {
+                        tick,
+                        checked: reflected.checked,
+                        inferred: reflected.inferred,
+                        strength: reflected.strength,
+                        path: reflected.path,
+                        fragment: reflected.fragment,
+                        at: Instant::now(),
+                    };
+                    if let Err(e) = thoughts::append(&shared.journal, since_1970(), &sample) {
+                        eprintln!("idle log unavailable: {e}");
+                    }
+                    *hold(&shared.reflection) = Some(sample);
+                }
+            });
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
             if busy.load(SeqCst) >= MOST_AT_ONCE {
                 continue;
             }
             busy.fetch_add(1, SeqCst);
-            let (shared, busy) = (&shared, &busy);
             let started = std::thread::Builder::new().spawn_scoped(threads, move || {
                 if let Err(e) = serve(stream, shared) {
                     eprintln!("request failed: {e}");
@@ -486,6 +550,13 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
         },
         ("GET", "/tests") => show(stream, TESTS),
         ("GET", "/about") => show(stream, ABOUT),
+        ("GET", "/mechanism-v1.webp") => send(
+            stream,
+            "200 OK",
+            "image/webp",
+            NOTHING_ELSE,
+            include_bytes!("../../ui/mechanism.webp"),
+        ),
         ("GET", "/test-results.json") => respond(
             stream,
             "200 OK",
@@ -493,6 +564,31 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             include_str!("../../ui/web.json"),
         ),
         ("GET", "/facts") => respond(stream, "200 OK", "application/json", &facts(shared)),
+        ("GET", route) if route == "/thoughts" || route.starts_with("/thoughts?before=") => {
+            let before = match route
+                .strip_prefix("/thoughts?before=")
+                .map(str::parse::<u64>)
+                .transpose()
+            {
+                Ok(cursor) => cursor,
+                Err(_) => return respond(stream, "400 Bad Request", "text/plain", "bad cursor"),
+            };
+            match thoughts::page(&shared.journal, before) {
+                Ok(page) => respond(stream, "200 OK", "application/json", &page),
+                Err(_) => respond(
+                    stream,
+                    "503 Service Unavailable",
+                    "text/plain",
+                    "log unavailable",
+                ),
+            }
+        }
+        ("GET", "/reflection") => respond(
+            stream,
+            "200 OK",
+            "application/json",
+            &reflection_json(&hold(&shared.reflection)),
+        ),
         ("GET", "/state") => respond(
             stream,
             "200 OK",
@@ -553,17 +649,36 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 );
             }
             let mut mind = hold(&shared.mind);
+            let turns_before = mind.turns_learned_from();
+            let ties_before = mind.memory().talk_ties();
             let meter = Meter::start(mind.reader().id());
+            // Report the parser's pre-turn evidence, including repeated
+            // words in different positions. Its tokenizer differs from the
+            // affect engine, so never align the two arrays by index.
+            let roles = list(
+                text.split_inclusive(['.', '!', '?', ';'])
+                    .flat_map(|sentence| mind.memory().parse(sentence).words)
+                    .map(|tag| {
+                        format!(
+                            "[{},{},{}]",
+                            quote(&tag.word),
+                            quote(tag.part.name()),
+                            tag.sure
+                        )
+                    }),
+            );
             let reply = mind.hear(&who, text)?;
+            let measured = mind.turns_learned_from() > turns_before;
+            let ties_added = mind.memory().talk_ties().saturating_sub(ties_before);
             let used = meter.read();
             hold(&shared.tally).add(&used);
             let parts = list(reply.landed.words.iter().map(|w| {
-                let seen = mind.memory().entry(&w.word).map_or(0, |e| e.weight);
-                format!(
-                    "[{},{},{seen},{}]",
-                    quote(&w.word),
-                    quote(&w.class.name().to_lowercase().replace('_', " ")),
-                    quote(w.phase.name())
+                let entry = mind.memory().entry(&w.word);
+                token_part(
+                    &w.word,
+                    &w.class.name().to_lowercase().replace('_', " "),
+                    w.phase.name(),
+                    entry.as_ref(),
                 )
             }));
             let id = match (&shared.ratings, &reply.said) {
@@ -571,7 +686,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 _ => "null".to_owned(),
             };
             let json = format!(
-                "{{\"id\":{id},\"parts\":{parts},\"used\":{},\"reply\":{},\"state\":{}}}",
+                "{{\"id\":{id},\"parts\":{parts},\"roles\":{roles},\"used\":{},\"reply\":{},\"state\":{},\"measured\":{measured},\"ties_added\":{ties_added}}}",
                 usage(&used),
                 reply_json(&reply),
                 state(&mind, &shared.version, public, Some(&who))
@@ -690,7 +805,7 @@ const GUARDS: &str = "Strict-Transport-Security: max-age=31536000\r\nX-Content-T
 const NOTHING_ELSE: &str = "default-src 'none'; frame-ancestors 'none'";
 
 fn respond(stream: TcpStream, status: &str, kind: &str, body: &str) -> io::Result<()> {
-    send(stream, status, kind, NOTHING_ELSE, body)
+    send(stream, status, kind, NOTHING_ELSE, body.as_bytes())
 }
 
 fn send(
@@ -698,14 +813,14 @@ fn send(
     status: &str,
     kind: &str,
     policy: &str,
-    body: &str,
+    body: &[u8],
 ) -> io::Result<()> {
     write!(
         stream,
         "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nContent-Security-Policy: {policy}\r\n{GUARDS}\r\n",
         body.len()
     )?;
-    stream.write_all(body.as_bytes())
+    stream.write_all(body)
 }
 
 /// A page whose own script runs, and no other: the script carries a mark that
@@ -715,10 +830,16 @@ fn show(stream: TcpStream, page: &str) -> io::Result<()> {
     File::open("/dev/urandom")?.read_exact(&mut random)?;
     let mark: String = random.iter().map(|b| format!("{b:02x}")).collect();
     let policy = format!(
-        "default-src 'none'; script-src 'nonce-{mark}'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        "default-src 'none'; script-src 'nonce-{mark}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
     );
     let page = page.replacen("<script>", &format!("<script nonce=\"{mark}\">"), 1);
-    send(stream, "200 OK", "text/html; charset=utf-8", &policy, &page)
+    send(
+        stream,
+        "200 OK",
+        "text/html; charset=utf-8",
+        &policy,
+        page.as_bytes(),
+    )
 }
 
 fn redirect(mut stream: TcpStream, status: &str, to: &str) -> io::Result<()> {
@@ -750,6 +871,30 @@ fn coord(v: Vadugwi) -> String {
 
 fn list(items: impl Iterator<Item = String>) -> String {
     format!("[{}]", items.collect::<Vec<_>>().join(","))
+}
+
+/// The engine's contextual class is distinct from the learned sentence job.
+/// `category_evidence` lists only observed grammatical evidence; `known`
+/// tells an unseen word from a known word with no settled evidence.
+fn token_part(word: &str, class: &str, phase: &str, entry: Option<&Entry>) -> String {
+    let seen = entry.map_or(0, |e| e.weight);
+    let evidence = entry.map_or_else(
+        || "[]".to_owned(),
+        |e| {
+            list(
+                e.could_be
+                    .iter()
+                    .map(|(part, count)| format!("[{},{}]", quote(part.name()), count)),
+            )
+        },
+    );
+    format!(
+        "[{},{},{seen},{},{evidence},{}]",
+        quote(word),
+        quote(class),
+        quote(phase),
+        entry.is_some()
+    )
 }
 
 fn draft(c: &Composed) -> String {
@@ -864,6 +1009,22 @@ fn state(
     )
 }
 
+fn reflection_json(sample: &Option<ReflectionSample>) -> String {
+    match sample {
+        Some(sample) => format!(
+            "{{\"tick\":{},\"checked\":{},\"inferred\":{},\"strength\":{},\"path\":{},\"fragment\":{},\"age_ms\":{}}}",
+            sample.tick,
+            sample.checked,
+            sample.inferred,
+            sample.strength,
+            list(sample.path.iter().map(|word| quote(word))),
+            list(sample.fragment.iter().map(|word| quote(word))),
+            sample.at.elapsed().as_millis()
+        ),
+        None => "{\"tick\":0,\"checked\":0,\"inferred\":0,\"strength\":0,\"path\":[],\"fragment\":[],\"age_ms\":null}".to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -903,6 +1064,28 @@ mod tests {
         assert!(told.owner_may_ask("b.example", false));
         assert!(!told.owner_may_ask("b.example", true));
         assert!(!told.owner_may_ask("a.example", false));
+    }
+
+    #[test]
+    fn reflection_metrics_are_numeric_and_age_is_null_until_sampled() {
+        assert_eq!(
+            reflection_json(&None),
+            "{\"tick\":0,\"checked\":0,\"inferred\":0,\"strength\":0,\"path\":[],\"fragment\":[],\"age_ms\":null}"
+        );
+        let sample = Some(ReflectionSample {
+            tick: 7,
+            checked: 12,
+            inferred: 3,
+            strength: 0.25,
+            path: vec!["start".to_owned(), "mid\"\nword".to_owned()],
+            fragment: vec!["end".to_owned()],
+            at: Instant::now(),
+        });
+        let json = reflection_json(&sample);
+        assert!(json.starts_with("{\"tick\":7,\"checked\":12,\"inferred\":3,\"strength\":0.25,"));
+        assert!(json.contains("\"path\":[\"start\",\"mid\\\"\\nword\"]"));
+        assert!(json.contains("\"fragment\":[\"end\"]"));
+        assert!(json.ends_with('}'));
     }
 
     #[test]
@@ -1045,5 +1228,33 @@ mod tests {
         assert!(start.elapsed() < Duration::from_secs(2));
         drop(until);
         sender.join().unwrap();
+    }
+
+    #[test]
+    fn token_category_evidence_distinguishes_unseen_from_unclassified() {
+        let unseen = token_part("moss", "neutral", "gas", None);
+        assert_eq!(unseen, "[\"moss\",\"neutral\",0,\"gas\",[],false]");
+
+        let known_without_evidence = Entry {
+            word: "moss".to_owned(),
+            weight: 3,
+            feeling: Vadugwi::NEUTRAL,
+            classes: Vec::new(),
+            phase: None,
+            could_be: Vec::new(),
+        };
+        assert_eq!(
+            token_part("moss", "neutral", "gas", Some(&known_without_evidence)),
+            "[\"moss\",\"neutral\",3,\"gas\",[],true]"
+        );
+
+        let known_with_evidence = Entry {
+            could_be: vec![(Part::Thing, 4), (Part::Action, 2)],
+            ..known_without_evidence
+        };
+        assert_eq!(
+            token_part("moss", "neutral", "gas", Some(&known_with_evidence)),
+            "[\"moss\",\"neutral\",3,\"gas\",[[\"thing\",4],[\"action\",2]],true]"
+        );
     }
 }

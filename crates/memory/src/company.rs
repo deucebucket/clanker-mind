@@ -31,6 +31,9 @@ const AGAIN: f64 = 1.0;
 /// of odd words would cost the square of its length, for good.
 const FROM_LINE: usize = 32;
 const IN_MIND: usize = 64;
+/// Bound each idle reflection to a small slice of the graph.
+const REFLECT_NEIGHBORS: usize = 8;
+const REFLECT_FOCI: usize = 8;
 
 /// The first [`FROM_LINE`] telling words of a text, each once.
 fn telling(text: &str) -> BTreeSet<String> {
@@ -89,6 +92,130 @@ pub(crate) struct Company {
 }
 
 impl Company {
+    /// Inspect a bounded, rotating slice of two-link paths. A target counts
+    /// only when at least two different middle words support it and there is
+    /// no direct tie from the focus word. Strength adds the products of the
+    /// two learned link strengths, so multiple independent routes matter.
+    pub fn reflect(&self, fresh: &Company, tick: u64) -> (usize, usize, f64, Vec<String>) {
+        if self.words.is_empty() {
+            return (0, 0, 0.0, Vec::new());
+        }
+        let mut checked = 0;
+        let len = self.words.len();
+        let first_source = (tick.wrapping_mul(7919) % len as u64) as usize;
+        let phase = (tick / len as u64) as usize;
+        let mut inferred = 0;
+        let mut strongest = 0.0f64;
+        let mut strongest_path = Vec::new();
+        let mut fallback = 0.0f64;
+        let mut fallback_path = Vec::new();
+        // Spread probes across the vocabulary. Skip rare starting points
+        // without letting a sparse graph turn into an unbounded search.
+        let mut focused = 0;
+        for offset in 0..len.min(64) {
+            let source = (first_source + offset * (len / 64).max(1)) % len;
+            if !self.reflect_word(source, fresh) {
+                continue;
+            }
+            if focused == REFLECT_FOCI {
+                break;
+            }
+            focused += 1;
+            let first = &self.with[source];
+            let start = (phase.wrapping_add(offset) % len) as Id;
+            let middles = first
+                .range(start..)
+                .chain(first.range(..start))
+                .take(REFLECT_NEIGHBORS);
+            let mut support: BTreeMap<Id, BTreeMap<Id, f64>> = BTreeMap::new();
+            for (&middle, &first_count) in middles {
+                if !self.reflect_word(middle as usize, fresh) {
+                    continue;
+                }
+                let second = &self.with[middle as usize];
+                if second.is_empty() {
+                    continue;
+                }
+                let second_start = (phase.wrapping_add(middle as usize) % len) as Id;
+                let first_count = first_count
+                    .saturating_sub(fresh.link(&self.words[source], &self.words[middle as usize]));
+                if first_count == 0 {
+                    continue;
+                }
+                let first_strength = self.closeness(source as Id, middle, first_count);
+                for (&target, &second_count) in second
+                    .range(second_start..)
+                    .chain(second.range(..second_start))
+                    .take(REFLECT_NEIGHBORS)
+                {
+                    checked += 1;
+                    if target == source as Id || !self.reflect_word(target as usize, fresh) {
+                        continue;
+                    }
+                    let second_count = second_count.saturating_sub(
+                        fresh.link(&self.words[middle as usize], &self.words[target as usize]),
+                    );
+                    if second_count == 0 {
+                        continue;
+                    }
+                    let strength = first_strength * self.closeness(middle, target, second_count);
+                    if strength > 0.0 {
+                        if strength > fallback {
+                            fallback = strength;
+                            fallback_path = vec![source, middle as usize, target as usize]
+                                .into_iter()
+                                .map(|id| self.words[id].clone())
+                                .collect();
+                        }
+                        support.entry(target).or_default().insert(middle, strength);
+                    }
+                }
+            }
+            for (target, paths) in support {
+                if paths.len() >= 2 && !first.contains_key(&target) {
+                    inferred += 1;
+                    let combined = paths.values().sum::<f64>();
+                    if combined > strongest {
+                        strongest = combined;
+                        let middle = paths
+                            .iter()
+                            .max_by(|a, b| a.1.total_cmp(b.1))
+                            .map(|(&id, _)| id)
+                            .unwrap();
+                        strongest_path = vec![source, middle as usize, target as usize]
+                            .into_iter()
+                            .map(|id| self.words[id].clone())
+                            .collect();
+                    }
+                }
+            }
+        }
+        if strongest_path.is_empty() {
+            strongest_path = fallback_path;
+        }
+        (checked, inferred, strongest, strongest_path)
+    }
+
+    fn link(&self, a: &str, b: &str) -> u32 {
+        self.ids
+            .get(a)
+            .and_then(|&i| self.with[i as usize].get(self.ids.get(b)?))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn reflect_word(&self, id: usize, fresh: &Company) -> bool {
+        let word = &self.words[id];
+        if word.len() > 48 || word.chars().count() < 2 || !word.chars().all(char::is_alphabetic) {
+            return false;
+        }
+        let fresh_count = fresh
+            .ids
+            .get(word)
+            .map_or(0, |&fresh_id| fresh.came[fresh_id as usize]);
+        self.came[id].saturating_sub(fresh_count) >= 20
+    }
+
     fn intern(&mut self, word: &str) -> Id {
         if let Some(&id) = self.ids.get(word) {
             return id;
@@ -435,5 +562,99 @@ mod tests {
         assert_eq!(subject.held().len(), 1);
         subject.hear("and you?");
         assert!(subject.held().is_empty());
+    }
+
+    #[test]
+    fn reflection_needs_two_distinct_weighted_routes_and_ignores_direct_ties() {
+        let mut company = Company::default();
+        for _ in 0..20 {
+            for line in [
+                "alpha bridgeone",
+                "alpha bridgetwo",
+                "bridgeone omega",
+                "bridgetwo omega",
+            ] {
+                company.learn(&Subject::default(), line);
+            }
+        }
+        let fresh = Company::default();
+        let before = company.ties();
+        let (checked, inferred, strength, path) = company.reflect(&fresh, 0);
+        assert!(checked > 0);
+        assert!(inferred > 0, "omega has two independent middle words");
+        assert!(strength > 0.0);
+        assert_eq!(path.len(), 3);
+        assert_eq!(path[0], "alpha");
+        assert_eq!(path[2], "omega");
+        assert_eq!(company.ties(), before, "reflection does not mutate memory");
+
+        let mut direct = Company::default();
+        for _ in 0..20 {
+            for line in ["alpha middle", "middle omega", "alpha omega"] {
+                direct.learn(&Subject::default(), line);
+            }
+        }
+        let (_, inferred, _, path) = direct.reflect(&fresh, 0);
+        assert_eq!(inferred, 0, "a direct association is not an inference");
+        assert_eq!(path, ["alpha", "middle", "omega"].map(str::to_owned));
+    }
+
+    #[test]
+    fn reflection_on_empty_and_unconnected_memory_is_zero() {
+        let company = Company::default();
+        assert_eq!(company.reflect(&Company::default(), 0), (0, 0, 0.0, vec![]));
+
+        let mut company = Company::default();
+        company.learn(&Subject::default(), "soloword");
+        assert_eq!(company.reflect(&Company::default(), 0), (0, 0, 0.0, vec![]));
+    }
+
+    #[test]
+    fn reflection_rotates_its_bounded_window_and_only_returns_common_words() {
+        let mut company = Company::default();
+        for n in 0..32 {
+            let word = format!(
+                "bridge{}{}",
+                char::from(b'a' + n / 26),
+                char::from(b'a' + n % 26)
+            );
+            company.learn(&Subject::default(), &format!("alpha {word}"));
+        }
+        for _ in 0..20 {
+            for n in 0..16 {
+                let word = format!(
+                    "bridge{}{}",
+                    char::from(b'a' + n / 26),
+                    char::from(b'a' + n % 26)
+                );
+                company.learn(&Subject::default(), &format!("{word} targeta"));
+            }
+            for n in 16..32 {
+                let word = format!(
+                    "bridge{}{}",
+                    char::from(b'a' + n / 26),
+                    char::from(b'a' + n % 26)
+                );
+                company.learn(&Subject::default(), &format!("{word} targetb"));
+            }
+        }
+        // Add background mass so both halves of the path have positive
+        // association relative to chance, even for the frequent hub.
+        for _ in 0..2000 {
+            company.learn(&Subject::default(), "unrelated background");
+        }
+        let fresh = Company::default();
+        let first = company.reflect(&fresh, 0);
+        let later = company.reflect(&fresh, 16 * company.words.len() as u64);
+        assert!(first.0 <= REFLECT_FOCI * REFLECT_NEIGHBORS * REFLECT_NEIGHBORS);
+        assert!(later.0 <= REFLECT_FOCI * REFLECT_NEIGHBORS * REFLECT_NEIGHBORS);
+        assert_eq!(first.3[0], "alpha");
+        assert_eq!(later.3[0], "alpha");
+        assert_ne!(first.3[2], later.3[2], "later turns inspect a new window");
+        assert!(first
+            .3
+            .iter()
+            .chain(&later.3)
+            .all(|word| { word.chars().count() >= 2 && word.chars().all(char::is_alphabetic) }));
     }
 }
