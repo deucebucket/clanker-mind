@@ -2,6 +2,10 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #173 · Following a new word into speech
+
+The dashboard reports the isolated tests in #82 at 6b6317a. All 192 final replies matched the runs without instrumentation. Local updates improved recall for named terms but also brought up unsupported meanings. The independent endorsement trial admitted 8 of 18 unsupported definitions. No experimental voice, memory or ranking code ships with this report.
+
 ### 29 Dec · #55 · New arrangements of familiar operation words
 
 Draft #170 adds ordered evidence and a reverse operand interpretation on an isolated branch. In four folds it handled 16 withheld combinations of familiar words with 16 number pairs each. It missed 128 of 128 unfamiliar paraphrases. The public update reports the experiment only. No voice, arithmetic or storage changes ship with this note.

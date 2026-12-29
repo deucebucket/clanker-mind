@@ -16,6 +16,8 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 [Offline arithmetic lessons](https://clanker.deucebucket.com/tests#operand-order) test whether examples can teach which operation a word calls for. The experiment transferred familiar parts to new combinations but missed every unfamiliar paraphrase in a separate check. Public chat does not run that experiment.
 
+[Tracking a new meaning](https://clanker.deucebucket.com/tests#new-meanings) follows invented words from conversation into the voice. With local learning on, both test copies recalled a key word on every named request. None of the 954 drafts across named and indirect requests included the marked words. The experiment also exposed a risk of learning meanings the speaker rejected.
+
 ### Look inside one thought
 
 ![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=ac1ff810)

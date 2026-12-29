@@ -298,6 +298,19 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="new-meanings">Can Clanker explain a word you invent? <small class="below">29 Dec · offline</small></h3>
+    <p>Imagine teaching Clanker a new word for a basket that holds berries. Can it tell you what the word means? We marked two key words in each definition and followed them through two copies of the mind. Only the evaluator saw the markings.</p>
+    <div class="checks">
+      <div><b>12 of 12</b>Questions naming the new term brought back at least one key word on each copy with local learning on</div>
+      <div><b>5 of 12</b>Both key words came back on each copy</div>
+      <div><b>0 of 954</b>Drafts with either key word across all 24 definition requests on both copies, including indirect questions</div>
+      <div><b>8 of 12</b>Unconfirmed meanings also brought back a key word through the named term on each copy</div>
+    </div>
+    <details><summary>Where did the meaning get lost?</summary>
+      <p>Without local updates the smaller copy recalled a key word in 2 of 12 named requests and the larger in 3. With updates both reached 12. After the voice combined recall with learned reply patterns, a key word had a positive score in only 1 and 2 requests respectively. Neither copy selected one to guide drafting. Changing the final ranking alone cannot add missing words.</p>
+      <p>When the question left out the name, recall reached only 3 and 5 of 12 in either mode. This check can miss synonyms. A word match alone would also miss whether Clanker got the relationship right.</p>
+      <p>We separately tested whether word weights and turn order could identify which definitions a speaker endorsed. The rule classified all 48 examples when we held out one pair at a time. In 36 independently written examples it missed 6 of 18 endorsed meanings and accepted 8 of 18 unsupported ones. The rule stays offline. <a href="https://github.com/deucebucket/clanker-mind/issues/173#issuecomment-8203246027">Methods and limits</a></p>
+    </details>
     <h3 id="operand-order">Which number comes first? <small class="below">29 Dec · offline</small></h3>
     <p>“Subtract 12 from 3” means 3 − 12. In this experiment Clanker can try subtraction both ways. A lesson gives weight to each interpretation that fits the result. The arithmetic is built in. Examples teach the words and their roles.</p>
     <div class="checks">
