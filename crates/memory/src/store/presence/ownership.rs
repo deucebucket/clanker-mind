@@ -277,4 +277,75 @@ mod tests {
             assert!(guard.permits("I do."));
         }
     }
+
+    #[test]
+    fn word_substitution_and_lookup_obey_the_same_source_after_reload() {
+        use crate::store::presence::DreamBank;
+        use crate::store::{fresh_path, Cue, Subject, Vadugwi};
+        let dir = std::env::temp_dir().join(format!(
+            "self-source-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let file = dir.join("test.words");
+        let mut seed = MemoryStore::open(&file).unwrap();
+        for weights in [&mut seed.all, &mut seed.fresh] {
+            weights.told("a", None, "Your name is Rowan.", Vadugwi::NEUTRAL);
+        }
+        seed.save_fresh().unwrap();
+        let subject = Subject::default();
+        let cue = Cue {
+            text: "Who are you?",
+            earlier: None,
+            subject: &subject,
+            felt: Vadugwi::NEUTRAL,
+            state: Vadugwi::NEUTRAL,
+            target: Vadugwi::NEUTRAL,
+        };
+        let pull = Default::default();
+        for expected in [None, Some("Emery"), Some("Ash")] {
+            if let Some(value) = expected {
+                seed.know_self("name", value).unwrap();
+            }
+            for settled in [false, true] {
+                if settled {
+                    seed.settle().unwrap();
+                }
+                let snapshot = || {
+                    [
+                        std::fs::read(&file).ok(),
+                        std::fs::read(fresh_path(&file)).ok(),
+                    ]
+                };
+                let before = snapshot();
+                let mut db = MemoryStore::open(&file).unwrap();
+                let mut session = Local::default();
+                session.freeze_weights();
+                session.guard_possessions();
+                let mut local = Some(Box::new(session));
+                for active in [false, true, false, true] {
+                    if active != db.is_local() {
+                        db.exchange_local(&mut local, &DreamBank::default());
+                    }
+                    let permitted = if active {
+                        expected
+                    } else {
+                        expected.or(Some("Rowan"))
+                    };
+                    assert_eq!(db.moment(&cue, &pull).own_name, permitted);
+                    let answer = db.fill("b", cue.text);
+                    assert_eq!(answer.is_some(), permitted.is_some());
+                    if let Some(name) = permitted {
+                        assert!(answer.unwrap().text.contains(name));
+                    }
+                }
+                assert_eq!(before, snapshot());
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

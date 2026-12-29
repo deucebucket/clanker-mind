@@ -2,6 +2,11 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #148 · The same self record must govern lookup and speech
+
+Frozen experiment only. A visitor can make an assertion about the mind. In the existing build that assertion can later supply a direct answer, influence which drafts survive conflict checks and supply a name to the voice. The opt-in trial now uses the same source requirement on all three paths. The only accepted source here is explicit initialization. This leaves open how to learn a well-supported self fact from experience. It does not establish that an arbitrary generated first-person claim is true.
+
+The lookup-only revision reproduced the first run’s four logs exactly across both banks, including failures. The shared-source revision passed 69 memory tests, two direction tests including the no-sentence persistence check, 16 presence tests, six state scope tests and strict Clippy. A new reload test compares recent and consolidated storage before and after initialization and correction. It switches the guard on and off across six reloads, checks the name supplied to the voice and fact lookup together and compares both files byte for byte. A separate conversation test covers conflicting accounts, four attributes, two verified values apiece and independent visitors. No live changes.
 ### 29 Dec · #13 #67 · Long answers and sustained back-and-forth
 
 Run python3 tools/test_dialogue_depth.py and python3 tools/dialogue_depth.py INPUT on the archived dialogue file matching the 621,108-turn training log. The input has one turn per line, with blank lines between conversations. This counts whitespace-delimited words before the newer complete-group review. It cannot trace every live weight or establish that a turn was well formed.

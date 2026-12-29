@@ -794,6 +794,17 @@ impl MemoryStore {
         ask(text)
     }
 
+    // Lookup, voice substitution and conflict checks must agree on whose
+    // testimony can establish a self fact in the frozen experiment.
+    fn self_record(&self, thing: &str) -> Option<&Fact> {
+        let record = self.all.own.get(thing)?;
+        #[cfg(feature = "experimental-presence")]
+        if !record.lived && self.needs_self_source() {
+            return None;
+        }
+        Some(record)
+    }
+
     /// Answer a question from `who` by filling the place it leaves open.
     /// `None` when it asks for nothing the mind keeps, or for something it
     /// does not know.
@@ -832,12 +843,7 @@ impl MemoryStore {
                 let value = self.local.as_ref().and_then(|l| l.fact(&thing)).or(value);
                 value
             }
-            Owner::Listener => {
-                let record = self.all.own.get(&thing);
-                #[cfg(feature = "experimental-presence")]
-                let record = record.filter(|f| f.lived || !self.needs_self_source());
-                record
-            }
+            Owner::Listener => self.self_record(&thing),
         }?;
         let (verb, value, shown) = (&fact.verb, announced(&fact.value), shown_thing(&thing));
         let text = match (owner, whole) {
@@ -963,9 +969,7 @@ impl MemoryStore {
             claims(text, &self.all.names).iter().all(|c| {
                 c.owner == Owner::Listener
                     || self
-                        .all
-                        .own
-                        .get(&c.thing)
+                        .self_record(&c.thing)
                         .is_none_or(|f| f.value.eq_ignore_ascii_case(&c.value))
             })
         });
@@ -979,7 +983,7 @@ impl MemoryStore {
             felt: cue.felt,
             earlier: cue.earlier,
             pull,
-            own_name: self.all.own.get(NAME).map(|f| f.value.as_str()),
+            own_name: self.self_record(NAME).map(|f| f.value.as_str()),
             names: &self.all.names,
         }
     }
