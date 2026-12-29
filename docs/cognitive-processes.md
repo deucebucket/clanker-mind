@@ -6,7 +6,7 @@ The design goal is continuous learning with traceable calculations. Human abilit
 
 An observation comes from a real input. A prediction is a calculation made before the outcome is known. A hypothetical outcome has no observation attached. Only observed evidence enters the learning paths. An idle thought can direct attention to an existing word. Neither its generated wording nor a hypothetical outcome goes into the learner.
 
-For the same weights, ordered turns, completed tick numbers and quiet intervals, idle selection uses deterministic graph traversal and seeded sampling. No browser supplies the words. Elapsed time schedules the nap. Arrival times, contention and server restarts can change which computations run. A new server starts its transient attention and pending reviews empty. The journal remains an output for readers.
+For the same weights, ordered turns, completed tick numbers and quiet intervals, idle selection uses deterministic graph traversal and seeded sampling. No browser supplies the words. Elapsed time schedules the nap. Arrival times, contention and server restarts can change which computations run. The worker checkpoints its search position and a separate numeric trail of settled word references, cue times and nap phase. Offline time pauses this clock. An accepted chat or book clears the trail. When the trail is damaged, the counter differs, the bank checksums change or a word no longer qualifies, exploration starts from the next available position without the old cues. Missing or damaged counters start at zero. Pending reviews still start empty. The journal remains an output for readers.
 
 | Process | Evidence and calculation | Status and next test |
 |---|---|---|

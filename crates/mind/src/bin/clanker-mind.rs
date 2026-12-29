@@ -39,6 +39,8 @@
 //! carry the header `X-Clanker: 1`, which a page on another site cannot
 //! send.
 
+#[path = "clanker-mind/attention.rs"]
+mod attention;
 #[path = "clanker-mind/cursor.rs"]
 mod cursor;
 #[path = "clanker-mind/review.rs"]
@@ -376,6 +378,9 @@ fn main() -> io::Result<()> {
         }
     }
     mind.exclude_chat_examples();
+    // Compare with the pre-start files. Registering the name can rewrite
+    // fresh weights even when no conversation has taken place.
+    let bank = attention::bank(&store);
     mind.know_self("name", "Clanker")?;
     let address = if exposure.public.is_some() {
         "0.0.0.0"
@@ -422,6 +427,7 @@ fn main() -> io::Result<()> {
         },
         version,
     };
+    let initial_epoch = *hold(&shared.last_turn);
     let busy = std::sync::atomic::AtomicUsize::new(0);
     std::thread::scope(|threads| {
         use std::sync::atomic::Ordering::SeqCst;
@@ -436,8 +442,15 @@ fn main() -> io::Result<()> {
                     eprintln!("idle cursor unavailable, starting at zero: {e}");
                     0
                 });
-                let mut cycle = IdleCycle::default();
-                let mut epoch = *hold(&shared.last_turn);
+                let (mut cycle, mut offset) = attention::load(
+                    &position.with_extension("attention"),
+                    bank,
+                    tick,
+                    hold(&shared.mind).memory(),
+                    since_1970(),
+                )
+                .unwrap_or_default();
+                let mut epoch = initial_epoch;
                 loop {
                     std::thread::sleep(Duration::from_secs(3));
                     if busy.load(SeqCst) != 0 {
@@ -454,22 +467,36 @@ fn main() -> io::Result<()> {
                     if epoch != last {
                         cycle = IdleCycle::default();
                         epoch = last;
+                        offset = Duration::ZERO;
                     }
                     let at = since_1970();
                     // Give observed surprises priority over free association.
                     // Only numbers cross from an earlier turn into this review.
                     let review = hold(&shared.reviews).next(mind.learned_contagion());
+                    let quiet = offset + last.elapsed();
                     let output = if let Some(review) = review {
                         cycle = IdleCycle::default();
-                        Activity::Review(review)
+                        Some(Activity::Review(review))
                     } else {
-                        let Some(out) = cycle.step(mind.memory(), tick, at, last.elapsed()) else {
-                            continue;
-                        };
-                        let endings = mind.memory().ending_count(&out.thought.fragment);
-                        Activity::Association(out, endings)
+                        cycle.step(mind.memory(), tick, at, quiet).map(|out| {
+                            let endings = mind.memory().ending_count(&out.thought.fragment);
+                            Activity::Association(out, endings)
+                        })
                     };
+                    let cues = cycle.attention(mind.memory());
                     drop(mind);
+                    // Save silent steps too. The cue file only applies to
+                    // this exact counter, bank and uninterrupted turn.
+                    if let Err(e) = cursor::save(&position, tick) {
+                        eprintln!("idle cursor unavailable: {e}");
+                    } else if let (Some(id), Some(cues)) =
+                        (attention::bank(&shared.package.weights), cues)
+                    {
+                        if let Err(e) = attention::save(shared, epoch, id, tick, quiet, cues) {
+                            eprintln!("idle attention unavailable: {e}");
+                        }
+                    }
+                    let Some(output) = output else { continue };
                     let sample = ReflectionSample {
                         recorded: at,
                         tick,
@@ -479,14 +506,8 @@ fn main() -> io::Result<()> {
                     };
                     // Disk latency cannot hold up a turn. A chat arriving
                     // during the write supersedes this sample on screen.
-                    // Checkpoint only the numeric search position outside the
-                    // mind lock. A crash here may skip one display entry.
-                    if let Err(e) = cursor::save(&position, tick) {
-                        eprintln!("idle cursor unavailable: {e}");
-                    }
                     if let Err(e) = thoughts::append(&shared.journal, at, &sample) {
                         eprintln!("idle log unavailable: {e}");
-                        cycle = IdleCycle::default();
                     }
                     if let (Some(audit), Activity::Review(r)) = (&shared.audit, &sample.output) {
                         if let Some(key) = &r.key {
@@ -1270,7 +1291,9 @@ fn state(
 }
 
 fn wake(shared: &Shared) {
-    *hold(&shared.last_turn) = Instant::now();
+    let mut epoch = hold(&shared.last_turn);
+    *epoch = Instant::now();
+    attention::clear(shared);
     *hold(&shared.reflection) = None;
 }
 

@@ -171,7 +171,8 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     </details>
     <details><summary>Can Clanker pick up the same train of thought?</summary>
       <p>In the lab we restarted the worker before every step of eight simulated hours. With just the search position, 6,638 of 7,386 waking steps and 2,184 of 2,214 dream steps differed from an uninterrupted run.</p>
-      <p>With up to 448 bytes of word references and cue times, all 9,600 steps matched, including quiet steps. We held the weights and nap schedule fixed. This test ran in memory. The live server still saves only the counter. <a href="#dream-trial">Did dream links improve answers?</a></p>
+      <p>With up to 448 bytes of word references and cue times, all 9,600 steps matched, including quiet steps. We held the weights and nap schedule fixed. This test ran in memory.</p>
+      <p>On a separate copy, we compared one uninterrupted server with five successive processes. All 28 steps matched, including six dream steps. The comparison checked paths, wording, counts and which earlier step supplied each cue. We removed the journal between launches. <a href="#dream-trial">Did dream links improve answers?</a></p>
     </details>
     <h3 id="book-screen">Intact paragraphs <small class="below">29 Dec · review pending</small></h3>
     <p>Across 103 distinct prose streams, the first screen held 220,065 of 340,509 paragraphs. That left 120,444 candidates for review. If a paragraph lost words during sentence splitting, the entire paragraph was held. A separate lab copy read 37 of 54 manually inspected paragraphs from three books. Review caught a fragment that the screen missed. <a href="https://github.com/deucebucket/clanker-mind/issues/84">Review criteria</a>.</p>
