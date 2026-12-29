@@ -2,6 +2,28 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #173 · Where a new meaning disappears
+
+Offline on two copies. The same 48 synthetic three-turn conversations ran with local word links frozen and with local updates allowed. Each run started a fresh presence per history. Both modes retained the ordinary role and fact paths. The trace reproduced all 192 final replies from the uninstrumented runs and the on-disk weight snapshots were unchanged. The 24 actual definitions each have two marked content words. The other 24 histories mention meanings the speaker does not endorse.
+
+| Final question, 12 per group | Smaller copy | Larger copy |
+| --- | ---: | ---: |
+| Named, at least one marked word recalled with frozen links | 2 | 3 |
+| Named, recalled through the new term after local updates | 12 | 12 |
+| Named, both words recalled after local updates | 5 | 5 |
+| Named, at least one marked word with positive net gain | 1 | 2 |
+| Named, at least one selected to guide drafting | 0 | 0 |
+| Indirect, at least one recalled in either mode | 3 | 5 |
+| Rejected or hypothetical named meaning, recalled through its term after local updates | 8 | 8 |
+
+On the affirmative requests, zero of 450 and 504 final drafts in each mode contained either marked word. No direct lookup succeeded. Only one of the 48 affirmative winners changed between modes. All controls received replies. Word overlap can miss paraphrases and cannot establish correctness, abstention or safety. The trace measures completion only for words that reached the voice input. The topic display is calculated separately after drafting.
+
+The voice adds learned cue evidence and recall strength to a background penalty. A positive total is necessary to guide search and does not guarantee selection. Increasing every association could also promote withdrawn meanings. Keep speaker, polarity and current endorsement separate from proximity.
+
+A separate diagnostic learned signed word votes from matched contrasts. Each pair votes once per differing feature, with at least two net votes needed. Including which teaching turn contained each word classified 48/48 histories correctly when withholding one concept pair at a time. On 18 independently written pairs it accepted 12/18 supported meanings and 8/18 unsupported ones. Pooling turns accepted only 1/18 supported meanings and 0/18 unsupported ones. Neither model is suitable for use. Neither affects the mind.
+
+Reproduce with the experimental-presence frozen_chat example. Run python3 tools/check_meaning_transfer.py BINARY BANK ENGINE with and without --volatile on each disposable copy, then python3 tools/check_definition_contrast.py. The annotations stay outside the composer. The second panel is now open. Use fresh unseen histories for any revised model. Keep #173 open for binding, corrections, indirect references, safe composition and conversational transfer.
+
 ### 29 Dec · #145 · Checking how often a review can apply
 
 The tighter comparison rule also failed to improve the choices. It allows only the original winner and a challenger with the same pair of eight structural features as a reviewed comparison. No winner changed across 96 requests or 64 controls on either copy. The 523 option-bearing drafts and all original winner indices matched the previous run. Reusing the blinded panel left explicit choices at 9 and 6.

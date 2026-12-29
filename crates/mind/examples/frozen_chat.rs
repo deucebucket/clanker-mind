@@ -60,9 +60,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         None
     };
+    let meaning_trace = args.iter().any(|s| s == "--meaning-trace");
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
+        if meaning_trace {
+            chat.trace_search_work(0);
+        }
+        // Isolated comparison of conversation-local updates. No shared
+        // writes, no school, no optional ranking or role interventions.
+        if args.get(4).is_some_and(|s| s == "volatile-baseline") {
+            chat.enable_roles();
+            return chat;
+        }
         chat.freeze_weights();
         if lessons.is_some() || school.is_some() {
             chat.use_attributes(&attributes);
@@ -351,6 +361,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let drafts: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
         let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
         let filled = u8::from(reply.filled.is_some());
+        if meaning_trace {
+            eprintln!("end-meaning-turn");
+            let links: Vec<_> = reply
+                .recalled
+                .iter()
+                .map(|r| (&r.word, &r.via, u8::from(r.theirs)))
+                .collect();
+            let topic: Vec<_> = reply.minded.iter().map(|(word, _)| word).collect();
+            print!("{links:?}\t{topic:?}\t");
+        }
         println!("{said:?}\t{drafts:?}\t{filled}");
     }
     Ok(())

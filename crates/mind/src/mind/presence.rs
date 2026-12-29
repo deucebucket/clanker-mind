@@ -116,7 +116,7 @@ impl Presence {
     pub fn track_subject(&mut self) {
         self.local.as_mut().unwrap().track_subject();
     }
-    /// Trace a frozen search with the original limit (zero) or a work budget.
+    /// Trace the original limit (zero) or set a budget on a frozen copy.
     pub fn trace_search_work(&mut self, work: usize) {
         self.local.as_mut().unwrap().trace_search_work(work);
     }

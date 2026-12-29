@@ -135,9 +135,9 @@ impl Local {
         assert!(self.frozen);
         self.visitor_subject = Some(Subject::default());
     }
-    /// Compare complete search rounds on a frozen copy. Zero traces the original limit.
+    /// Only a frozen copy may change the budget. Zero observes the original limit.
     pub fn trace_search_work(&mut self, work: usize) {
-        assert!(self.frozen);
+        assert!(self.frozen || work == 0);
         self.search_work = Some(work);
     }
 
@@ -462,6 +462,34 @@ impl MemoryStore {
 #[cfg(test)]
 mod subject_checks {
     use super::*;
+
+    #[test]
+    fn observing_the_original_search_preserves_local_learning() {
+        let mut active = Local::default();
+        let mut frozen = Local::default();
+        frozen.freeze_weights();
+        for chat in [&mut active, &mut frozen] {
+            chat.trace_search_work(0);
+            chat.learn(
+                "Copper conducts heat.",
+                Vadugwi::NEUTRAL,
+                &Weights::default(),
+            );
+            assert_eq!(chat.search_work, Some(0));
+        }
+        assert!(active
+            .associations("copper")
+            .any(|(w, _, _, _)| w == "heat"));
+        assert!(frozen.associations("copper").next().is_none());
+        frozen.trace_search_work(100);
+        assert_eq!(frozen.search_work, Some(100));
+    }
+
+    #[test]
+    #[should_panic(expected = "self.frozen || work == 0")]
+    fn changing_search_budget_still_requires_frozen_weights() {
+        Local::default().trace_search_work(1);
+    }
 
     #[test]
     fn visitor_subject_is_volatile_decays_and_ignores_repetition_within_a_turn() {
