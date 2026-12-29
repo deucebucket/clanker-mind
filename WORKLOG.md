@@ -307,3 +307,19 @@ At 1280 × 820 the original 60% instrument pane left 512 px for chat. The runnin
 Run tools/check_layout.py with Python Playwright, a frozen development word file and an optional screenshot filename prefix on SER5. The initial run exposed 17 views with clipped graph words or overlapping evidence. Visual inspection also caught a malformed compact decimal, unreadable short-window labels and a partial third line. PASS after correction for 18 sizes × 4 views with a real embedded page, synthetic large readings, long words, 24 drafts and expanded evidence. The test selects the long node and checks that its full text survives. The 320 px reset restores the empty view. The test uses a disposable copy and does not send any visitor text.
 
 PASS tools/check_ui.py for both motion modes, ten sizes and 76 dashboard comparisons. PASS tools/check_web.py for all three layers, geometric separation, keyboard selection and Escape at 1280 × 800 and 390 × 844. Physical keyboards and other browser engines NOT RUN. Rollback is the UI from 39af71e. No change to engine, learning, ranking, memory, feedback, background cycles or response timing.
+
+## 2026-12-29 · Release history and experiment results (#77)
+
+GET /changes shows the serving build, dated release history, and lab results. Chat, Tests and About link to it. The dashboard now distinguishes recall from draft and winner coverage (#62) and reports the accelerated dream comparison (#76). Neither trial changes ranking or learned weights on the site.
+
+PASS on SER5 with disposable weights and Chromium. All 72 layouts, ten sizes in each motion mode, 76 dashboard comparisons, release navigation, build match, empty data, chat controls, 32 mind library and server tests, workspace release clippy with warnings denied. Inspected the release page at 390 × 844 and 1280 × 820. Other browser engines untested. Revert to f6e6670 to remove this presentation change. No data migration.
+
+## 29 Dec 2026 · Live flow and a browser-only scoring graph (#80)
+
+The server observes the real read, state, topic, recall, fact, drafting, choice and learning boundaries. It omits drafting on the direct fact path. Request-scoped samples contain phase names only. Completed intervals are elapsed microseconds up to the next boundary, including intervening work. The reply arrives independently of the trace. Background indicators come from the existing public worker. The memory map documents storage, retrieval and missing connections. The numerical mood interpretation is a display estimate with inspectable inputs.
+
+The starter graph adds 14 signed terms in server order. Build accepts a validated acyclic graph of score sources, mixers and a winner. Only that configuration is stored in the browser or exported. The graph cannot alter the shared mind. It does not generate candidates, teach itself or replace the full engine.
+
+SER5 release workspace clippy denied warnings. 84 library, binary and example tests passed. The first server test caught a forbidden event assignment spelling in the page. It now uses an event listener. Chromium checks covered the original 72 layouts, 76 dashboard comparisons, ten chat widths in both motion settings, 3 web layers at desktop and phone widths, private review, votes and restart, and four interleaved participants with independently checked forecast errors. Flow checks compare the starter with exact Rust totals, change the local winner, construct a graph from scratch and cover 12 viewports × 3 views × 2 motion settings. Local Playwright initially hit a CSP restriction in a string-based wait. Locator assertions replaced those waits without relaxing page policy. Inspected 320, 390 and 1280 px captures. Physical phones and other browser engines untested. Rollback to 58a89c0 needs no data migration.
+
+The dashboard includes #62's separate failed search trial. This release changes neither production learning nor ranking.

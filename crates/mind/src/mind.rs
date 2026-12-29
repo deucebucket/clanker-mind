@@ -424,9 +424,22 @@ impl<R: Reader> Mind<R> {
     /// suits the feeling of the remark. Then it learns from the remark
     /// and lets it go.
     pub fn hear(&mut self, who: &str, text: &str) -> io::Result<Reply> {
+        self.hear_observed(who, text, |_| {})
+    }
+
+    /// Hear one remark while reporting the start of each real processing
+    /// phase. The observer receives phase names only, never content.
+    pub fn hear_observed(
+        &mut self,
+        who: &str,
+        text: &str,
+        mut observe: impl FnMut(&'static str),
+    ) -> io::Result<Reply> {
+        observe("read");
         let heard = self.reader.read(text)?;
         #[cfg(feature = "experimental-deliberation")]
         let intake = crate::experiences::Stack::read(&mut self.reader, text, heard.felt)?;
+        observe("state");
         let known = self.people.get(who).copied();
         let before = known.map_or(Vadugwi::NEUTRAL, |p| p.state);
         let speaker = express(before, heard.felt, &self.listener_params);
@@ -462,6 +475,7 @@ impl<R: Reader> Mind<R> {
         let earlier = last.as_ref().and_then(|l| l.told.as_ref());
         let mut subject = last.as_ref().map(|l| l.subject.clone()).unwrap_or_default();
         let mut seen = last.as_ref().map(|l| l.seen.clone()).unwrap_or_default();
+        observe("topic");
         self.store.follow_talk(&mut seen, text);
         #[cfg(not(feature = "experimental-deliberation"))]
         subject.hear(text);
@@ -475,11 +489,13 @@ impl<R: Reader> Mind<R> {
             state: speaker,
             target,
         };
+        observe("recall");
         let recalled = self.store.recall(who, &cue, IN_MIND, &self.listener_params);
         let mut drafts = Vec::new();
         let mut filled = None;
         let mut wanted = None;
         if self.composing {
+            observe("facts");
             let best = solve(
                 speaker,
                 target,
@@ -493,9 +509,11 @@ impl<R: Reader> Mind<R> {
                 drafts.push(self.draft(speaker, heard.felt, 0.0, answer.text)?);
                 filled = Some(answer.thing);
             } else {
+                observe("draft");
                 drafts = self.weigh_recalled(&cue, &recalled)?;
             }
         }
+        observe("score");
         let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
         if filled.is_none() {
             for draft in &mut drafts {
@@ -525,6 +543,7 @@ impl<R: Reader> Mind<R> {
             .and_then(|l| l.told.as_ref())
             .map(|(said, read)| (said.as_str(), *read));
         let earlier = witnessed.map(|l| l.text.as_str());
+        observe("learn");
         self.store
             .hear(who, earlier, answering, text, &heard, speaker)?;
         let mut minded = self.store.talk_about(&subject);
@@ -911,6 +930,14 @@ impl<R: Reader> Mind<R> {
 mod contributions_tests {
     use super::*;
 
+    struct PlainReader;
+
+    impl Reader for PlainReader {
+        fn read(&mut self, _text: &str) -> io::Result<Reading> {
+            Ok(Reading::from(Vadugwi::NEUTRAL))
+        }
+    }
+
     fn draft(text: &str, scale: f64) -> Composed {
         let feeling = Vadugwi::from_raw(&[scale, -scale, scale * 0.5, 0.0, 0.25, -0.25, 0.0]);
         Composed {
@@ -970,6 +997,30 @@ mod contributions_tests {
                     "attuned", "keeps", "agrees", "repeats", "length", "more"
                 ]
             );
+        }
+    }
+
+    #[test]
+    fn hear_observed_reports_only_the_phases_it_reaches_in_order() {
+        let path = std::env::temp_dir().join(format!(
+            "clanker-mind-observer-{}-{}.words",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut mind = Mind::open(&path, PlainReader, Disposition::HALF_FULL, false).unwrap();
+        let mut phases = Vec::new();
+        mind.hear_observed("observer-test", "hello.", |phase| phases.push(phase))
+            .unwrap();
+        assert_eq!(
+            phases,
+            ["read", "state", "topic", "recall", "facts", "draft", "score", "learn"]
+        );
+        drop(mind);
+        for ext in ["words", "fresh", "mind"] {
+            let _ = std::fs::remove_file(path.with_extension(ext));
         }
     }
 }
