@@ -30,7 +30,7 @@ A pending comparison holds a participant key and numerical draft information for
 
 ## Reproduction
 
-Use isolated development weights on SER5 and leave sealed tests alone. The active experiment is #66. The broader acceptance tests belong to #10, #11, #56, #58, #61 and #65. See [WORKLOG](../WORKLOG.md) for measured results. A simulated day checks scheduling, repeatability, work bounds and observations. It cannot establish 24-hour operational stability, language understanding or an improvement in future replies.
+Use isolated development weights on the test system and leave sealed tests alone. The active experiment is #66. The broader acceptance tests belong to #10, #11, #56, #58, #61 and #65. See [WORKLOG](../WORKLOG.md) for measured results. A simulated day checks scheduling, repeatability, work bounds and observations. It cannot establish 24-hour operational stability, language understanding or an improvement in future replies.
 
 ## What a thought can demonstrate
 
