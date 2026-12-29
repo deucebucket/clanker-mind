@@ -1,4 +1,4 @@
-//! SER5 experiment. Train once on reviewed paragraphs. Read-only evaluation
+//! Offline experiment. Train once on reviewed paragraphs. Read-only evaluation
 //! on disjoint books compares the real recall path before and after rest.
 #[cfg(not(feature = "experimental-presence"))]
 fn main() {

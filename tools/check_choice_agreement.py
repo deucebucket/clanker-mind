@@ -1,4 +1,4 @@
-"""SER5 diagnostic for #62. Mentioning an option is necessary for explicit naming only."""
+"""test system diagnostic for #62. Mentioning an option is necessary for explicit naming only."""
 import ast
 from collections import Counter, defaultdict
 from itertools import product

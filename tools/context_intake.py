@@ -1,4 +1,4 @@
-"""Private SER5 intake audit. Emit counts only. Keep candidates in a private
+"""Private test system intake audit. Emit counts only. Keep candidates in a private
 temporary directory for review, never pass the unreviewed pool to a learner.
 Read the library_stream protocol. Require a previous library_audit inventory.
 """
