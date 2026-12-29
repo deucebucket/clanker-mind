@@ -87,7 +87,9 @@ The mind on the public site is not in this repository. It was taught about 77,00
 
 ## Keep a public one up to date
 
-`space/deploy.sh` puts a commit in service with Docker. The new version first has to answer with a copy of the mind; then the mind is copied for safekeeping and the server changes over, or goes back if it does not come up. Run without a commit, it follows `main`, so a timer can call it. Install the scripts outside the clone first with `space/deploy.sh install`; new code then only ever runs inside a container.
+`space/deploy.sh` puts a commit in service with Docker. Before changing servers, it checks that the new version can answer with a copy of the mind. It takes a snapshot and restores the previous server if the new one fails to start. Run without a commit, it follows `main`, so a timer can call it. Install the scripts outside the clone first with `space/deploy.sh install`; new code then only ever runs inside a container.
+
+When only the root README or files under `docs/` change, automatic deployment can keep the same process running. It checks the deployed commit, the running container against both image tags and the local state endpoint before advancing the release record. The screenshot watcher follows that record. Changes to `space/README.md` still require a build because Docker includes that file. Explicit commit deployments also use the full path when switching revisions. Run `python3 tools/check_deploy_docs.py` for isolated deployment and rollback tests.
 
 About reads build and training metadata from the server and takes its live and offline summaries from the matching changelog. Update the explanation in the same release as major behavior changes.
 
