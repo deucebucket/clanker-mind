@@ -100,6 +100,7 @@ impl DreamBank {
 /// The mutable word evidence of exactly one active conversation.
 #[derive(Default)]
 pub struct Local {
+    frozen: bool,
     facts: BTreeMap<String, Fact>,
     deeds: Deeds,
     links: Links<Evidence>,
@@ -108,6 +109,11 @@ pub struct Local {
     shared: Arc<Links<f64>>,
 }
 impl Local {
+    /// Preserve discourse slots but disable new word associations.
+    pub fn freeze_weights(&mut self) {
+        self.frozen = true;
+    }
+
     /// The caller has reviewed the specific observed pair for transferability.
     pub fn review(&self, bank: &mut DreamBank, source: &str, a: &str, b: &str) -> bool {
         let pair = key(a, b);
@@ -163,6 +169,9 @@ impl Local {
         let pending = std::mem::take(&mut self.pending);
         self.facts.extend(pending.facts);
         self.deeds.absorb(pending.deeds);
+        if self.frozen {
+            return;
+        }
         if crate::boundary(text) != crate::Boundary::Closed {
             return;
         }
@@ -257,6 +266,11 @@ impl MemoryStore {
             done.shared = Arc::default();
             done.pending = Person::default();
         }
+    }
+    /// Scoped experimental control for matched context trials.
+    #[doc(hidden)]
+    pub fn weights_frozen(&self) -> bool {
+        self.local.as_ref().is_some_and(|local| local.frozen)
     }
     /// Whether this turn is restricted to volatile learning.
     #[doc(hidden)]

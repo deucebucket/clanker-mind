@@ -452,9 +452,13 @@ impl<R: Reader> Mind<R> {
         let mut history = last.as_ref().map(|l| l.history.clone()).unwrap_or_default();
         history.push(heard.felt);
 
+        #[cfg(feature = "experimental-presence")]
+        let frozen = self.store.weights_frozen();
+        #[cfg(not(feature = "experimental-presence"))]
+        let frozen = false;
         if let (Some((_, told)), Some(prior)) = (
             last.as_ref()
-                .filter(|l| l.witnessed)
+                .filter(|l| l.witnessed && !frozen)
                 .and_then(|l| l.told.as_ref()),
             known,
         ) {
@@ -538,7 +542,7 @@ impl<R: Reader> Mind<R> {
             .cloned();
         let witnessed = last.as_ref().filter(|l| l.witnessed);
         #[cfg(feature = "experimental-deliberation")]
-        {
+        if !frozen {
             let answer = said
                 .as_ref()
                 .map(|d| crate::experiences::Stack::read(&mut self.reader, &d.text, d.reading))

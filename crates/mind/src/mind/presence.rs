@@ -19,6 +19,11 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Keep the subject, reported slots, prior turns and mood in play while
+    /// suspending word-link and listener model training for this conversation.
+    pub fn freeze_weights(&mut self) {
+        self.local.as_mut().unwrap().freeze_weights();
+    }
     /// Explicit review of a transferable pair already witnessed in this chat.
     pub fn review_pair(&self, bank: &mut DreamBank, a: &str, b: &str) -> bool {
         self.local

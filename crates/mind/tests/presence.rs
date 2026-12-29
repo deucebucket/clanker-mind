@@ -412,3 +412,22 @@ fn forecasts_are_conditional_and_never_become_observations() {
     assert!(corrected.adapted < after.adapted);
     assert_eq!(corrected.transitions, after.transitions + 1);
 }
+
+#[test]
+fn freezing_weights_retains_context_without_learning_new_word_pairs() {
+    let (_, mut mind) = seeded("freeze");
+    let mut bank = DreamBank::default();
+    let mut chat = mind.presence("freeze");
+    chat.freeze_weights();
+    mind.hear_present(&mut chat, &bank, "My favorite metal is copper.")
+        .unwrap();
+    seed_pair(&mut mind, &bank, &mut chat);
+    assert!(!chat.review_pair(&mut bank, "copper", "lantern"));
+    let r = mind
+        .hear_present(&mut chat, &bank, "What is my favorite metal?")
+        .unwrap();
+    assert!(answer_contains(&r, "copper"));
+    let mut control = mind.presence("normal");
+    seed_pair(&mut mind, &bank, &mut control);
+    assert!(control.review_pair(&mut bank, "copper", "lantern"));
+}
