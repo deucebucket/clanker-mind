@@ -63,6 +63,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 #comparison .goal:first-of-type i {background:#85a8c6}
 .checks {display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0}
 .checks div {background:var(--panel);padding:16px;font-size:14px;color:#c1d5d5}
+.checks > div:last-child:nth-child(odd) {grid-column:1/-1}
 .checks b {display:block;color:var(--text);font-size:24px;font-variant-numeric:tabular-nums}
 @media(max-width:580px){.bar{font-size:13px}.bar a{white-space:nowrap}main{padding:22px 15px}h1{font-size:36px}.trial{padding:15px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.controls label:nth-child(2){grid-row:2;grid-column:1/-1}.checks div{padding:12px}.checks b{font-size:20px}#tests h1{font-size:32px}td:last-child{padding-left:8px;white-space:normal;overflow-wrap:anywhere}}
 .bar{flex-wrap:wrap;row-gap:2px}
@@ -180,6 +181,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>In the lab we restarted the worker before every step of eight simulated hours. With just the search position, 6,638 of 7,386 waking steps and 2,184 of 2,214 dream steps differed from an uninterrupted run.</p>
       <p>With up to 448 bytes of word references and cue times, all 9,600 steps matched, including quiet steps. We held the weights and nap schedule fixed. This test ran in memory.</p>
       <p>On a separate copy, we compared one uninterrupted server with five successive processes. All 28 steps matched, including six dream steps. The comparison checked paths, wording, counts and which earlier step supplied each cue. We removed the journal between launches. <a href="#dream-trial">Did dream links improve answers?</a></p>
+    </details>
+    <h3 id="idle-sampling">Did new evidence change the thought? <small class="below">29 Dec · lab only</small></h3>
+    <p>The live search uses the size of the vocabulary to decide where to look next. Changing the search range by three slots shifted 440 of 490 results with the evidence held fixed. The trial searches among the confirmed words that follow the current word.</p>
+    <div class="checks">
+      <div><b>8,000</b>Comparisons on 2,000 paths</div>
+      <div><b>7,127</b>Winners changed under the live rule</div>
+      <div><b>0</b>Winners changed under the trial rule</div>
+      <div><b>6,635</b>Distinct trial results</div>
+    </div>
+    <details><summary>Did the steadier search improve the wording?</summary>
+      <p>We compared the same paths and ticks with and without recent weights. The trial also survived a restart and an unrelated lesson. In a separate controlled test a newly confirmed link did change the result.</p>
+      <p>A separate set of 2,000 earlier paths used four different seeds per path. Under the live rule, 23,992 of 24,000 candidate walks and 7,153 of 8,000 winners changed. The trial kept all candidates and winners identical.</p>
+      <p>With recent weights, both ends of the path appeared together in just 5 trial drafts and 1 live-rule draft. Among drafts of five words or longer, 66 of 2,656 trial drafts and 58 of 2,618 live-rule drafts occurred within a comparison passage. A match can also arise from common wording.</p>
+      <p>We found unseen three-word combinations in 2,258 trial drafts and 2,156 live-rule drafts. These can be creative or awkward. We have no evidence of better conversation yet. <a href="https://github.com/deucebucket/clanker-mind/issues/105">Review the experiment</a></p>
     </details>
     <h3 id="inquiry-search">Can the voice ask about both ends of a path? <small class="below">29 Dec · lab only</small></h3>
     <p>On 9,519 routes, we searched in both directions using word transitions from questions. The middle word influenced the search. Most attempts failed to produce a complete question.</p>

@@ -38,6 +38,13 @@ def check(url):
                     assert "2,647 probes" in page.locator("#tests").inner_text()
                     assert "223 links" in page.locator("#book-gates + p + .checks").inner_text()
                     assert "2,272" in page.locator("#inquiry-search + p + .checks").inner_text()
+                    page.get_by_text("Did the steadier search improve the wording?").click()
+                    assert "7,127" in page.locator("#idle-sampling + p + .checks").inner_text()
+                    assert "6,635" in page.locator("#idle-sampling + p + .checks").inner_text()
+                    assert "66 of 2,656" in page.locator("#tests").inner_text()
+                    page.locator('#idle-sampling').evaluate('el=>el.scrollIntoView()')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.screenshot(path=f'sampling{width}.png')
                     focus = page.locator("#idle-focus + p + .checks").inner_text()
                     assert "1,730 of 1,744" in focus and "1 of 1,744" in focus
                     page.get_by_text('Can a thought reinforce itself?').click()
