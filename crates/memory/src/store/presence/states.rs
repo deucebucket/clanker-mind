@@ -353,6 +353,25 @@ impl Reports {
                 .last
                 .as_ref()
                 .is_some_and(|r| recalled_here || r.turn + 1 >= self.turn);
+            if self.events.is_some() && adjacent && closed && !sentence.ends_with('?') {
+                let (claim, continuation) = sentence
+                    .split_once(':')
+                    .map_or((sentence, None), |(a, b)| (a, Some(b.trim())));
+                let words = detached(claim)
+                    .trim_end_matches(['.', '!'])
+                    .split_whitespace()
+                    .collect::<Vec<_>>();
+                if self.last.as_ref().is_some_and(|r| {
+                    r.turn + 1 >= self.turn
+                        && revision::rejects_predicate(&words, &r.predicate, self.past, r.negated)
+                }) {
+                    self.suspend(Gap::Withdrawn);
+                    if let Some(next) = continuation {
+                        self.clause(next, reading, base, closed);
+                    }
+                    continue;
+                }
+            }
             // A colon opens a new assertion only after a resolved
             // retraction. Preserve the entire original emotional reading.
             let sentence = match sentence.split_once(':') {

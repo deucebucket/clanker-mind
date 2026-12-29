@@ -242,5 +242,3 @@ def cases():
         "I felt proud about the science fair.",
         "My teacher guessed I was nervous, but she was guessing. I remain proud of the project."
     ], "How did I feel about the science fair?", None, "proud"
-
-

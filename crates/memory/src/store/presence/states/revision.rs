@@ -316,6 +316,65 @@ fn repudiates(words: &[&str]) -> bool {
     )
 }
 
+// Resolve a rejection against the exact predicate of the immediately
+// preceding self-report. A rejected description licenses no substitute.
+pub(super) fn rejects_predicate(
+    words: &[&str],
+    predicate: &str,
+    past: bool,
+    negated: bool,
+) -> bool {
+    if words.iter().any(|w| {
+        matches!(
+            *w,
+            "if" | "whether" | "unless" | "pretend" | "might" | "maybe"
+        )
+    }) {
+        return false;
+    }
+    if let Some((head, rest)) = words.split_first() {
+        if *head == predicate && !negated {
+            let mut judgment = vec!["that"];
+            judgment.extend_from_slice(rest);
+            if repudiates(&judgment) {
+                return true;
+            }
+            if let ["is" | "was", "the", "wrong", "word" | "description" | "term", tail @ ..] = rest
+            {
+                return matches!(
+                    tail,
+                    [] | ["for", "it" | "that" | "this"] | ["for", "that" | "this", _]
+                );
+            }
+        }
+    }
+    let words = words.strip_suffix(&["after", "all"]).unwrap_or(words);
+    if !negated
+        && matches!(words,
+        ["i","wasn't",head] | ["i","was","not",head] if past && *head==predicate)
+    {
+        return true;
+    }
+    // The object must refer to the prior account. An intention to edit
+    // a schedule, a quote or a third person's words carries no evidence.
+    let Some(verb) = words.strip_prefix(&["i"]) else {
+        return false;
+    };
+    let verb = match verb {
+        ["need" | "want" | "have", "to", tail @ ..] | ["should" | "must", tail @ ..] => tail,
+        tail => tail,
+    };
+    match verb {
+        ["correct" | "revise" | "amend", object @ ..] => {
+            reference(object) || matches!(object, ["my", "wording" | "description" | "account"])
+        }
+        ["said" | "explained" | "described", object @ .., "incorrectly" | "poorly" | "inaccurately"] => {
+            reference(object)
+        }
+        _ => false,
+    }
+}
+
 pub(super) fn effect(words: &[&str], adjacent: bool) -> Option<Effect> {
     use Effect::*;
     match words {
