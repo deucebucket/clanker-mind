@@ -4,6 +4,8 @@ use super::*;
 
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
+    grounded: bool,
+    neighbors: BTreeMap<u64, BTreeSet<Pair>>,
     naming: BTreeMap<u64, BTreeMap<String, i32>>,
     turn: u64,
     latest: BTreeSet<String>,
@@ -26,6 +28,20 @@ fn single_affirmative(text: &str) -> bool {
                     || word.starts_with('\'')
                     || word.ends_with('\'')
             })
+}
+
+// Direction matters here. Preserve only neighbor counts by lesson, never
+// the example, and only for pairs touching a contrasting request word.
+fn adjacent(text: &str) -> BTreeSet<Pair> {
+    let words: Vec<_> = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    words
+        .windows(2)
+        .map(|w| (w[0].clone(), w[1].clone()))
+        .collect()
 }
 
 impl Meanings {
@@ -114,10 +130,19 @@ impl Meanings {
         if yes.is_disjoint(&no) || yes.difference(&no).next().is_none() {
             return false;
         }
-        let delta = yes
+        let delta: BTreeMap<_, _> = yes
             .symmetric_difference(&no)
             .map(|word| (word.clone(), if yes.contains(word) { 1 } else { -1 }))
             .collect();
+        let other_pairs = adjacent(other);
+        self.neighbors.insert(
+            id,
+            adjacent(naming)
+                .difference(&other_pairs)
+                .filter(|(a, b)| delta.get(a) == Some(&1) || delta.get(b) == Some(&1))
+                .cloned()
+                .collect(),
+        );
         self.naming.insert(id, delta);
         true
     }
@@ -131,6 +156,8 @@ impl Meanings {
         }
         let mut clues = BTreeSet::new();
         let mut vote = 0i64;
+        let pairs = adjacent(question);
+        let mut positioned = false;
         for word in tokenize(question).collect::<BTreeSet<_>>() {
             if self.accepted.contains_key(&word) {
                 return None;
@@ -143,11 +170,20 @@ impl Meanings {
                 .sum();
             if support.abs() >= 2 {
                 vote += support;
+                if support > 0
+                    && self.neighbors.values().any(|examples| {
+                        examples
+                            .intersection(&pairs)
+                            .any(|(a, b)| a == &word || b == &word)
+                    })
+                {
+                    positioned = true;
+                }
             } else {
                 clues.insert(word);
             }
         }
-        if vote < 2 {
+        if vote < 2 || (self.grounded && !positioned) {
             return None;
         }
         // The requested operation is separate from the clues identifying
@@ -160,11 +196,22 @@ impl Meanings {
                 (n >= 2).then_some((label.as_str(), *turn, n))
             });
         let found = matches.next()?;
+        if self.grounded {
+            let evidence = &self.accepted[found.0].1;
+            // Require a majority on both sides. Repetition is one clue.
+            if 2 * found.2 <= clues.len().max(evidence.len()) {
+                return None;
+            }
+        }
         matches.next().is_none().then_some(found)
     }
 }
 
 impl Local {
+    /// Isolated trial of naming evidence in the final answer score.
+    pub fn ground_names(&mut self) {
+        self.meanings.get_or_insert_with(Meanings::default).grounded = true;
+    }
     /// Inspect the same projection before the turn commits.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.meanings.as_ref()?.identify(question)
@@ -178,6 +225,38 @@ impl Local {
 }
 
 impl MemoryStore {
+    /// Dice overlap times mean information in the settled voice. Unseen
+    /// words give no weight. This is a score, not a factual probability.
+    pub fn naming_support(&self, question: &str) -> f64 {
+        let Some(m) = self
+            .local
+            .as_ref()
+            .and_then(|l| l.meanings.as_ref())
+            .filter(|m| m.grounded)
+        else {
+            return 0.;
+        };
+        let Some((term, _, _)) = m.identify(question) else {
+            return 0.;
+        };
+        let evidence = &m.accepted[term].1;
+        let words: BTreeSet<_> = tokenize(question)
+            .filter(|w| {
+                m.naming
+                    .values()
+                    .filter_map(|v| v.get(w))
+                    .map(|&v| i64::from(v))
+                    .sum::<i64>()
+                    .abs()
+                    < 2
+            })
+            .collect();
+        let information: f64 = words
+            .intersection(evidence)
+            .filter_map(|w| self.all.voice.subject_information(w))
+            .sum();
+        2. * information / (words.len() + evidence.len()) as f64
+    }
     /// Local suggestion, source visitor turn and count of distinct clues.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.local.as_ref()?.reviewed_name(question)
@@ -396,6 +475,54 @@ mod naming_tests {
         assert_eq!(m.identify(q), Some(("dovren", 2, 2)));
         assert!(m.lesson(1, "Which dye suits the hat?", "Which glorp suits the hat?"));
         assert!(m.identify(q).is_none());
+    }
+
+    #[test]
+    fn grounding_requires_a_request_neighbor_and_two_sided_coverage() {
+        let mut m = Meanings::default();
+        lesson(&mut m, 1);
+        lesson(&mut m, 2);
+        m.observe("A ravell is a copper wheel.");
+        assert!(m.review("ravell", 1, 1, true));
+        let displaced = "Will the copper wheel roll past glorp today?";
+        let incidental = "Which glorp fits a copper wheel under a wooden desk?";
+        let good = "Which glorp fits a copper wheel?";
+        assert!(m.identify(displaced).is_some());
+        assert!(m.identify(incidental).is_some());
+        m.grounded = true;
+        assert_eq!(m.identify(good), Some(("ravell", 1, 2)));
+        assert!(m.identify(displaced).is_none());
+        assert!(m.identify(incidental).is_none());
+        assert!(m.identify("Which glorp fits copper copper copper?").is_none());
+        m.observe("A ravell is a copper wheel beside a garden shed.");
+        assert!(m.review("ravell", 2, 2, true));
+        assert!(m.identify(good).is_none());
+        assert_eq!(m.identify("Which glorp fits a copper wheel beside a garden shed?"),
+            Some(("ravell", 2, 5)));
+        assert!(m.review("ravell", 2, 3, false));
+        assert!(m.identify("Which glorp fits a copper wheel beside a garden shed?").is_none());
+    }
+
+    #[test]
+    fn grounding_preserves_competition_between_reversed_roles() {
+        for reversed in [false, true] {
+            let mut m = Meanings {grounded: true, ..Default::default()};
+            lesson(&mut m, 1);
+            lesson(&mut m, 2);
+            let mut declarations = [
+                ("avrel", "Avrel means a cat chasing a bird."),
+                ("lerav", "Lerav means a bird chasing a cat."),
+            ];
+            if reversed {
+                declarations.reverse();
+            }
+            for (i,(label, text)) in declarations.into_iter().enumerate() {
+                m.observe(text);
+                assert!(m.review(label, i as u64+1, 1, true));
+            }
+            assert!(m.identify("Which glorp describes a bird chasing a cat?").is_none());
+            assert!(m.identify("Which glorp describes a cat chasing a bird?").is_none());
+        }
     }
 
     #[test]

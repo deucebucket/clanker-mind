@@ -384,7 +384,9 @@ impl<R: Reader> Mind<R> {
         #[cfg(feature = "experimental-presence")]
         if let Some((term, _, _)) = self.store.reviewed_name(cue.text) {
             if !drafts.iter().any(|d| d.text.eq_ignore_ascii_case(term)) {
-                drafts.push(self.weighed(cue.state, cue, 0.0, term.to_owned())?);
+                let mut suggestion = self.weighed(cue.state, cue, 0.0, term.to_owned())?;
+                suggestion.answers += self.store.naming_support(cue.text);
+                drafts.push(suggestion);
             }
         }
         for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {

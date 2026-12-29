@@ -71,6 +71,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         chat.use_forms(&forms);
         if review {
             chat.track_meanings();
+            if args.iter().any(|s| s == "--ground-names") {
+                chat.ground_names();
+            }
             for (i, line) in naming.lines().enumerate() {
                 let (a, b) = line.split_once('\t').expect("missing contrast");
                 assert!(chat.naming_lesson(i as u64, a, b), "lesson {}", i + 1);

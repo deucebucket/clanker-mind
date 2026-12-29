@@ -23,6 +23,10 @@ impl Presence {
     pub fn track_meanings(&mut self) {
         self.local.as_mut().unwrap().track_meanings();
     }
+    /// Enable grounded naming only for this isolated chat.
+    pub fn ground_names(&mut self) {
+        self.local.as_mut().unwrap().ground_names();
+    }
     /// Compare different requests about the same subject in an offline trial.
     pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
         self.local
