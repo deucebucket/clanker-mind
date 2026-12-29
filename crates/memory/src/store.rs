@@ -720,6 +720,9 @@ impl MemoryStore {
     /// `None` when it asks for nothing the mind keeps, or for something it
     /// does not know.
     pub fn fill(&self, who: &str, text: &str) -> Option<Filled> {
+        if crate::claims::withheld(text) {
+            return None;
+        }
         let person = self.all.people.get(who);
         let announced = |value: &str| match self.all.voice.marker(value) {
             Some(marker) => format!("{marker} {value}"),
@@ -735,7 +738,7 @@ impl MemoryStore {
             }
         }
         let theirs = person.map(|p| &p.facts);
-        let (owner, thing, whole) = match ask(text)? {
+        let (owner, thing, whole) = match crate::claims::question(text)? {
             Ask::Value(owner, thing) => (owner, thing, false),
             Ask::Who(owner) => (owner, NAME.to_owned(), true),
             Ask::State(_) => return None,

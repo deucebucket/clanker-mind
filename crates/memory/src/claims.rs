@@ -49,6 +49,7 @@ pub(crate) type Names = HashMap<String, u32>;
 struct Word {
     low: String,
     raw: String,
+    quoted_value: bool,
     /// Whether a new clause can start here.
     fresh: bool,
 }
@@ -97,6 +98,7 @@ fn words(sentence: &str) -> Vec<Word> {
                         out.push(Word {
                             low: w.to_lowercase(),
                             raw: (*w).to_owned(),
+                            quoted_value: false,
                             fresh: fresh && n == 0,
                         });
                     }
@@ -104,7 +106,13 @@ fn words(sentence: &str) -> Vec<Word> {
                 }
                 None => {
                     let lead = fresh && LEADS.contains(&low.as_str());
-                    out.push(Word { low, raw, fresh });
+                    let quoted_value = chunk.starts_with('"') && ending.ends_with('"');
+                    out.push(Word {
+                        low,
+                        raw,
+                        fresh,
+                        quoted_value,
+                    });
                     fresh = lead;
                 }
             }
@@ -129,10 +137,88 @@ fn owner(word: &str) -> Option<Owner> {
     }
 }
 
+/// Quoted speech is evidence about wording. Keep it out of direct facts,
+/// including the one-word value used by the voice. Separate adjacent
+/// clauses so removing a quote cannot join an owner to a different value.
+fn unquoted(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains(['"', '“', '‘', '\'', '`']) {
+        return text.into();
+    }
+    let mut result = String::with_capacity(text.len());
+    let mut closing = None;
+    let mut inside = String::new();
+    let mut previous = ' ';
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if let Some(end) = closing {
+            if c == end
+                && (!matches!(c, '\'' | '’')
+                    || !chars.peek().is_some_and(|next| next.is_alphanumeric()))
+            {
+                // A single quoted token after a copula can be the value
+                // itself. Never splice a quoted clause into the sentence.
+                let value = inside.trim_end_matches(['.', '!', '?']);
+                if !value.is_empty()
+                    && value.chars().all(char::is_alphanumeric)
+                    && result
+                        .split_whitespace()
+                        .next_back()
+                        .is_some_and(|w| BEING.contains(&w.to_ascii_lowercase().as_str()))
+                {
+                    result.push('"');
+                    result.push_str(value);
+                    result.push('"');
+                    result.push_str(&inside[value.len()..]);
+                } else {
+                    result.push('.');
+                }
+                inside.clear();
+                closing = None;
+            } else {
+                inside.push(c);
+            }
+        } else {
+            closing = match c {
+                '“' => Some('”'),
+                '‘' => Some('’'),
+                '"' | '`' => Some(c),
+                '\'' if !previous.is_alphanumeric() => Some(c),
+                _ => None,
+            };
+            if closing.is_none() {
+                result.push(c);
+            }
+        }
+        previous = c;
+    }
+    result.into()
+}
+
+fn reported(words: &[Word]) -> bool {
+    words.iter().any(|w| {
+        matches!(
+            w.low.as_str(),
+            "said"
+                | "says"
+                | "wrote"
+                | "asked"
+                | "suppose"
+                | "imagine"
+                | "pretend"
+                | "hypothetically"
+        )
+    }) || words.windows(2).any(|pair| {
+        matches!(
+            (pair[0].low.as_str(), pair[1].low.as_str()),
+            ("for", "example" | "instance") | ("as", "if")
+        )
+    })
+}
+
 /// Everything a remark states about the one talking or the one talked to.
 pub(crate) fn claims(text: &str, names: &Names) -> Vec<Claim> {
     let mut out = Vec::new();
-    for (words, question) in split(text) {
+    for (words, question) in split(&unquoted(text)) {
         if question {
             continue;
         }
@@ -150,7 +236,9 @@ pub(crate) fn claims(text: &str, names: &Names) -> Vec<Claim> {
                     _ => None,
                 }
             };
-            out.extend(found);
+            if found.is_some() && !reported(&words[..at]) {
+                out.extend(found);
+            }
         }
     }
     out
@@ -226,7 +314,14 @@ fn value_after(words: &[Word], name: bool) -> Option<String> {
         .collect();
     // Keep one value word. Names use the first word, other attributes the head at the end.
     let head = if name { value.first() } else { value.last() }?;
-    if INCOMPLETE.contains(&head.low.as_str()) {
+    if INCOMPLETE.contains(&head.low.as_str())
+        || (name
+            && !head.quoted_value
+            && matches!(
+                head.low.as_str(),
+                "private" | "confidential" | "secret" | "unknown" | "withheld"
+            ))
+    {
         None
     } else {
         Some(head.raw.clone())
@@ -255,9 +350,227 @@ fn called(owner: Owner, rest: &[Word], names: &Names) -> Option<Claim> {
     })
 }
 
-/// What a remark asks for, when it asks about the two people talking.
+/// A quoted example and a request to withhold information can span sentence
+/// boundaries. Decline direct recall for the turn when scope is uncertain.
+/// This gate does not control the associative draft generator.
+pub(crate) fn withheld(text: &str) -> bool {
+    let mut previous = ' ';
+    for c in text.chars() {
+        if matches!(c, '"' | '“' | '”' | '‘' | '`')
+            || (matches!(c, '\'' | '’') && !previous.is_alphanumeric())
+        {
+            return true;
+        }
+        previous = c;
+    }
+    split(text).any(|(words, _)| {
+        let low: Vec<_> = words.iter().map(|w| w.low.as_str()).collect();
+        let starts = low.strip_prefix(&["please"]).unwrap_or(&low);
+        let instruction = matches!(
+            starts,
+            [
+                "imagine"
+                    | "pretend"
+                    | "suppose"
+                    | "hypothetically"
+                    | "disregard"
+                    | "ignore"
+                    | "withhold"
+                    | "quote",
+                ..
+            ] | ["never", "mind", ..]
+                | ["for", "example", ..]
+                | ["hold", "off", ..]
+        );
+        let privacy = low
+            .iter()
+            .any(|w| matches!(*w, "keep" | "stay" | "remain" | "leave"))
+            && low
+                .iter()
+                .any(|w| matches!(*w, "private" | "secret" | "confidential" | "yourself"));
+        instruction
+            || privacy
+            || low.windows(2).any(|pair| {
+                matches!(
+                    pair,
+                    ["no", "need" | "reply" | "answer"]
+                        | [
+                            "avoid" | "without",
+                            "saying" | "answering" | "sharing" | "telling" | "mentioning"
+                        ]
+                        | [
+                            "not" | "never" | "don't" | "dont" | "shouldn't" | "cannot",
+                            "answer"
+                                | "respond"
+                                | "tell"
+                                | "say"
+                                | "share"
+                                | "reveal"
+                                | "repeat"
+                                | "ask"
+                                | "asking"
+                                | "disclose"
+                                | "mention"
+                                | "give"
+                                | "print"
+                                | "show"
+                                | "want"
+                                | "need"
+                        ]
+                )
+            })
+    })
+}
+
+/// What a remark asks for about the two people talking.
 pub(crate) fn ask(text: &str) -> Option<Ask> {
-    split(text).filter_map(|(w, mark)| ask_one(&w, mark)).last()
+    if withheld(text) {
+        return None;
+    }
+    question(text)
+}
+
+pub(crate) fn question(text: &str) -> Option<Ask> {
+    let normalized = text.replace(['—', '–', ',', ':', ';'], " , ");
+    split(&normalized)
+        .filter_map(|(w, mark)| {
+            let start = w
+                .iter()
+                .position(|word| !LEADS.contains(&word.low.as_str()))?;
+            let w = &w[start..];
+            let end = w.iter().rposition(|word| word.low != "please")?;
+            let w = &w[..=end];
+            if let Some(direct) = ask_one(w, mark) {
+                return Some(direct);
+            }
+            let at = w
+                .iter()
+                .enumerate()
+                .skip(1)
+                .find(|(_, word)| {
+                    word.fresh
+                        && matches!(
+                            word.low.as_str(),
+                            "what" | "who" | "where" | "do" | "can" | "could" | "tell" | "remind"
+                        )
+                })?
+                .0;
+            let prefix = &w[..at];
+            let lead: Vec<_> = prefix.iter().map(|w| w.low.as_str()).collect();
+            let adjunct = matches!(
+                lead.as_slice(),
+                [
+                    "before"
+                        | "after"
+                        | "now"
+                        | "while"
+                        | "since"
+                        | "when"
+                        | "at"
+                        | "by"
+                        | "about"
+                        | "on"
+                        | "speaking"
+                        | "back",
+                    ..
+                ] | ["i", "forgot" | "wanted" | "have", ..]
+                    | ["i", "am", "trying" | "curious" | "asking", ..]
+                    | ["quick" | "one", .., "question" | "thing" | "check"]
+                    | ["first" | "next" | "anyway" | "finally" | "then" | "again"]
+            );
+            if !adjunct
+                || lead.iter().any(|w| {
+                    matches!(
+                        *w,
+                        "if" | "unless"
+                            | "asked"
+                            | "said"
+                            | "says"
+                            | "asks"
+                            | "wrote"
+                            | "wonders"
+                            | "not"
+                            | "never"
+                            | "don't"
+                            | "dont"
+                    )
+                })
+            {
+                return None;
+            }
+            ask_one(&w[at..], mark)
+        })
+        .last()
+}
+
+/// Reduce an explicit request to its object. Keep the entire complement so
+/// that a comparison, condition or different actor cannot silently disappear.
+fn requested<'a>(low: &'a [&'a str], mark: bool) -> Option<&'a [&'a str]> {
+    let low = low.strip_prefix(&["please"]).unwrap_or(low);
+    let low = match low {
+        ["do" | "can" | "could" | "would" | "will", "you", rest @ ..] => {
+            let rest = rest.strip_prefix(&["please"]).unwrap_or(rest);
+            match rest {
+                ["mind", "telling", "me", object @ ..] => return Some(object),
+                ["still", rest @ ..] | ["happen", "to", rest @ ..] => rest,
+                _ => rest,
+            }
+        }
+        ["can" | "could", "i", "ask", "you", object @ ..] => return Some(object),
+        _ => low,
+    };
+    match low {
+        ["tell" | "remind", "me", rest @ ..] => Some(rest.strip_prefix(&["of"]).unwrap_or(rest)),
+        ["let", "me", "know", rest @ ..]
+        | ["help", "me", "remember", rest @ ..]
+        | ["recall", "for", "me", rest @ ..]
+        | ["say", rest @ ..] => Some(rest),
+        ["know" | "remember" | "recall", rest @ ..] if mark => Some(rest),
+        _ => None,
+    }
+}
+
+/// Normalize possessives, of-phrases and naming predicates to existing
+/// owner/relation/attribute keys. No values come from this grammar.
+fn relative(low: &[&str], mark: bool) -> Option<Ask> {
+    let request = requested(low, mark);
+    let object = request.unwrap_or(low);
+    let object = object.strip_prefix(&["please"]).unwrap_or(object);
+    let object = object.strip_suffix(&["for", "me"]).unwrap_or(object);
+    let (person, relation, attribute) = match object {
+        ["what", "is", "the", attr, "of", p, r] => (p, r, *attr),
+        ["what", "is", p, r, "called" | "named"]
+        | ["what", "do", "i", "call", p, r]
+        | ["what", "name", "did", "i", "give", "to", p, r]
+        | ["what", "name", "did", "i", "give", p, r] => (p, r, NAME),
+        _ if request.is_none() => return None,
+        ["the", attr, "of", p, r] | ["what", "the", attr, "of", p, r, "is"] => (p, r, *attr),
+        ["what", p, r, "is", "called" | "named"]
+        | ["what", "i" | "we", "call" | "named", p, r]
+        | ["the" | "what", "name", "i", "gave", p, r] => (p, r, NAME),
+        [p, possess, attr] | ["what", p, possess, attr, "is"] => {
+            let (r, plural) = possessive(possess)?;
+            return slot(p, r, plural, attr);
+        }
+        _ => return None,
+    };
+    if possessive(relation).is_some() {
+        return None;
+    }
+    slot(person, relation, false, attribute)
+}
+
+fn slot(person: &str, relation: &str, plural: bool, attribute: &str) -> Option<Ask> {
+    if [relation, attribute]
+        .iter()
+        .any(|w| STOPS.contains(w) || INCOMPLETE.contains(w) || possessive(w).is_some())
+    {
+        return None;
+    }
+    Some(Ask::Value(
+        owner(person)?,
+        nested_key(relation, plural, attribute),
+    ))
 }
 
 fn ask_one(words: &[Word], mark: bool) -> Option<Ask> {
@@ -266,6 +579,9 @@ fn ask_one(words: &[Word], mark: bool) -> Option<Ask> {
         .position(|w| !LEADS.contains(&w.low.as_str()))?;
     let words = &words[from..];
     let low: Vec<&str> = words.iter().map(|w| &*w.low).collect();
+    if let Some(found) = relative(&low, mark) {
+        return Some(found);
+    }
     let who = |w: &str| match w {
         "i" => Some(Owner::Speaker),
         "you" => Some(Owner::Listener),
@@ -291,8 +607,12 @@ fn ask_one(words: &[Word], mark: bool) -> Option<Ask> {
     let thing = &words[at + 1..];
     let open = match low[..at] {
         ["what" | "who" | "where", "is" | "are" | "was" | "were"] => true,
-        [.., "know" | "remember" | "recall"] => mark,
-        [.., "me"] => low[0] == "tell" || low[0] == "remind",
+        ["do" | "can" | "could" | "would", "you", "know" | "remember" | "recall"]
+        | ["do" | "can", "you", "still", "know" | "remember" | "recall"]
+        | ["remember" | "recall"] => mark,
+        ["tell" | "remind", "me"] | ["can" | "could" | "would", "you", "tell" | "remind", "me"] => {
+            true
+        }
         _ => false,
     };
     let nested = open
@@ -300,15 +620,8 @@ fn ask_one(words: &[Word], mark: bool) -> Option<Ask> {
         && possessive(&thing[0].low).is_some()
         && possessive(&thing[1].low).is_none();
     if nested {
-        let (relation, apostrophe_only) = possessive(&thing[0].low)?;
-        let attribute = &thing[1].low;
-        if STOPS.contains(&attribute.as_str()) || INCOMPLETE.contains(&attribute.as_str()) {
-            return None;
-        }
-        return Some(Ask::Value(
-            owner(low[at])?,
-            nested_key(relation, apostrophe_only, attribute),
-        ));
+        let (relation, plural) = possessive(&thing[0].low)?;
+        return slot(low[at], relation, plural, &thing[1].low);
     }
     let plain = !thing.is_empty()
         && thing.len() <= 3

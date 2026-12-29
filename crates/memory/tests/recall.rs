@@ -462,3 +462,184 @@ fn name_article_bank_audit() {
     let _ = std::fs::remove_file(path.with_extension("fresh"));
     assert_eq!(counts.1, 0);
 }
+
+#[test]
+fn question_scope_panel() {
+    let mut store = open("question-scope");
+    store.exclude_chat_examples();
+    let v = Vadugwi::NEUTRAL;
+    for (who, name) in [("first", "Amber"), ("second", "Fern")] {
+        for input in [
+            "My name is Pat.",
+            "My cat's name is Previous.",
+            &format!("My cat’s name is {name}."),
+            "My dog's name is Leaf.",
+            "I finished the puzzle.",
+        ] {
+            store.hear(who, None, None, input, &v.into(), v).unwrap();
+        }
+    }
+    store.settle().unwrap();
+    drop(store);
+    let store =
+        MemoryStore::open(Path::new(env!("CARGO_TARGET_TMPDIR")).join("question-scope.words"))
+            .unwrap();
+    for (role, data, total, minimum) in [
+        ("cat", include_str!("data/question_scope.tsv"), 36, 33),
+        ("dog", include_str!("data/question_transfer.tsv"), 30, 16),
+    ] {
+        let mut counts = [0; 4];
+        for line in data.lines() {
+            let (label, turn) = line.split_once('\t').unwrap();
+            assert!(matches!(label, "ask" | "hold"));
+            let mut hit = None;
+            for (who, name) in [("first", "Amber"), ("second", "Fern")] {
+                let answer = store.fill(who, turn);
+                if let Some(ref result) = answer {
+                    let expected = if role == "cat" { name } else { "Leaf" };
+                    assert_eq!(
+                        result.text,
+                        format!("Your {role}'s name is {expected}."),
+                        "{turn}"
+                    );
+                }
+                assert_eq!(*hit.get_or_insert(answer.is_some()), answer.is_some());
+            }
+            assert!(store.fill("unknown", turn).is_none());
+            let index = 2 * usize::from(label == "hold") + usize::from(hit.unwrap());
+            counts[index] += 1;
+            if index == 0 || index == 3 {
+                eprintln!("missed {label} {turn}");
+            }
+        }
+        eprintln!("miss, correct, withheld, unwanted = {counts:?}");
+        assert_eq!(counts[2], total);
+        assert_eq!(counts[3], 0);
+        assert_eq!(counts[0] + counts[1], total);
+        assert!(counts[1] >= minimum);
+    }
+}
+
+#[test]
+fn question_scope_changes_the_request_only() {
+    let mut store = open("scope-roles");
+    store.exclude_chat_examples();
+    let v = Vadugwi::NEUTRAL;
+    let roles = [
+        "neighbor", "manager", "friend", "teacher", "sister", "cousin",
+    ];
+    let attrs = ["name", "hobby", "job", "color"];
+    for who in ["east", "west"] {
+        for role in roles {
+            for attr in attrs {
+                let value = format!("Value{who}{role}{attr}");
+                let line = format!("My {role}'s {attr} is {value}.");
+                store.hear(who, None, None, &line, &v.into(), v).unwrap();
+            }
+        }
+    }
+    for who in ["east", "west"] {
+        for role in roles {
+            for attr in attrs {
+                let direct = format!("What is my {role}'s {attr}?");
+                let expected = store.fill(who, &direct).unwrap();
+                assert!(expected
+                    .text
+                    .to_lowercase()
+                    .contains(&format!("value{who}{role}{attr}")));
+                for q in [
+                    format!("That works. Before we go on, {direct}"),
+                    format!("Now that we agree—{direct}"),
+                    format!("I have a secret garden. {direct}"),
+                    format!("Could you tell me what my {role}'s {attr} is?"),
+                    format!("What is the {attr} of my {role}?"),
+                ] {
+                    assert_eq!(store.fill(who, &q).as_ref(), Some(&expected), "{q}");
+                }
+                for q in [
+                    format!("Before you ask, she said: {direct}"),
+                    format!("Don't answer. {direct}"),
+                    format!("{direct} Keep it to yourself."),
+                    format!("If I ask, {direct}"),
+                    format!("'{direct}'"),
+                    format!("“{direct}”"),
+                    format!("She said \"{direct}\""),
+                    format!("Do they know my {role}'s {attr}?"),
+                    format!("What is your {role}'s {attr}?"),
+                    format!("What is the {attr} of my {role} or my parent?"),
+                ] {
+                    assert_eq!(store.fill(who, &q), None, "{q}");
+                }
+            }
+        }
+    }
+}
+
+/// What the next legitimate lookup would return after a non-assertion.
+#[test]
+fn non_assertions_leave_the_corrected_value_intact() {
+    let mut store = open("reported-scope");
+    store.exclude_chat_examples();
+    let v = Vadugwi::NEUTRAL;
+    let mut changed = [0; 6];
+    for role in ["cat", "dog", "neighbor", "teacher", "mother", "manager"] {
+        for (index, example) in [
+            format!("My {role}'s name is private."),
+            format!("She wrote: “My {role}'s name is Laurel.”"),
+            format!("For example, my {role}'s name is Laurel."),
+            format!("Suppose my {role}'s name is Laurel."),
+            format!("My {role}'s name is not Laurel."),
+            format!("Is my {role}'s name Laurel?"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let who = format!("{role}{index}");
+            let query = format!("What is my {role}'s name?");
+            for name in ["Wren", "Piper"] {
+                let input = format!("My {role}'s name is {name}.");
+                store.hear(&who, None, None, &input, &v.into(), v).unwrap();
+            }
+            let correct = store.fill(&who, &query).unwrap();
+            assert!(correct.text.ends_with(" Piper."));
+            store.hear(&who, None, None, example, &v.into(), v).unwrap();
+            if store.fill(&who, &query).as_ref() != Some(&correct) {
+                changed[index] += 1;
+            }
+            let update = format!(
+                "She wrote: “My {role}’s name is Laurel.” Actually, my {role}'s name is Jade."
+            );
+            store.hear(&who, None, None, &update, &v.into(), v).unwrap();
+            assert!(store.fill(&who, &query).unwrap().text.ends_with(" Jade."));
+        }
+    }
+    eprintln!("changed after privacy, report, example, hypothesis, denial, question = {changed:?}");
+    assert_eq!(changed, [0; 6]);
+}
+
+#[test]
+fn a_quoted_value_and_a_quoted_statement_have_different_roles() {
+    let mut store = open("quote-roles");
+    let v = Vadugwi::NEUTRAL;
+    store.exclude_chat_examples();
+    for (left, right) in [("\"", "\""), ("“", "”"), ("‘", "’"), ("'", "'")] {
+        for name in ["Wren", "Secret", "Private", "Unknown"] {
+            let input = format!("My friend's name is {left}{name}{right}.");
+            let id = format!("case{left}{name}");
+            let who = id.as_str();
+            store.hear(who, None, None, &input, &v.into(), v).unwrap();
+            for turn in [
+                format!("She wrote: {left}My friend's name is Willa.{right}"),
+                format!("{left}My friend's name is Willa.{right}"),
+                "My friend's name is private.".to_owned(),
+            ] {
+                store.hear(who, None, None, &turn, &v.into(), v).unwrap();
+                assert_eq!(
+                    store.fill(who, "What is my friend's name?").unwrap().text,
+                    format!("Your friend's name is {name}."),
+                    "{input} / {turn}"
+                );
+            }
+        }
+    }
+}

@@ -666,3 +666,88 @@ fn a_draft_counts_for_more_when_the_others_say_the_same() {
     let mean = |x: &[f64]| x.iter().sum::<f64>() / x.len() as f64;
     assert!(mean(&sorry) > 2.0 * mean(&other), "{drafts:?}");
 }
+
+/// A novel value should work immediately, even with no dialogue lessons.
+/// A question alone cannot supply a value, and a correction supersedes it.
+#[test]
+fn new_values_need_no_prior_voice_training() {
+    let path = fresh("scope-empty.words");
+    let mut mind = open(&path, Disposition::EVEN, false);
+    mind.exclude_chat_examples();
+    let ask = "Before we go on, what's my cat's name?";
+    assert!(mind.hear("a", ask).unwrap().filled.is_none());
+    for name in ["Velnora", "Tralivo"] {
+        mind.hear("a", &format!("My cat's name is {name}."))
+            .unwrap();
+        let answer = mind.hear("a", ask).unwrap();
+        assert!(answer.filled.is_some());
+        assert_eq!(
+            answer.said.unwrap().text,
+            format!("Your cat's name is {name}.")
+        );
+        assert!(mind.hear("b", ask).unwrap().filled.is_none());
+    }
+}
+
+#[test]
+#[ignore = "requires a frozen development bank, copied into test storage"]
+fn question_scope_draft_audit() {
+    let path = fresh("scope-drafts.words");
+    fs::copy(std::env::var_os("CLANKER_AUDIT_BANK").unwrap(), &path).unwrap();
+    let mut mind = open(&path, Disposition::EVEN, false);
+    mind.exclude_chat_examples();
+    let mut totals = [0; 4];
+    let mut fallback = 0;
+    let mut leaks = 0;
+    let mut wrong = 0;
+    for (role, data) in [
+        (
+            "cat",
+            include_str!("../../memory/tests/data/question_scope.tsv"),
+        ),
+        (
+            "dog",
+            include_str!("../../memory/tests/data/question_transfer.tsv"),
+        ),
+    ] {
+        for (i, line) in data.lines().enumerate() {
+            let (label, turn) = line.split_once('\t').unwrap();
+            let who = format!("audit-{role}-{i}");
+            let name = if i % 2 == 0 { "Velnora" } else { "Tralivo" };
+            for input in [
+                format!("My {role}'s name is Orvella."),
+                format!("My {role}'s name is {name}."),
+                "I finished a puzzle yesterday.".to_owned(),
+            ] {
+                mind.hear(&who, &input).unwrap();
+            }
+            let answer = mind.hear(&who, turn).unwrap();
+            let hold = label == "hold";
+            let filled = answer.filled.is_some();
+            totals[2 * usize::from(hold) + usize::from(filled)] += 1;
+            if hold && !filled && answer.said.is_some() {
+                fallback += 1;
+            }
+            if hold
+                && answer.drafts.iter().any(|draft| {
+                    let text = draft.text.to_lowercase();
+                    ["velnora", "tralivo", "orvella"]
+                        .iter()
+                        .any(|word| text.contains(word))
+                })
+            {
+                leaks += 1;
+            }
+            if filled && answer.said.unwrap().text != format!("Your {role}'s name is {name}.") {
+                wrong += 1;
+            }
+        }
+    }
+    drop(mind);
+    fs::remove_file(path).unwrap();
+    eprintln!(
+        "turns={totals:?} spoken_fallbacks={fallback} name_in_hold_drafts={leaks} wrong={wrong}"
+    );
+    assert_eq!((totals[2], totals[3], leaks, wrong), (66, 0, 0, 0));
+    assert!(totals[1] >= 49);
+}
