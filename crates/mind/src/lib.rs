@@ -7,6 +7,8 @@
 
 mod audit;
 mod disposition;
+mod history;
+pub use history::Backdrop;
 mod inquiry;
 pub use inquiry::Inquiry;
 mod mind;

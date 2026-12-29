@@ -264,3 +264,24 @@ The first filter discarded word associations, misread sentence-final adverbs and
 `tools/check_inquiry.py` uses frozen development weights on loopback. All 144 probes across 12 topics kept the highest-scoring reply. Of 84 gap probes, 24 had at least one generated interrogative sharing a topic word, 50 such drafts in total. No semantic relevance claim. Real browser checks covered resets, two inquiry layouts, ten UI sizes, motion, shared thoughts and numerical review. The latest unattended nap trial took 0.58 seconds for a private reply after 73 seconds without viewers. GET checks of release 4f8981e showed connected paths, dreams and 300 ordered historical observations.
 
 The journal now distinguishes inferred word-web links, learned adjacent pairs and overlapping triples. Older entries omit unavailable triple evidence. The training_audit sequence mode on frozen memory verified counts [6] and [7, 2, 451, 15] for the two owner-reported outputs. Neither pair weights nor counts for all overlapping triples establish that a whole phrase is original.
+
+## 2026-12-29 · Context, personal facts and fresh minds (#47, #65, #69, PR #70)
+
+On SER5 the previous store could return “You are the.” after an incomplete statement about a relative. The new key keeps one relation and attribute under the owner. The recall test exercises six answers and four unknowns per owner, 48 owners before and after reopening, plus an outsider. It covers overlapping names, an incomplete value, denial and correction. It cannot distinguish two siblings in the same role, bind aliases by inference, or undo historic misattributions. A full development copy returned Jerry, Mary, sick and fishing for four separate queries and supplied no such fact to a second participant.
+
+Run the release anchor_trial example once per mode with separate fresh scratch directories. Supply a frozen development .words file as the third argument for incumbent and adapted. Each run uses 48 unseen questions after initialization, 24 short and 24 long. A hit contains the assigned place and no other invented place. Exact repeats ignore capitalization and check only the additional lesson. Ordinary starters use 432 turns. The lesson uses 1,296 turns with 24 object and place pairs. No visitor memory or shared output is a source.
+
+| Mode | Direct top links /24 | Recalled /48 | Short /24 | Long /24 | Exact repeats /48 |
+|---|---:|---:|---:|---:|---:|
+| empty | 0 | 0 | 0 | 0 | 0 |
+| basic, incumbent | 0 | 0 | 0 | 0 | 0 |
+| lesson, reversed, primed, volume | 24 | 48 | 24 | 24 | 48 |
+| split, split-reversed | 0 | 0 | 24 | 24 | 48 |
+| split-primed | 0 | 0 | 24 | 0 | 48 |
+| adapted | 24 | 48 | 24 | 24 | 0 |
+
+Across 528 probes only the empty bank was silent. In lesson mode each object had 54 observations with 27 shared appearances and a mean normalized link of 0.6776. Separating object and place across speakers removed direct links. Reply patterns could still reconstruct whole training answers. The adapted copy kept its existing word groups during incremental teaching, since sorting afresh on a tiny corpus clears old shape counts. It started with 44,531 words and finished with 44,579. Training and reopening took 13.34 seconds versus 0.56 for lesson mode, excluding initial loading. The split result and the different grouping procedures prevent a conclusion about generalization. No new starting weights were adopted.
+
+Run context_timing with the pinned engine. Three passes reading both perspectives of generated 2–6 sentence turns took 0.046–0.048 seconds for eight, 0.200–0.237 for 32, 0.871–0.884 for 128 and 3.321–3.526 for 512. The benchmark compares streaming sums with recomputation. The UI uses the participant side only. The memory test checks the last eight and final seven-axis mean for 2,048 turns.
+
+Run tools/check_context.py and tools/check_web.py with a disposable development source, and tools/check_sarcasm.py with the frozen engine directory. Four readings of death held settled counts and base links fixed. The lighter situation scored higher on 10/12 pairs. A lost dog and an illness followed by recovery exposed errors. Four of 24 replies crossed neutral, which can indicate comfort or mismatch. Of 18 matched pairs, sincere praise scored higher 16 times. Three sarcastic and two sincere messages returned a structural inversion. Nine and two respectively raised a penalty flag on at least one internal pass, including passes that may be dropped. These 68 constructed inputs include 32 other controls. This is insufficient to switch the scorer.

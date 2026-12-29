@@ -162,6 +162,30 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>24 / 84</b>Gaps with a draft question sharing a topic word</div>
     </div>
     <p class="note">Twelve topics, 50 matching question drafts. The top scoring reply stayed selected in all 144 turns. A word match cannot establish that a question would help. Sixty gaps had no matching draft.</p>
+    <h3 id="banks">Learning from scratch <small>29 Dec · 11 isolated runs</small></h3>
+    <div class="checks">
+      <div><b>0 / 48</b>Questions answered with no training</div>
+      <div><b>48 / 48</b>Right targets after the lesson on a blank mind</div>
+      <div><b>48 repeats</b>Exact lesson lines from the newly trained mind</div>
+      <div><b>0 repeats</b>Existing mind with the lesson, also 48 correct targets</div>
+    </div>
+    <p class="note">24 invented objects, 24 places, 1,296 teaching turns, then a restart. Each mind faced 24 short and 24 long questions. The measure checks for one correct place word and no competing place. It cannot tell whether the answer makes sense.</p>
+    <details><summary>What the controls revealed</summary>
+      <p>528 probes in all. Without the lesson, ordinary starter words and the older bank each yielded zero target hits. Reversing the assignments, adding a starter set or rotating its assignments still gave 48 hits and 48 repeats on the standard lesson. All 24 taught links ranked first.</p>
+      <p>When the object and place appeared on opposite turns, direct links vanished. A clean bank and a reversed lesson still gave 48 hits from reply patterns. With the starter set added, short prompts scored 24/24 and long prompts 0/24. All 48 responses repeated lesson wording. The old bank kept its earlier word groups during adaptation. Exact matches are measured only against the supplied lesson.</p>
+    </details>
+    <h3 id="backdrop">Context and tone <small>29 Dec · inspection only</small></h3>
+    <div class="checks">
+      <div><b>48 speakers</b>Names, family facts and shared names checked before and after restart</div>
+      <div><b>10 / 12</b>Pairs where the lighter situation scored higher</div>
+      <div><b>16 / 18</b>Pairs where sincere praise scored higher than sarcasm</div>
+      <div><b>0.87–0.88 s</b>128 generated turns read from both viewpoints on SER5</div>
+    </div>
+    <p class="note">Four uses of “death” retained the same learned links while the displayed weights changed. The engine still misread a recovery compared with a loss. A higher score for sincerity does not prove that sarcasm was identified.</p>
+    <details><summary>How much is carried between turns?</summary>
+      <p>The web uses the current reading, up to eight recent readings and the average over earlier user turns. A separate 2,048-turn check verified bounded storage and the final mean. Rereading 512 generated turns took 3.32–3.53 seconds across three runs. Each turn contained two to six sentences.</p>
+      <p>On 68 synthetic messages, at least one internal read flagged 9/18 sarcastic messages and 2/18 sincere ones. Returned structural markers appeared in 3 and 2 respectively. The engine can discard a flagged intermediate reading. A score, a marker and the speaker’s intent are different things. These tests did not enable a new reply rule.</p>
+    </details>
     <h3 id="ranking">Choosing a draft <small class="below">29 Dec · rejected change</small></h3>
     <p>Does discounting words repeated from the current remark help Clanker pick a better answer?</p>
     <div class="checks">
