@@ -298,6 +298,21 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="predicate-transfer">Can Clanker let go of an old answer? <small class="below">29 Dec · offline</small></h3>
+    <p>A speaker first described feeling happy about a concert. Later they corrected that to bored. When Clanker could not read the new feeling, the old one stayed available. The revised reader dropped the old answer, but more natural wording still fooled it.</p>
+    <div class="checks">
+      <div><b>80 of 168</b>Direct corrections that left an obsolete draft at first</div>
+      <div><b>0 of 168</b>Obsolete drafts on the same direct corrections after revision</div>
+      <div><b>0 of 24</b>New feelings recovered from less direct corrections</div>
+      <div><b>19 → 12</b>Old feelings repeated in those 24 replies before and after another fix</div>
+    </div>
+    <details><summary>What changed when we tested the words separately?</summary>
+      <p>We ran 1,248 constructed histories on each of two frozen copies on SER5. The direct corrections in the larger copy yielded 88 replacement records, of which 51 had a matching draft. Sharing grammar increased that to 61. A complete correction now sets aside the matching event’s old feeling before Clanker tries to interpret its replacement. In 80 cases the replacement stayed unknown.</p>
+      <p>The wording test asks whether words that follow one form of a verb can follow another. Clanker had no recorded statement link from “were” or “felt” to “sad”. Other forms of the verb shared enough endings to suggest “were sad”. The inferred link stays out of the stored counts and the live reply.</p>
+      <p>All ten gains came from familiar test words. None involved a denial or any of the 36 new words. On the smaller copy, stale drafts fell from 92 to zero and matching drafts rose from 34 to 44. The tests reused sentence structures. Each copy reproduced its own draft results on a second run.</p>
+      <p>Then we tried 48 independently written histories. In all 24 corrections, the old feeling came back. Clanker said it explicitly 19 times. After a further change to recognize direct rejections, replaying those 24 kept the old feeling out of memory lookup 10 times. Clanker still repeated it 12 times and recovered none of the replacements. All 24 unchanged reports remained available.</p>
+      <p><a href="https://github.com/deucebucket/clanker-mind/issues/134">See the evidence and remaining gaps</a></p>
+    </details>
     <h3 id="event-permission">Can a speaker close one subject? <small class="below">29 Dec · offline</small></h3>
     <p>Someone shared a feeling about an argument, then asked to leave the disagreement alone. Clanker still asked what happened. On 48 new written conversations, the revision missed most requests to change the subject.</p>
     <div class="checks">
