@@ -4,6 +4,7 @@ use super::*;
 
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
+    naming: BTreeMap<u64, BTreeMap<String, i32>>,
     turn: u64,
     latest: BTreeSet<String>,
     accepted: BTreeMap<String, (u64, BTreeSet<String>)>,
@@ -95,6 +96,91 @@ impl Local {
         self.meanings
             .as_mut()
             .is_some_and(|m| m.review(term, turn, revision, accept))
+    }
+}
+
+impl Meanings {
+    // Keep only differences between two reviewed questions about the same
+    // subject. A source can replace its own contribution, not multiply it.
+    fn lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
+        if ![naming, other]
+            .iter()
+            .all(|q| q.trim_end().ends_with('?') && single_affirmative(q))
+        {
+            return false;
+        }
+        let yes: BTreeSet<_> = tokenize(naming).collect();
+        let no: BTreeSet<_> = tokenize(other).collect();
+        if yes.is_disjoint(&no) || yes.difference(&no).next().is_none() {
+            return false;
+        }
+        let delta = yes
+            .symmetric_difference(&no)
+            .map(|word| (word.clone(), if yes.contains(word) { 1 } else { -1 }))
+            .collect();
+        self.naming.insert(id, delta);
+        true
+    }
+
+    fn identify(&self, question: &str) -> Option<(&str, u64, usize)> {
+        if self.naming.is_empty()
+            || !question.trim_end().ends_with('?')
+            || !single_affirmative(question)
+        {
+            return None;
+        }
+        let mut clues = BTreeSet::new();
+        let mut vote = 0i64;
+        for word in tokenize(question).collect::<BTreeSet<_>>() {
+            if self.accepted.contains_key(&word) {
+                return None;
+            }
+            let support: i64 = self
+                .naming
+                .values()
+                .filter_map(|d| d.get(&word))
+                .map(|&n| i64::from(n))
+                .sum();
+            if support.abs() >= 2 {
+                vote += support;
+            } else {
+                clues.insert(word);
+            }
+        }
+        if vote < 2 {
+            return None;
+        }
+        // The requested operation is separate from the clues identifying
+        // its object. Multiple plausible labels leave the question open.
+        let mut matches = self
+            .accepted
+            .iter()
+            .filter_map(|(label, (turn, evidence))| {
+                let n = clues.intersection(evidence).count();
+                (n >= 2).then_some((label.as_str(), *turn, n))
+            });
+        let found = matches.next()?;
+        matches.next().is_none().then_some(found)
+    }
+}
+
+impl Local {
+    /// Inspect the same projection before the turn commits.
+    pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
+        self.meanings.as_ref()?.identify(question)
+    }
+    /// A contrast can teach how to request a name, never which name to give.
+    pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
+        self.meanings
+            .as_mut()
+            .is_some_and(|m| m.lesson(id, naming, other))
+    }
+}
+
+impl MemoryStore {
+    /// Local suggestion, source visitor turn and count of distinct clues.
+    pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
+        self.local.as_ref()?.reviewed_name(question)
     }
 }
 
@@ -256,5 +342,76 @@ mod histories {
             assert!(source(&right, &query).is_some());
         }
         assert!(shared.reviewed.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod naming_tests {
+    use super::*;
+
+    fn lesson(m: &mut Meanings, id: u64) {
+        let (question, alternative) = match id {
+            1 => (
+                "Which glorp fits the woven bag?",
+                "Which dye fits the woven bag?",
+            ),
+            _ => (
+                "Which glorp describes the silk hat?",
+                "Which dye colors the silk hat?",
+            ),
+        };
+        assert!(m.lesson(id, question, alternative));
+    }
+
+    #[test]
+    fn reverse_lookup_requires_both_a_learned_operation_and_an_unambiguous_subject() {
+        let mut m = Meanings::default();
+        let q = "Which glorp fits a copper wheel?";
+        m.observe("A ravell is a copper wheel.");
+        assert!(m.review("ravell", 1, 1, true));
+        assert!(m.identify(q).is_none());
+        for _ in 0..20 {
+            lesson(&mut m, 1);
+        }
+        assert!(m.identify(q).is_none());
+        lesson(&mut m, 2);
+        assert_eq!(m.identify(q), Some(("ravell", 1, 2)));
+        for invalid in [
+            "Which glorp matches copper copper?",
+            "What is a copper wheel?",
+            "Which dye fits a copper wheel?",
+            "Which glorp or dye fits the copper wheel?",
+            "Which glorp fits a copper wheel called ravell?",
+            "Which glorp fits a copper wheel",
+            "Someone said “which glorp matches a copper wheel?”",
+            "Which glorp never fits a copper wheel?",
+            "A copper wheel. Which glorp fits it?",
+        ] {
+            assert!(m.identify(invalid).is_none(), "{invalid}");
+        }
+        m.observe("A dovren is a copper wheel with spokes.");
+        assert!(m.review("dovren", 2, 1, true));
+        assert!(m.identify(q).is_none());
+        assert!(m.review("ravell", 1, 2, false));
+        assert_eq!(m.identify(q), Some(("dovren", 2, 2)));
+        assert!(m.lesson(1, "Which dye suits the hat?", "Which glorp suits the hat?"));
+        assert!(m.identify(q).is_none());
+    }
+
+    #[test]
+    fn invalid_contrasts_never_replace_earlier_evidence() {
+        let mut m = Meanings::default();
+        lesson(&mut m, 1);
+        let before = m.naming.clone();
+        for (left, right) in [
+            ("Which glorp fits the bag?", "Which glorp fits the bag?"),
+            ("Which glorp fits the bag?", "How hot was dinner?"),
+            ("Which glorp fits the bag?", "What about a bag..."),
+            ("Which glorp fits it? A bag?", "What is a bag?"),
+        ] {
+            assert!(!m.lesson(1, left, right));
+            assert_eq!(m.naming, before);
+        }
+        assert!(!m.naming[&1].contains_key("bag"));
     }
 }

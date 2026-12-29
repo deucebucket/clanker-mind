@@ -62,11 +62,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let meaning_trace = args.iter().any(|s| s == "--meaning-trace");
     let review = args.iter().any(|s| s == "--review-terms");
+    let naming = std::env::var_os("CLANKER_NAMING_CONTRASTS")
+        .map(std::fs::read_to_string)
+        .transpose()?
+        .unwrap_or_default();
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         if review {
             chat.track_meanings();
+            for (i, line) in naming.lines().enumerate() {
+                let (a, b) = line.split_once('\t').expect("missing contrast");
+                assert!(chat.naming_lesson(i as u64, a, b), "lesson {}", i + 1);
+            }
         }
         if meaning_trace {
             chat.trace_search_work(0);
@@ -153,6 +161,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let listen = trace && text.starts_with("~ ");
         m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
+        if args.iter().any(|s| s == "--naming-trace") {
+            let (term, source, count) = chat.reviewed_name(text).unwrap_or_default();
+            print!("{term:?}\t{source}\t{count}\t");
+        }
         let started = std::time::Instant::now();
         let reply = m.hear_present(&mut chat, &bank, text)?;
         if work.is_some() {
@@ -375,6 +387,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let drafts: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
         let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
         let filled = u8::from(reply.filled.is_some());
+        if args.iter().any(|s| s == "--score-trace") {
+            let parts: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| (d.worth(), d.contributions()))
+                .collect();
+            print!("{parts:?}\t");
+        }
         if meaning_trace {
             eprintln!("end-meaning-turn");
             let links: Vec<_> = reply

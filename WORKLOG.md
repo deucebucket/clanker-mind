@@ -2,6 +2,24 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #173 #176 · When a reviewed name reaches the judge
+
+Each isolated chat heard 24 complete definitions with one explicit review per label. Sixteen contrasts between naming and other requests about the same subject supplied signed word evidence for the operation. Clues identifying the subject must be distinct from the operation. A single matching term with two or more distinct clues can enter ordinary competition as a one-word candidate, with no learned sequence bonus. It receives the usual VADUGWI and language scores. No example reply or sentence is kept by the mechanism.
+
+The next 72 turns asked about the concepts without using any labels. On each copy 22 of 24 requests with shared clues produced the right candidate and no wrong ones. All 24 more distant paraphrases missed, including one incorrect proposal. The 24 same-subject controls produced no proposals. No proposed label won on either copy. Neither lessons alone, reviews alone nor withdrawing every review allowed any projection. These are the same cases on two copies, not independent panels. No shared weight snapshot changed.
+
+The score removal experiment is inspired by Josué Iñaki Pico's [Demiurge answer debugger](https://github.com/Aero-by-AI/demiurge/tree/5c1f6b55923ea93fe4d41049795a43280abffebb/answer_trace). This implementation independently recomputes Clanker's final score sum on fixed drafts. It verifies each original score bit for bit and the winning text before zeroing each of 14 contributions and all 91 pairs across the full pool. Exact ties favor the last draft. It does not rerun generation, move a person's state or predict how a different reply would have landed.
+
+| Contribution removed | Smaller copy, changes / names recovered | Larger copy, changes / names recovered |
+| --- | ---: | ---: |
+| Weakest join | 32 / 0 | 33 / 1 |
+| Agreement with other drafts | 49 / 0 | 35 / 0 |
+| Both | 62 / 9 | 51 / 2 |
+
+There were 72 decisions per copy and 15,120 alternative selections across both. The pair was identified after inspecting the smaller copy. This broad disturbance and the weak transfer to the other copy rule out a global change. Study how to weigh a grounded single label with little evidence about word joins, and test unfamiliar subjects and phrasing before changing the judge.
+
+Run tools/check_reverse_naming.py BINARY BANK ENGINE with the experimental-presence frozen_chat example on each copy. Repeat with --audit for the fixed-draft checks. Run tools/test_naming_replay.py to verify every pair, rankings beyond second place, stale totals, tie handling and losses. Offline only.
+
 ### 29 Dec · #173 · Confirming a word before using it
 
 The operator confirmed one label on a just-completed teaching turn. The experimental presence kept a set of content words from that turn with a source and review revision. Answer markers never entered the mind. When the term appeared in a later question the voice added its existing subject information for each supported word to the usual pull. This is an assisted test of using evidence. It does not recognize endorsement automatically or establish the relation between the words.

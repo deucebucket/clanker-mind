@@ -23,6 +23,17 @@ impl Presence {
     pub fn track_meanings(&mut self) {
         self.local.as_mut().unwrap().track_meanings();
     }
+    /// Compare different requests about the same subject in an offline trial.
+    pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
+        self.local
+            .as_mut()
+            .unwrap()
+            .naming_lesson(id, naming, other)
+    }
+    /// Inspect the anonymous source turn and evidence before a trial.
+    pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
+        self.local.as_ref()?.reviewed_name(question)
+    }
     /// Review a single term without supplying any target answer.
     pub fn review_meaning(&mut self, term: &str, turn: u64, revision: u64, accept: bool) -> bool {
         self.local
