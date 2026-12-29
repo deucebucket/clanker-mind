@@ -1806,6 +1806,11 @@ impl Voice {
     /// "rejected" are rare, and say the most. Where two words have not been
     /// side by side often enough to tell, the second speaks for itself.
     pub fn answering(&self, moment: &Moment<'_>, text: &str) -> f64 {
+        // A calculation can precede the first voice lesson. Even punctuation
+        // has a reserved token, but its count table does not exist yet.
+        if self.used.is_empty() {
+            return 0.0;
+        }
         let value = given(moment.text, moment.names);
         let cues = self.telling(moment, value.as_deref());
         let told: f64 = cues.iter().map(|c| c.0).sum();

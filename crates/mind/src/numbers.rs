@@ -1,10 +1,23 @@
 //! Count explicit collections and learn words for operations from equations.
 //! Each symbol votes for the operations consistent with its demonstrations.
 //! Roles are before, between or after the operands. No equations are saved.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 const OPS: [char; 6] = ['+', '-', '×', '÷', '√', '²'];
-type Weights = [u32; 6];
+// The first six entries keep their CLKMIND2 positions. The last two
+// are alternative role assignments, never input characters.
+const READINGS: [(char, bool); 8] = [
+    ('+', false),
+    ('-', false),
+    ('×', false),
+    ('÷', false),
+    ('√', false),
+    ('²', false),
+    ('-', true),
+    ('÷', true),
+];
+pub(crate) const WIDTH: usize = READINGS.len();
+type Weights = [u32; WIDTH];
 #[derive(Clone, Default, Debug, PartialEq)]
 pub(crate) struct Numbers(pub BTreeMap<(u8, String), Weights>);
 
@@ -78,7 +91,7 @@ impl Numbers {
             None => (line, None),
         };
         let mut values = Vec::new();
-        let mut cues = BTreeSet::new();
+        let mut cues = Vec::new();
         let mut sign = None;
         let mut text = expr;
         while let Some(ch) = text.chars().next() {
@@ -100,7 +113,10 @@ impl Numbers {
                 if text[n..].starts_with(char::is_alphanumeric) || n > 64 {
                     return None;
                 }
-                cues.insert((values.len() as u8, text[..n].to_lowercase()));
+                if cues.len() == 16 {
+                    return None;
+                }
+                cues.push((values.len() as u8, text[..n].to_lowercase()));
                 text = &text[n..];
             } else {
                 let op = match ch {
@@ -119,30 +135,44 @@ impl Numbers {
         }
         let a = *values.first()?;
         let b = values.get(1).copied();
-        // Keep word order relative to the operands, without recording
-        // the phrase. A prefix by itself is not the complete question.
-        if cues.len() > 16 {
-            return None;
+        // Legacy roles occupy 8..=134. Reuse the original one-word
+        // evidence. For longer forms also require independent word weights
+        // for distance from either edge. No example or operand is retained.
+        let size = cues.len() as u8;
+        let role = size * 8 + if b.is_some() { 4 } else { 0 };
+        let mut terms = Vec::with_capacity(cues.len() * 3);
+        for (i, (operand, word)) in cues.into_iter().enumerate() {
+            if size > 1 {
+                let i = i as u8;
+                terms.push((135 + i, word.clone()));
+                terms.push((151 + (size - 1 - i), word.clone()));
+            }
+            terms.push((role + operand, word));
         }
-        let role = (cues.len() as u8) * 8 + if b.is_some() { 4 } else { 0 };
-        let terms: Vec<_> = cues.into_iter().map(|(p, w)| (p + role, w)).collect();
         let pending = |reason: &str| {
             Some(Calculation {
                 value: None,
                 trace: reason.into(),
             })
         };
-        let op = if let Some(op) = sign {
+        let (op, reverse) = if let Some(op) = sign {
             if !terms.is_empty() || (b.is_some() != matches!(op, '+' | '-' | '×' | '÷')) {
                 return None;
             }
-            op
+            (op, false)
         } else {
-            if terms.is_empty() || terms.len() > 16 {
+            if terms.is_empty() {
                 return None;
             }
             if let Some(y) = expected {
-                let matches = OPS.map(|op| exact(op, a, b) == Some(y));
+                let matches = READINGS.map(|(op, reverse)| {
+                    let candidate = if reverse {
+                        b.and_then(|right| exact(op, right, Some(a)))
+                    } else {
+                        exact(op, a, b)
+                    };
+                    candidate == Some(y)
+                });
                 if !matches.contains(&true) {
                     return pending("inconsistent");
                 }
@@ -153,7 +183,7 @@ impl Numbers {
                     }
                 }
             }
-            let mut scores = [0u64; 6];
+            let mut scores = [0u64; WIDTH];
             for key in &terms {
                 let w = self.0.get(key)?;
                 for (s, &v) in scores.iter_mut().zip(w) {
@@ -166,7 +196,7 @@ impl Numbers {
                 }
             }
             let best = *scores.iter().max()?;
-            let mut possible = OPS
+            let mut possible = READINGS
                 .into_iter()
                 .enumerate()
                 .filter(|(i, _)| scores[*i] == best && terms.iter().all(|k| self.0[k][*i] > 0));
@@ -178,6 +208,7 @@ impl Numbers {
             }
             op
         };
+        let (a, b) = if reverse { (b?, Some(a)) } else { (a, b) };
         if expected.is_some() && exact(op, a, b) != expected {
             return pending("inconsistent");
         }
@@ -282,5 +313,100 @@ mod tests {
             }
         }
         assert_eq!(ask(&mut n, "14/21"), Some("2/3".into()));
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    fn value(n: &mut Numbers, line: &str) -> Option<String> {
+        n.resolve(line).and_then(|r| r.value)
+    }
+
+    #[test]
+    fn a_change_of_order_is_new_evidence() {
+        let mut n = Numbers::default();
+        let mut misses = [0; 4];
+        for (words, expected) in [
+            ("vek pon", 12),
+            ("pon vek", 2),
+            ("vek vek pon", 35),
+            ("pon vek vek", 12),
+        ] {
+            let query = format!("7 {words} 5");
+            if value(&mut n, &query).is_some() {
+                misses[0] += 1;
+            }
+            if value(&mut n, &format!("{query} = {expected}")) != Some(expected.to_string()) {
+                misses[1] += 1;
+            }
+        }
+        let before = n.clone();
+        for a in 0..=64 {
+            for b in 0..=64 {
+                for (words, y) in [
+                    ("vek pon", a + b),
+                    ("pon vek", a - b),
+                    ("vek vek pon", a * b),
+                    ("pon vek vek", a + b),
+                ] {
+                    if value(&mut n, &format!("{a} {words} {b}?")) != Some(y.to_string()) {
+                        misses[2] += 1;
+                    }
+                }
+                for words in ["vek", "pon", "vek pon vek", "pon pon vek", "vek pon pon"] {
+                    if value(&mut n, &format!("{a} {words} {b}?")).is_some() {
+                        misses[3] += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(n, before);
+        assert_eq!(
+            misses, [0; 4],
+            "premature, lessons, transfer misses, unwanted"
+        );
+    }
+
+    #[test]
+    fn old_weights_require_new_order_evidence_and_keep_single_words() {
+        let mut n = Numbers::default();
+        let add = [4, 0, 0, 0, 0, 0, 0, 0];
+        n.0.insert((13, "sum".into()), add);
+        for word in ["vek", "pon"] {
+            n.0.insert((21, word.into()), add);
+        }
+        assert_eq!(value(&mut n, "9 sum 3"), Some("12".into()));
+        for expr in ["9 vek pon 3", "9 pon vek 3"] {
+            assert_eq!(value(&mut n, expr), None);
+        }
+        assert_eq!(value(&mut n, "9 vek pon 3 = 6"), Some("6".into()));
+        assert_eq!(value(&mut n, "5 vek pon 1"), Some("4".into()));
+        assert_eq!(value(&mut n, "9 pon vek 3"), None);
+    }
+
+    #[test]
+    fn repeated_roles_and_widths_do_not_overflow_or_store_expressions() {
+        for width in 1..=16 {
+            let mut n = Numbers::default();
+            let clause = vec!["mavo"; width].join(" ");
+            let lesson = format!("8 {clause} 3 = 24");
+            assert_eq!(value(&mut n, &lesson), Some("24".into()));
+            assert!(n.0.keys().all(|(_, word)| word == "mavo"));
+            for trial in 1..=20 {
+                let expression = format!("113 {} 7", vec!["mavo"; trial].join(" "));
+                assert_eq!(
+                    value(&mut n, &expression),
+                    (trial == width).then(|| "791".to_owned())
+                );
+            }
+            let before = n.clone();
+            assert_eq!(
+                value(&mut n, &format!("8 {} 3 = 11", vec!["mavo"; 17].join(" "))),
+                None
+            );
+            assert_eq!(before, n);
+        }
     }
 }

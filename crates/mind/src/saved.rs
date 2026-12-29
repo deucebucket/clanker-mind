@@ -2,7 +2,7 @@
 //! it knows was left, and what it has learned about how its words land.
 //!
 //! ```text
-//! file = "CLKMIND2" own[7] estimator[120] people:u32le (name_len:u16le name state[7] last[7])* operation_weights fnv1a64:u64le
+//! file = "CLKMIND3" own[7] estimator[120] people:u32le (name_len:u16le name state[7] last[7])* operation_weights fnv1a64:u64le
 //! ```
 //!
 //! Written to a temporary file and renamed into place, so a crash leaves
@@ -16,7 +16,7 @@ use std::path::Path;
 use clanker_dynamics::ContagionEstimator;
 use clanker_vadugwi::Vadugwi;
 
-const MAGIC: &[u8; 8] = b"CLKMIND2";
+const MAGIC: &[u8; 8] = b"CLKMIND3";
 
 /// One person as the mind left them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,7 +93,8 @@ pub(crate) fn load(path: &Path) -> io::Result<Option<Saved>> {
     let body_len = bytes.len().checked_sub(8).ok_or_else(invalid)?;
     let (body, hash) = bytes.split_at(body_len);
     let legacy = body.starts_with(b"CLKMIND1");
-    if (!legacy && !body.starts_with(MAGIC)) || fnv1a64(body).to_le_bytes() != hash {
+    let previous = body.starts_with(b"CLKMIND2");
+    if (!legacy && !previous && !body.starts_with(MAGIC)) || fnv1a64(body).to_le_bytes() != hash {
         return Err(invalid());
     }
     let mut at = MAGIC.len();
@@ -117,14 +118,15 @@ pub(crate) fn load(path: &Path) -> io::Result<Option<Saved>> {
     }
     let mut numbers = crate::numbers::Numbers::default();
     if !legacy {
+        let width = if previous { 6 } else { crate::numbers::WIDTH };
         let mut rest = &body[at..];
         while !rest.is_empty() {
             let role = rest[0];
             let size = u16::from_le_bytes(rest.get(1..3).ok_or_else(invalid)?.try_into().unwrap())
                 as usize;
-            let record = rest.get(..3 + size + 24).ok_or_else(invalid)?;
+            let record = rest.get(..3 + size + width * 4).ok_or_else(invalid)?;
             let word = std::str::from_utf8(&record[3..3 + size]).map_err(|_| invalid())?;
-            let mut weights = [0; 6];
+            let mut weights = [0; crate::numbers::WIDTH];
             for (w, b) in weights
                 .iter_mut()
                 .zip(record[3 + size..].as_chunks::<4>().0)
@@ -149,4 +151,55 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xCBF2_9CE4_8422_2325, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01B3)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_operation_records_do_not_invent_direction() {
+        let path = std::env::temp_dir().join(format!("clanker-state-{}.mind", std::process::id()));
+        let mut bytes = Vec::from(b"CLKMIND1".as_slice());
+        bytes.extend_from_slice(&Vadugwi::NEUTRAL.to_bytes());
+        bytes.extend_from_slice(&ContagionEstimator::new().to_bytes());
+        bytes.extend_from_slice(&0u32.to_le_bytes());
+        let write = |data: &[u8]| {
+            let mut file = data.to_vec();
+            file.extend_from_slice(&fnv1a64(data).to_le_bytes());
+            fs::write(&path, file).unwrap();
+        };
+        write(&bytes);
+        assert!(load(&path).unwrap().unwrap().numbers.0.is_empty());
+        bytes[7] = b'2';
+        for word in ["zilo", "mora"] {
+            bytes.push(13);
+            bytes.extend_from_slice(&(word.len() as u16).to_le_bytes());
+            bytes.extend_from_slice(word.as_bytes());
+            for count in [0u32, 2, 0, 0, 0, 0] {
+                bytes.extend_from_slice(&count.to_le_bytes());
+            }
+        }
+        write(&bytes);
+        let mut state = load(&path).unwrap().unwrap();
+        for word in ["zilo", "mora"] {
+            assert_eq!(
+                state.numbers.0[&(13, word.into())],
+                [0, 2, 0, 0, 0, 0, 0, 0]
+            );
+        }
+        state.numbers.resolve("3 tek 21 = 7");
+        save(&path, &state, false).unwrap();
+        let mut current = load(&path).unwrap().unwrap();
+        assert_eq!(current, state);
+        let reply = current.numbers.resolve("7 tek 63").unwrap();
+        assert_eq!(reply.trace, "63 ÷ 7");
+        assert_eq!(reply.value.as_deref(), Some("9"));
+        for magic in *b"234" {
+            bytes[7] = magic;
+            write(&bytes[..bytes.len() - 1]);
+            assert!(load(&path).is_err());
+        }
+        fs::remove_file(path).unwrap();
+    }
 }
