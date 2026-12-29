@@ -431,3 +431,206 @@ fn freezing_weights_retains_context_without_learning_new_word_pairs() {
     seed_pair(&mut mind, &bank, &mut control);
     assert!(control.review_pair(&mut bank, "copper", "lantern"));
 }
+
+#[test]
+fn older_role_retrieval_is_chat_scoped_and_preserves_original_witnesses() {
+    let mut mind = open(&path("older-roles"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    for (verb, object) in [
+        ("repaired", "fence"),
+        ("planted", "oak"),
+        ("cleaned", "shelf"),
+        ("wrapped", "present"),
+        ("returned", "pencil"),
+        ("delivered", "package"),
+        ("locked", "shed"),
+        ("counted", "coins"),
+    ] {
+        for gap in [0, 1, 4, 5, 17, 101] {
+            let mut chat = mind.presence("repeat");
+            chat.freeze_weights();
+            chat.enable_roles();
+            let mut stranger = mind.presence("repeat");
+            stranger.enable_roles();
+            let q = format!("Who {verb} the {object}?");
+            let report = format!("Dara {verb} the {object}.");
+            mind.hear_present(&mut chat, &bank, &report).unwrap();
+            for turn in 0..gap {
+                let distractor = match turn % 3 {
+                    0 => format!("Niko {verb} the wagon."),
+                    1 => format!("Jules photographed the {object}."),
+                    _ => "The sea was calm today.".into(),
+                };
+                mind.hear_present(&mut chat, &bank, &distractor).unwrap();
+            }
+            mind.hear_present(&mut stranger, &bank, &q).unwrap();
+            assert!(stranger.role_receipt().is_none());
+            for repeat in 0..3 {
+                mind.hear_present(&mut chat, &bank, &q).unwrap();
+                let r = chat
+                    .role_receipt()
+                    .unwrap_or_else(|| panic!("{report} {q}"));
+                assert_eq!(r.older, repeat == 0 && gap > 4);
+                assert_eq!(r.witnesses, [("dara".into(), 1)]);
+            }
+            mind.hear_present(&mut chat, &bank, &format!("Jules {verb} the {object}."))
+                .unwrap();
+            mind.hear_present(&mut chat, &bank, &q).unwrap();
+            assert_eq!(
+                chat.role_receipt().unwrap().witnesses,
+                [("dara".into(), 1), ("jules".into(), gap + 5)]
+            );
+        }
+    }
+}
+
+#[test]
+fn unsupported_reports_never_supply_a_role() {
+    let mut mind = open(&path("unsupported-roles"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    for (base, verb, obj) in [
+        ("move", "moved", "rock"),
+        ("polish", "polished", "mirror"),
+        ("paint", "painted", "hall"),
+        ("order", "ordered", "tea"),
+    ] {
+        for report in [
+            format!("Dara never {verb} the {obj}."),
+            format!("Dara will {base} the {obj}."),
+            format!("Did Dara {base} the {obj}?"),
+            format!("If Dara {verb} the {obj}, I would know."),
+            format!("Dara {verb} the {obj}?"),
+            format!("Dara {verb} the {obj} and"),
+            format!("Dara {verb} the {obj}..."),
+            format!("“Dara {verb} the {obj}.”"),
+            format!("Dara {verb} the other {obj}."),
+            format!("Dara {verb} the {obj} yesterday."),
+        ] {
+            let mut chat = mind.presence("s");
+            chat.enable_roles();
+            mind.hear_present(&mut chat, &bank, &report).unwrap();
+            mind.hear_present(&mut chat, &bank, &format!("Who {verb} the {obj}?"))
+                .unwrap();
+            assert!(chat.role_receipt().is_none(), "{report}");
+        }
+    }
+}
+
+#[test]
+fn self_conflicts_need_an_explicit_current_record_and_correct_owner() {
+    let mut mind = open(&path("disagreements"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    let mut chat = mind.presence("shared");
+    let mut other = mind.presence("shared");
+    chat.enable_roles();
+    other.enable_roles();
+    for (key, value, alternate) in [
+        ("name", "Clanker", "Robin"),
+        ("color", "green", "purple"),
+        ("city", "London", "Paris"),
+        ("metal", "silver", "copper"),
+    ] {
+        let claim = format!("Your {key} is {alternate}.");
+        mind.hear_present(&mut chat, &bank, &claim).unwrap();
+        assert!(chat.disagreements().is_empty());
+        mind.know_self(key, value).unwrap();
+        mind.hear_present(&mut chat, &bank, &claim).unwrap();
+        let [d] = chat.disagreements() else {
+            panic!("{claim}")
+        };
+        assert_eq!(
+            (&*d.initialized, &*d.reported, &*d.attribute),
+            (value, alternate, key)
+        );
+        assert!(other.disagreements().is_empty());
+        for line in [
+            format!("Your {key} is {}.", value.to_uppercase()),
+            format!("My {key} is {alternate}."),
+            format!("Your {key} was {alternate}."),
+            format!("Your {key} is not {alternate}."),
+            format!("Is your {key} {alternate}?"),
+            format!("Your {key} is {alternate}?"),
+            format!("“Your {key} is {alternate}.”"),
+            format!("If your {key} is {alternate}, tell me."),
+            format!("Your {key} is {alternate} or {value}."),
+            format!("Your {key} is {alternate}..."),
+        ] {
+            mind.hear_present(&mut chat, &bank, &line).unwrap();
+            assert!(chat.disagreements().is_empty(), "{line}");
+        }
+        mind.hear_present(&mut other, &bank, &claim).unwrap();
+        assert_eq!(other.disagreements()[0].initialized, value);
+        mind.hear_present(&mut other, &bank, "Hello.").unwrap();
+    }
+}
+
+#[test]
+fn retractions_follow_the_right_actor_and_object_across_demotion() {
+    let mut mind = open(&path("withdraw"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    for (verb, root) in [
+        ("moved", "move"),
+        ("painted", "paint"),
+        ("opened", "open"),
+        ("washed", "wash"),
+    ] {
+        for gap in [0, 5, 43] {
+            for negative in ["did not", "didn't"] {
+                let mut chat = mind.presence("a");
+                let mut other = mind.presence("a");
+                for c in [&mut chat, &mut other] {
+                    c.enable_roles();
+                    for thing in ["box", "door"] {
+                        mind.hear_present(c, &bank, &format!("Dara {verb} the {thing}."))
+                            .unwrap();
+                    }
+                }
+                for _ in 0..gap {
+                    mind.hear_present(&mut chat, &bank, "Rain fell.").unwrap();
+                }
+                let q = format!("Who {verb} the box?");
+                mind.hear_present(
+                    &mut chat,
+                    &bank,
+                    &format!("Jules {negative} {root} the box."),
+                )
+                .unwrap();
+                mind.hear_present(&mut chat, &bank, &q).unwrap();
+                assert_eq!(chat.role_receipt().unwrap().witnesses.len(), 1);
+                mind.hear_present(
+                    &mut chat,
+                    &bank,
+                    &format!("Dara {negative} {root} the box."),
+                )
+                .unwrap();
+                mind.hear_present(&mut chat, &bank, &q).unwrap();
+                let r = chat.role_receipt().unwrap();
+                assert!(r.witnesses.is_empty(), "{verb} {negative} {r:?}");
+                assert_eq!(r.withdrawn, [("dara".into(), gap + 5)]);
+                mind.hear_present(&mut other, &bank, &q).unwrap();
+                assert_eq!(
+                    other.role_receipt().unwrap().witnesses,
+                    [("dara".into(), 1)]
+                );
+                mind.hear_present(&mut chat, &bank, &format!("Who {verb} the door?"))
+                    .unwrap();
+                assert_eq!(chat.role_receipt().unwrap().witnesses, [("dara".into(), 2)]);
+                mind.hear_present(
+                    &mut chat,
+                    &bank,
+                    &format!("Actually, Jules {verb} the door."),
+                )
+                .unwrap();
+                mind.hear_present(&mut chat, &bank, &format!("Who {verb} the door?"))
+                    .unwrap();
+                let r = chat.role_receipt().unwrap();
+                assert_eq!(r.witnesses, [("jules".into(), gap + 8)]);
+                assert_eq!(r.withdrawn, [("dara".into(), gap + 8)]);
+            }
+        }
+    }
+}

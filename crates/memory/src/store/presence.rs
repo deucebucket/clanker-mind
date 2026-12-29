@@ -4,6 +4,9 @@
 use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
+mod roles;
+pub use roles::{Disagreement, RoleReceipt};
+
 type Pair = (String, String);
 type Links<T> = BTreeMap<String, BTreeMap<String, T>>;
 fn key(a: &str, b: &str) -> Pair {
@@ -101,6 +104,7 @@ impl DreamBank {
 #[derive(Default)]
 pub struct Local {
     frozen: bool,
+    roles: roles::Roles,
     facts: BTreeMap<String, Fact>,
     deeds: Deeds,
     links: Links<Evidence>,
@@ -166,6 +170,7 @@ impl Local {
         }
     }
     pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        self.roles.commit(text, base);
         let pending = std::mem::take(&mut self.pending);
         self.facts.extend(pending.facts);
         self.deeds.absorb(pending.deeds);

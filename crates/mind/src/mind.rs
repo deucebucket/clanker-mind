@@ -368,6 +368,13 @@ impl<R: Reader> Mind<R> {
         for (fit, text) in proposals {
             drafts.push(self.weighed(cue.state, cue, fit, text)?);
         }
+        #[cfg(feature = "experimental-presence")]
+        if let Some(actor) = self.store.reported_actor(cue.text) {
+            if !drafts.iter().any(|d| d.text.eq_ignore_ascii_case(&actor)) {
+                // A projected value has no learned sequence proposal score.
+                drafts.push(self.weighed(cue.state, cue, 0.0, actor)?);
+            }
+        }
         for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
             draft.agrees = agrees;
         }

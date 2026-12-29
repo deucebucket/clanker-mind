@@ -40,4 +40,4 @@ pub use voice::{Fluency, Marked};
 #[cfg(feature = "experimental-deliberation")]
 pub use passages::segments;
 #[cfg(feature = "experimental-presence")]
-pub use store::{DreamBank, Local};
+pub use store::{Disagreement, DreamBank, Local, RoleReceipt};

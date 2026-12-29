@@ -54,7 +54,7 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def main(directory, sources, program, engine):
+def main(directory, sources, program, engine, *flags):
     groups=list(trials())
     prompts="\n\n".join("\n".join(g[-1]) for g in groups)+"\n"
     source=[tokens(p) for file in pathlib.Path(sources).glob("*.passages")
@@ -65,7 +65,7 @@ def main(directory, sources, program, engine):
     for arm in ("base","mixed","prose"):
         path=pathlib.Path(directory)
         before={f:digest(f) for f in path.glob(arm+".*") if f.suffix!=".log"}
-        run=subprocess.run([program,path/(arm+".words"),engine],input=prompts,
+        run=subprocess.run([program,path/(arm+".words"),engine,*flags],input=prompts,
                            capture_output=True,text=True,check=True,timeout=1200)
         assert before=={f:digest(f) for f in path.glob(arm+".*") if f.suffix!=".log"}
         print(arm,run.stderr.strip(),flush=True)

@@ -19,6 +19,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.freeze_weights();
+        if args.get(3).is_some_and(|s| s == "roles") {
+            chat.enable_roles();
+        }
         chat
     };
     let mut chat = fresh(&m);
@@ -29,7 +32,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             chat = fresh(&m);
             continue;
         }
-        let reply = m.hear_present(&mut chat, &bank, &text)?;
+        let trace = args.get(4).is_some_and(|s| s == "trace");
+        let listen = trace && text.starts_with("~ ");
+        m.compose_replies(!listen);
+        let text = if listen { &text[2..] } else { &text };
+        let reply = m.hear_present(&mut chat, &bank, text)?;
+        if listen {
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "trace") {
+            let receipt = chat.role_receipt();
+            let support = receipt.map(|r| r.witnesses.clone()).unwrap_or_default();
+            let terms: Vec<_> = reply
+                .drafts
+                .iter()
+                .map(|d| (d.text.clone(), d.worth(), d.contributions().to_vec()))
+                .collect();
+            println!("{support:?}\t{terms:?}");
+            continue;
+        }
         let drafts: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
         let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
         let filled = u8::from(reply.filled.is_some());

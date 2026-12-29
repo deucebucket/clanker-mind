@@ -19,6 +19,18 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Current direct conflicts with explicitly initialized self attributes.
+    pub fn disagreements(&self) -> &[clanker_memory::Disagreement] {
+        self.local.as_ref().unwrap().disagreements()
+    }
+    /// Index explicit actor reports in this chat only.
+    pub fn enable_roles(&mut self) {
+        self.local.as_mut().unwrap().enable_roles();
+    }
+    /// Inspect the evidence for the last role query.
+    pub fn role_receipt(&self) -> Option<&clanker_memory::RoleReceipt> {
+        self.local.as_ref()?.role_receipt()
+    }
     /// Keep the subject, reported slots, prior turns and mood in play while
     /// suspending word-link and listener model training for this conversation.
     pub fn freeze_weights(&mut self) {
