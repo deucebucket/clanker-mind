@@ -185,3 +185,86 @@ fn damage_is_refused() {
     }
     MemoryStore::open(&path).unwrap();
 }
+
+#[test]
+fn chat_updates_the_seven_means_and_links_without_teaching_voice() {
+    let path = fresh("word-drift");
+    let mut store = open(&path);
+    store.exclude_chat_examples();
+    let mut sum = [0.; 7];
+    let orders = store.ties().1;
+    for n in 1..=32 {
+        let bytes = std::array::from_fn(|axis| ((axis * 43 + n * 17) % 256) as u8);
+        let felt = Vadugwi::from_bytes(bytes);
+        let reading: Reading = felt.into();
+        for (a, x) in sum.iter_mut().zip(bytes) {
+            *a += f64::from(x);
+        }
+        store
+            .hear(
+                "test",
+                None,
+                None,
+                "The lantern lit the harbor near the lantern.",
+                &reading,
+                felt,
+            )
+            .unwrap();
+        store
+            .hear(
+                "test",
+                None,
+                None,
+                "Snow covered the hills.",
+                &reading,
+                felt,
+            )
+            .unwrap();
+        if n % 8 == 0 {
+            store.settle().unwrap();
+        }
+        drop(store);
+        store = open(&path);
+        store.exclude_chat_examples();
+        let expected = Vadugwi::from_raw(&sum.map(|x| x / n as f64));
+        let entry = store.entry("lantern").unwrap();
+        assert_eq!(entry.weight, n as u32);
+        assert_eq!(entry.feeling, expected);
+        let link = store
+            .links("lantern", None, 10)
+            .into_iter()
+            .find(|l| l.word == "harbor")
+            .unwrap();
+        assert_eq!(link.shared, n as u32);
+        assert_eq!(link.feeling, expected);
+        assert_eq!(store.ties().1, orders);
+    }
+}
+
+#[test]
+fn measure_where_the_end_of_a_long_chat_lands() {
+    for n in [1, 22, 23, 24, 25, 51, 101, 255] {
+        let path = fresh(&format!("late-{n}"));
+        let mut store = open(&path);
+        store.exclude_chat_examples();
+        let text = format!(
+            "I listed {} and finally mentioned thunder.",
+            (0..n)
+                .map(|i| format!("item{i}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let felt = Vadugwi::from_bytes([1, 2, 3, 4, 5, 6, 7]);
+        store
+            .hear("test", None, None, &text, &felt.into(), felt)
+            .unwrap();
+        drop(store);
+        let store = open(&path);
+        let expected = cfg!(feature = "experimental-long-web") || n + 4 <= 24;
+        assert_eq!(store.entry("thunder").is_some(), expected);
+        assert!(store.entry("listed").is_some());
+        if expected {
+            assert_eq!(store.entry("thunder").unwrap().feeling, felt);
+        }
+    }
+}

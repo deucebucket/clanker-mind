@@ -359,3 +359,60 @@ impl MemoryStore {
         }
     }
 }
+
+impl MemoryStore {
+    /// Aggregate inventory only. Never emit tokens, participant IDs or private links.
+    pub fn word_inventory(&self, fresh: bool) -> BTreeMap<&'static str, usize> {
+        let bank = if fresh { &self.fresh } else { &self.all };
+        let web = &bank.web;
+        let mut stats = BTreeMap::new();
+        let mut count = |name, condition| {
+            *stats.entry(name).or_default() += usize::from(condition);
+        };
+        let invalid = |w: &crate::web::Weight| {
+            w.felt
+                .iter()
+                .any(|x| !x.is_finite() || *x < 0. || f64::from(*x) > 255. * f64::from(w.count))
+        };
+        for word in bank.classes.vocabulary() {
+            count("classified", true);
+            count("class_without_web", web.id(word).is_none());
+            count(
+                "content_class_without_web",
+                web.id(word).is_none() && !crate::web::is_small(word),
+            );
+        }
+        for (index, (word, weight)) in web.words().enumerate() {
+            let classes = bank.classes.of(word);
+            count("words", true);
+            count("invalid_word_sums", invalid(weight));
+            count("zero_weight", weight.count == 0);
+            count("one_observation", weight.count == 1);
+            count("over_observed", weight.count > web.met());
+            count(
+                "id_mismatch",
+                web.id(word).map(|id| id as usize) != Some(index),
+            );
+            count("no_class", classes.is_empty());
+            count("no_phase", bank.classes.phase(word).is_none());
+            count("multiple_classes", classes.len() > 1);
+            count(
+                "neutral_only",
+                matches!(classes.as_slice(), [(Class::Neutral, _)]),
+            );
+            count("no_role", bank.kinds.could_be(word).is_empty());
+            count("empty_token", word.is_empty());
+        }
+        for ((a, b), weight) in web.edges() {
+            count("links", true);
+            count("invalid_link_sums", invalid(weight));
+            count("bad_order", a >= b);
+            count("zero_link", weight.count == 0);
+            count(
+                "link_above_endpoint",
+                weight.count > web.weight(a).count.min(web.weight(b).count),
+            );
+        }
+        stats
+    }
+}

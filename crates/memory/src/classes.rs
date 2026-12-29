@@ -32,6 +32,11 @@ impl Classes {
         }
     }
 
+    #[cfg(feature = "experimental-presence")]
+    pub(crate) fn vocabulary(&self) -> impl Iterator<Item = &str> {
+        self.0.keys().map(String::as_str)
+    }
+
     pub fn phase(&self, word: &str) -> Option<Phase> {
         self.0.get(word).map(|h| h.phase)
     }

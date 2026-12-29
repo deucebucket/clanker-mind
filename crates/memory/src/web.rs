@@ -102,6 +102,31 @@ impl Web {
             count: 1,
             felt: felt.to_raw().map(|x| x as f32),
         };
+        #[cfg(feature = "experimental-long-web")]
+        let words = {
+            let mut ids: Vec<_> = tokenize(text).map(|w| self.intern(w)).collect();
+            if ids.len() > TIED_AT_ONCE {
+                self.met += 1;
+                let mut seen = std::collections::HashSet::new();
+                let mut pairs = std::collections::HashSet::new();
+                for (i, &a) in ids.iter().enumerate() {
+                    if seen.insert(a) {
+                        self.weights[a as usize].add(&one);
+                    }
+                    for &b in &ids[i.saturating_sub(TIED_AT_ONCE - 1)..i] {
+                        let key = (a.min(b), a.max(b));
+                        if a != b && pairs.insert(key) {
+                            self.tie(key.0, key.1, &one);
+                        }
+                    }
+                }
+                return;
+            }
+            ids.sort_unstable();
+            ids.dedup();
+            ids
+        };
+        #[cfg(not(feature = "experimental-long-web"))]
         let words = self.distinct(text);
         self.met += 1;
         for (n, &a) in words.iter().enumerate() {
@@ -120,7 +145,25 @@ impl Web {
             count: 1,
             felt: felt.to_raw().map(|x| x as f32),
         };
-        let (earlier, now) = (self.distinct(before), self.distinct(text));
+        #[cfg(not(feature = "experimental-long-web"))]
+        let earlier = self.distinct(before);
+        #[cfg(feature = "experimental-long-web")]
+        let earlier = {
+            // A fresh delta may be empty immediately after settlement.
+            // Intern prior endpoints there too or those cross-turn edges
+            // disappear when the delta is reloaded into the settled bank.
+            let words: Vec<_> = tokenize(before).collect();
+            let mut ids: Vec<_> = words
+                .into_iter()
+                .rev()
+                .take(TIED_AT_ONCE)
+                .map(|w| self.intern(w))
+                .collect();
+            ids.sort_unstable();
+            ids.dedup();
+            ids
+        };
+        let now = self.distinct(text);
         for &a in &earlier {
             for &b in &now {
                 if a != b && !(earlier.contains(&b) && now.contains(&a)) {
@@ -271,6 +314,11 @@ impl Web {
         self.words.iter().map(String::as_str).zip(&self.weights)
     }
 
+    #[cfg(feature = "experimental-presence")]
+    pub(crate) fn edges(&self) -> impl Iterator<Item = ((WordId, WordId), &Weight)> {
+        self.ties.iter().map(|(k, w)| (*k, w))
+    }
+
     pub fn weight(&self, id: WordId) -> Weight {
         self.weights[id as usize]
     }
@@ -336,5 +384,54 @@ mod tests {
             words,
             ["wood", "statue", "grandpa's", "shop", "it's", "木工"]
         );
+    }
+    #[cfg(feature = "experimental-long-web")]
+    #[test]
+    fn sliding_pairs_match_an_independent_distance_oracle() {
+        for n in [1, 2, 23, 24, 25, 47, 48, 49, 124, 511] {
+            for span in [1, 2, 7, 23, 24, 25, 37, 101] {
+                let tokens: Vec<_> = (0..n)
+                    .map(|i| format!("term{}", (i * 13 + i / 3) % span))
+                    .collect();
+                let mut web = Web::default();
+                web.learn(&tokens.join(" "), Vadugwi::NEUTRAL);
+                let mut expected = std::collections::BTreeSet::new();
+                for (i, a) in tokens.iter().enumerate() {
+                    for (j, b) in tokens.iter().enumerate().skip(i + 1) {
+                        if a != b && j - i < 24 {
+                            expected.insert((a.min(b), a.max(b)));
+                        }
+                    }
+                }
+                assert_eq!(web.ties(), expected.len());
+                assert!(tokens
+                    .iter()
+                    .all(|w| web.weight(web.id(w).unwrap()).count == 1));
+                for (a, b) in expected {
+                    assert_eq!(web.tie_of(web.id(a).unwrap(), web.id(b).unwrap()).count, 1);
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "experimental-long-web")]
+    #[test]
+    fn follow_uses_the_previous_tail_and_next_opening() {
+        let words: Vec<_> = (0..100).map(|i| format!("term{i}")).collect();
+        let before = words[..50].join(" ");
+        let after = words[50..].join(" ");
+        let mut web = Web::default();
+        web.learn(&before, Vadugwi::NEUTRAL);
+        web.learn(&after, Vadugwi::NEUTRAL);
+        web.follow(&before, &after, Vadugwi::NEUTRAL);
+        for i in 0..50 {
+            for j in 50..100 {
+                assert_eq!(
+                    web.tie_of(web.id(&words[i]).unwrap(), web.id(&words[j]).unwrap())
+                        .count,
+                    u32::from(i >= 26 && j < 74)
+                );
+            }
+        }
     }
 }

@@ -216,3 +216,61 @@ fn separate_lessons_survive_rest_and_supply_audited_drafts_only_in_frozen_trials
         assert_eq!(matched, frozen && compete);
     }
 }
+
+#[test]
+fn actual_chat_readings_change_associations_and_survive_each_reopen() {
+    use clanker_mind::{Disposition, Mind};
+    use clanker_vadugwi::Vadugwi;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clanker");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("word-chat.words");
+    for ext in ["words", "fresh", "mind"] {
+        let _ = std::fs::remove_file(file.with_extension(ext));
+    }
+    let mut bank = MemoryStore::open(&file).unwrap();
+    let mut reader = EngineProcess::start(&root).unwrap();
+    bank.read(
+        "The fountain is blue.",
+        &reader.read("The fountain is blue.").unwrap(),
+    );
+    bank.settle().unwrap();
+    drop(bank);
+    let mut mind = Mind::open(&file, reader, Disposition::EVEN, false).unwrap();
+    mind.exclude_chat_examples();
+    mind.compose_replies(false);
+    let mut sums = [0.; 7];
+    let mut values = std::collections::BTreeSet::new();
+    for (i, text) in [
+        "I love my new bicycle!",
+        "I hate that bicycle.",
+        "Someone stole my bicycle!",
+        "I finally found the bicycle.",
+        "My bicycle is broken again.",
+        "I am happy because my bicycle works.",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let reply = mind.hear("example", text).unwrap();
+        let reading = reply.heard.felt.to_raw();
+        for (sum, value) in sums.iter_mut().zip(reading) {
+            *sum += value;
+        }
+        let reopened = MemoryStore::open(&file).unwrap();
+        let item = reopened.entry("bicycle").unwrap();
+        assert_eq!(item, mind.memory().entry("bicycle").unwrap());
+        assert_eq!(item.weight as usize, i + 1);
+        assert_eq!(
+            item.feeling,
+            Vadugwi::from_raw(&sums.map(|v| v / (i + 1) as f64))
+        );
+        assert_eq!(item.classes.iter().map(|x| x.1).sum::<u32>(), item.weight);
+        values.insert(item.feeling.to_bytes());
+        println!(
+            "bicycle {} heard {:?} stored {:?}",
+            item.weight,
+            reading,
+            item.feeling.to_bytes()
+        );
+    }
+    assert!(values.len() >= 3);
+}

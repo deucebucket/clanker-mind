@@ -19,3 +19,4 @@ clanker-testkit = { path = "../testkit" }
 experimental-seed-coverage = []
 experimental-deliberation = []
 experimental-presence = []
+experimental-long-web = []
