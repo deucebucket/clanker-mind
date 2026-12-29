@@ -22,6 +22,7 @@ pub(super) struct Reviews {
 }
 
 struct Pending {
+    key: Option<String>,
     sequence: u64,
     speaker: Vadugwi,
     chosen_reading: Vadugwi,
@@ -32,12 +33,14 @@ struct Pending {
 
 #[derive(Clone, Copy)]
 struct Alternative {
+    index: usize,
     reading: Vadugwi,
     predicted: Vadugwi,
     worth: f64,
 }
 
 struct Completed {
+    key: Option<String>,
     speaker: Vadugwi,
     chosen_reading: Vadugwi,
     chosen_worth: f64,
@@ -47,6 +50,8 @@ struct Completed {
 }
 
 pub(super) struct Review {
+    pub(super) key: Option<String>,
+    pub(super) alternative: usize,
     pub(super) alternatives: usize,
     pub(super) miss: f64,
     pub(super) shift: f64,
@@ -61,6 +66,7 @@ impl Reviews {
             if measured && !previous.alternatives.is_empty() {
                 let miss = distance(previous.chosen_prediction, reply.speaker);
                 self.ready.push(Completed {
+                    key: previous.key,
                     speaker: previous.speaker,
                     chosen_reading: previous.chosen_reading,
                     chosen_worth: previous.chosen_worth,
@@ -89,7 +95,7 @@ impl Reviews {
             return;
         };
         let mut alternatives: Vec<Alternative> = Vec::new();
-        for draft in &reply.drafts {
+        for (index, draft) in reply.drafts.iter().enumerate() {
             if same_prediction(draft.predicted, chosen.predicted) {
                 continue;
             }
@@ -98,6 +104,7 @@ impl Reviews {
                 .find(|p| same_prediction(p.predicted, draft.predicted))
             {
                 if draft.worth() > prior.worth {
+                    prior.index = index;
                     prior.worth = draft.worth();
                     prior.reading = draft.reading;
                 }
@@ -107,6 +114,7 @@ impl Reviews {
                 break;
             }
             alternatives.push(Alternative {
+                index,
                 reading: draft.reading,
                 predicted: draft.predicted,
                 worth: draft.worth(),
@@ -130,6 +138,7 @@ impl Reviews {
         self.pending.insert(
             who.to_owned(),
             Pending {
+                key: None,
                 sequence: self.sequence,
                 speaker: reply.speaker,
                 chosen_reading: chosen.reading,
@@ -138,6 +147,12 @@ impl Reviews {
                 alternatives,
             },
         );
+    }
+
+    pub(super) fn link(&mut self, who: &str, key: &str) {
+        if let Some(p) = self.pending.get_mut(who) {
+            p.key = Some(key.to_owned())
+        }
     }
 
     /// Forget the pending observation for a participant.
@@ -165,7 +180,7 @@ impl Reviews {
                 ..Params::default()
             };
             let chosen_now = receive(completed.speaker, completed.chosen_reading, &params);
-            let mut best: Option<(Vadugwi, f64)> = None;
+            let mut best: Option<(Vadugwi, f64, usize)> = None;
             let mut alternatives = 0;
             for alternative in completed.alternatives {
                 let predicted = receive(completed.speaker, alternative.reading, &params);
@@ -173,12 +188,14 @@ impl Reviews {
                     continue;
                 }
                 alternatives += 1;
-                if best.is_none_or(|(_, worth)| alternative.worth > worth) {
-                    best = Some((predicted, alternative.worth));
+                if best.is_none_or(|(_, worth, _)| alternative.worth > worth) {
+                    best = Some((predicted, alternative.worth, alternative.index));
                 }
             }
-            if let Some((other, other_worth)) = best {
+            if let Some((other, other_worth, alternative)) = best {
                 return Some(Review {
+                    key: completed.key,
+                    alternative,
                     alternatives,
                     miss: completed.miss,
                     shift: distance(other, chosen_now),
@@ -251,9 +268,12 @@ mod tests {
         let expected = chosen.worth() - other.worth();
         let mut reviews = Reviews::default();
         reviews.observe("same", &reply(calm, vec![chosen, other], 0), false);
+        reviews.link("same", "12345-90");
         reviews.observe("same", &reply(warm, Vec::new(), 0), true);
 
         let review = reviews.next([1.0; 7]).unwrap();
+        assert_eq!(review.key.as_deref(), Some("12345-90"));
+        assert_eq!(review.alternative, 1);
         assert_eq!(review.alternatives, 1);
         assert!(review.miss > 0.0);
         assert!(review.shift > 0.0);

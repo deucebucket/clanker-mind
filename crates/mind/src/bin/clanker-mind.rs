@@ -10,7 +10,7 @@
 //! An empty mind first learns from the `--talk` file (one turn per line, a
 //! blank line between conversations) and then from the `--book`.
 //!
-//! With `--log` only numerical turn diagnostics are written to a daily file in
+//! With `--log` a private archive of messages, replies and drafts is kept in
 //! the folder, for whoever runs the server to check. The mind never reads it.
 //!
 //! With `--rate` the owner can say which replies were good and which words were
@@ -455,6 +455,18 @@ fn main() -> io::Result<()> {
                         eprintln!("idle log unavailable: {e}");
                         cycle = IdleCycle::default();
                     }
+                    if let (Some(audit), Activity::Review(r)) = (&shared.audit, &sample.output) {
+                        if let Some(key) = &r.key {
+                            if let Err(e) = audit.decision(
+                                key,
+                                at,
+                                r.alternative,
+                                [r.alternatives as f64, r.miss, r.shift, r.margin],
+                            ) {
+                                eprintln!("private comparison unavailable: {e}");
+                            }
+                        }
+                    }
                     let guard = hold(&shared.last_turn);
                     if *guard == epoch {
                         *hold(&shared.reflection) = Some(sample);
@@ -579,7 +591,13 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     let body = String::from_utf8_lossy(&body);
 
     match (method.as_str(), path.as_str()) {
-        ("GET", "/") => show(stream, PAGE),
+        ("GET", "/") => {
+            let mut page = PAGE.replace("__MIND_BUILD__", &shared.version.program);
+            if shared.audit.is_none() {
+                page=page.replace("Chats, names, replies, and drafts are saved for up to 90 days for owner review. ","");
+            }
+            show(stream, &page)
+        }
         ("GET", "/owner") => match (&shared.ratings, &exposure.public) {
             (Some(ratings), Some(names)) if exposure.owner_may_ask(&asked_for, forwarded) => {
                 let to = format!("https://{}/#owner={}", names[0], hold(ratings).key());
@@ -587,6 +605,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             }
             _ => respond(stream, "404 Not Found", "text/plain", "not found"),
         },
+        ("GET", "/review") => show(stream, include_str!("../../ui/archive.html")),
         ("GET", "/tests") => show(stream, TESTS),
         ("GET", "/about") => show(stream, ABOUT),
         ("GET", "/mechanism-v1.webp") => send(
@@ -637,7 +656,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
         ("POST", _) if !trusted => {
             respond(stream, "403 Forbidden", "text/plain", "missing X-Clanker")
         }
-        ("POST", "/rate") => {
+        ("POST", "/rate" | "/archive" | "/review-vote") => {
             let Some(ratings) = &shared.ratings else {
                 return respond(stream, "404 Not Found", "text/plain", "not found");
             };
@@ -651,11 +670,68 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 };
                 return respond(stream, status, "text/plain", "only the owner can rate");
             }
+            if path != "/rate" {
+                let Some(audit) = &shared.audit else {
+                    return respond(stream, "404 Not Found", "text/plain", "archive disabled");
+                };
+                let result = if path == "/archive" {
+                    audit.page(&body).map(|page| {
+                        let rows = list(page.rows.into_iter().map(|row| {
+                            let vote = row.vote.as_deref().map_or_else(|| "null".into(), quote);
+                            format!(
+                                r#"{{"key":{},"line":{},"vote":{vote},"review":{}}}"#,
+                                quote(&row.key),
+                                quote(&row.line),
+                                row.review.as_deref().map_or_else(|| "null".into(), quote)
+                            )
+                        }));
+                        let before = page.before.as_deref().map_or_else(|| "null".into(), quote);
+                        format!(r#"{{"rows":{rows},"before":{before}}}"#)
+                    })
+                } else {
+                    let Some((key, choice)) = body.split_once(' ') else {
+                        return respond(stream, "400 Bad Request", "text/plain", "invalid vote");
+                    };
+                    audit.vote(key, choice).map(|()| "true".to_owned())
+                };
+                return match result {
+                    Ok(data) => respond(stream, "200 OK", "application/json", &data),
+                    Err(e) if e.kind() == io::ErrorKind::InvalidInput => respond(
+                        stream,
+                        "400 Bad Request",
+                        "text/plain",
+                        "invalid archive request",
+                    ),
+                    Err(_) => respond(
+                        stream,
+                        "500 Internal Server Error",
+                        "text/plain",
+                        "archive unavailable",
+                    ),
+                };
+            }
             let Some(rating) = Rating::parse(&body) else {
                 return respond(stream, "400 Bad Request", "text/plain", "not a rating");
             };
             match hold(ratings).rate(&rating, &shared.version)? {
-                Some(_) => respond(stream, "200 OK", "text/plain", "kept"),
+                Some(exchange) => {
+                    if let (Some(audit), Some(key)) = (&shared.audit, exchange.archive) {
+                        let decision = match rating.good {
+                            Some(true) => "good",
+                            Some(false) => "bad",
+                            None => "none",
+                        };
+                        if audit.vote(&key, decision).is_err() {
+                            return respond(
+                                stream,
+                                "500 Internal Server Error",
+                                "text/plain",
+                                "archive vote failed",
+                            );
+                        }
+                    }
+                    respond(stream, "200 OK", "text/plain", "kept")
+                }
                 None => respond(
                     stream,
                     "404 Not Found",
@@ -745,28 +821,47 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 (Some(ratings), Some(said)) => hold(ratings).said(&said.text).to_string(),
                 _ => "null".to_owned(),
             };
+            let fields = reply_fields(&reply);
             let json = format!(
                 "{{\"id\":{id},\"input\":{input},\"web\":{web},\"parts\":{parts},\"roles\":{roles},\"used\":{},\"reply\":{},\"state\":{},\"measured\":{measured},\"ties_added\":{ties_added}}}",
                 usage(&used),
-                reply_json(&reply),
+                format_args!("{{\"heard\":{},{fields}}}",coord(reply.heard.felt)),
                 state(&mind, &shared.version, public, Some(&who))
             );
-            drop(mind);
+            // Serialize appends in the same order as hearing, before releasing
+            // the mind. No conversation text crosses into the public journal.
             if let Some(audit) = &shared.audit {
+                let chosen = reply
+                    .said
+                    .as_ref()
+                    .and_then(|s| reply.drafts.iter().rposition(|d| d == s))
+                    .map_or_else(|| "null".to_owned(), |i| i.to_string());
                 let line = format!(
-                    "{},\"id\":{id},\"input_words\":{},\"reading\":{},\"reply_words\":{},\"draft_count\":{},\"used\":{}",
+                    r#"{},"id":{id},"name":{},"visitor":{},"heard":{},"reading":{},"chosen":{chosen},{fields},"input":{input},"roles":{roles},"input_words":{},"reply_words":{},"draft_count":{},"used":{}"#,
                     shared.version.fields(),
-                    text.split_whitespace().count(),
+                    quote(shown(&who, public)),
+                    quote(&clanker_mind::mask(&key)),
+                    quote(text),
                     coord(reply.heard.felt),
-                    reply.said.as_ref().map_or(0, |d| d.text.split_whitespace().count()),
+                    text.split_whitespace().count(),
+                    reply
+                        .said
+                        .as_ref()
+                        .map_or(0, |d| d.text.split_whitespace().count()),
                     reply.drafts.len(),
                     usage(&used)
                 );
-                // A full disk must not stop it from answering.
-                if let Err(e) = audit.write(&line) {
-                    eprintln!("a chat was not logged: {e}");
+                match audit.record(&line) {
+                    Ok(location) => {
+                        hold(&shared.reviews).link(&who, &location);
+                        if let (Some(ratings), Ok(n)) = (&shared.ratings, id.parse::<u64>()) {
+                            hold(ratings).archived(n, location);
+                        }
+                    }
+                    Err(e) => eprintln!("a chat was not archived: {e}"),
                 }
             }
+            drop(mind);
             respond(stream, "200 OK", "application/json", &json)
         }
         ("POST", "/new" | "/resume") => {
@@ -791,11 +886,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             } else {
                 mind.resume(&who, &lines)?
             };
-            drop(mind);
             if let Some(audit) = shared.audit.as_ref().filter(|_| done) {
                 let line = format!(
-                    "{},\"began\":{},\"history_lines\":{}",
+                    r#"{},"name":{},"visitor":{},"began":{},"history_lines":{}"#,
                     shared.version.fields(),
+                    quote(shown(&who, public)),
+                    quote(&clanker_mind::mask(&key)),
                     path == "/new",
                     lines.len()
                 );
@@ -803,6 +899,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                     eprintln!("a chat was not logged: {e}");
                 }
             }
+            drop(mind);
             let done = if done { "true" } else { "false" };
             respond(stream, "200 OK", "application/json", done)
         }
@@ -997,7 +1094,7 @@ fn draft(c: &Composed) -> String {
             .join(",")
     );
     format!(
-        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"agrees\":{:.4},\"worth\":{:.4},\"contributions\":{contributions}}}",
+        "{{\"text\":{},\"reading\":{},\"predicted\":{},\"progress\":{:.4},\"fit\":{:.4},\"suits\":{:.4},\"steers\":{:.4},\"answers\":{:.4},\"keeps\":{:.4},\"agrees\":{:.4},\"worth\":{},\"contributions\":{contributions}}}",
         quote(&c.text),
         coord(c.reading),
         coord(c.predicted),
@@ -1012,7 +1109,7 @@ fn draft(c: &Composed) -> String {
     )
 }
 
-fn reply_json(r: &Reply) -> String {
+fn reply_fields(r: &Reply) -> String {
     let recalled = list(r.recalled.iter().map(|w| {
         format!(
             "{{\"word\":{},\"via\":{},\"strength\":{:.4},\"feeling\":{},\"theirs\":{}}}",
@@ -1029,8 +1126,7 @@ fn reply_json(r: &Reply) -> String {
             .map(|(word, share)| format!("{{\"word\":{},\"share\":{share:.4}}}", quote(word))),
     );
     format!(
-        "{{\"heard\":{},\"landed\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}}}",
-        coord(r.heard.felt),
+        "\"landed\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}",
         coord(r.landed.felt),
         coord(r.speaker),
         coord(r.own),

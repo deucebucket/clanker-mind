@@ -415,12 +415,22 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
  .thought p {font-size:19px}
  .thoughtmeta {font-size:10px}
 }
+#mind-version{display:block;font:11px/1.4 var(--mono);color:#97d9c7;letter-spacing:0;margin-top:2px}
+@media(max-width:540px){#mind-version{font-size:10px}.bar{padding:7px 9px;gap:4px}.bar .ghost{font-size:12px;padding:6px}}
+@media(max-width:385px){.bar .emblem{display:none}.bar .ghost{padding:5px 4px;font-size:11px}.bar .spacer{min-width:0}}
+#updated[hidden]{display:none}
+@media(max-width:699px) and (max-height:650px){
+  .scan{min-height:150px;height:29dvh}
+  #notice{font-size:10.5px;padding:4px 10px}
+  #updated{padding:0 10px 3px;font-size:11px}
+  #updated button{padding:3px 6px}
+}
 </style>
 </head>
 <body data-tab="chat">
 <div class="app">
   <header class="bar">
-    <h1><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg>Clanker</h1>
+    <h1><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><span>Clanker<small id="mind-version" data-loaded="__MIND_BUILD__">__MIND_BUILD__</small></span></h1>
     <div class="stats num" id="stats"></div>
     <div class="spacer"></div>
     <a class="ghost" href="/tests">Tests</a>
@@ -501,7 +511,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
       <div class="row"><button class="go" id="readit">Read it</button><span id="readnote"></span></div>
     </form>
     <div id="log" role="log" aria-label="Messages"><div class="hello"><svg class="emblem" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M32 9 A16 16 0 1 0 32 31 M32 9 L19 20 L32 31 M19 20 L9 12 M19 20 L9 28"/><g fill="currentColor" stroke="none"><circle cx="19" cy="20" r="4"/><circle cx="32" cy="9" r="3.5"/><circle cx="32" cy="31" r="3.5"/></g></svg><b>Talk to Clanker.</b>Each word wakes up others. Watch Clanker connect them, weigh possible replies and learn from what you say.</div></div>
-    <p id="notice" hidden>Everyone teaches the same mind. Words can appear in other chats and the public thought log. Please keep private details out. <a href="/about">More about it</a></p>
+    <p id="notice">Chats, names, replies, and drafts are saved for up to 90 days for owner review. Shared word links can appear publicly. Avoid private details. <a href="/about">More about it</a> <a href="/review" id="owner-review" hidden>Owner review</a></p>
     <p id="updated" role="status" hidden>Clanker was updated. <button class="ghost" id="reload" type="button">Load the new version</button></p>
     <div id="oops" role="alert"></div>
     <form id="say">
@@ -658,7 +668,7 @@ function explainThought(row, index) {
     h("What might have changed");
     p("Clanker recalculated the effect of its reply and "+r.alternatives+(r.alternatives===1?" alternative":" alternatives")+" using its latest weights. The highest scoring alternative originally trailed by "+r.margin.toFixed(4)+" points.");
     p("The two updated predictions differ by "+r.shift.toFixed(2)+" points. Only one reply was sent, so Clanker cannot know how the other would have landed.");
-    p("Both distances use root mean square error on a 0–255 scale. No chat text is kept in this log.");
+    p("Both distances use root mean square error on a 0–255 scale. This public log omits chat text. The owner can inspect saved decisions privately.");
     return details;
   }
   if(row.evidence && row.fragment?.length){
@@ -1018,8 +1028,13 @@ if (returningVisitor()) $("keeping").hidden = false;
 function returningVisitor() { try { return !!localStorage.getItem("clanker-key"); } catch { return false; } }
 function showState(st) {
   mark("mind", st.own);
-  if (running && st.version !== running) { $("updated").hidden = false; }
-  running ??= st.version;
+  if(st.version){
+    running=st.version;
+    const build=$("mind-version");
+    build.textContent=running;
+    build.title="Serving mind "+running+" · starting weights "+st.taught;
+    $("updated").hidden = running===build.dataset.loaded;
+  }
   const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even", stats = $("stats");
   for (const [k, v] of [["words", st.words.toLocaleString()], ["people met", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
     let b = stats.querySelector(`[data-of="${k}"]`);
@@ -1036,7 +1051,7 @@ function showState(st) {
 // somebody is looking.
 async function refresh() {
   if (document.hidden || playing) return;
-  try { const st = await (await fetch("/state")).json(); if (!playing) showState(st); $("oops").dataset.lost && ($("oops").textContent = "", delete $("oops").dataset.lost); }
+  try { const st = await (await fetch("/state",{cache:"no-store"})).json(); if (!playing) showState(st); $("oops").dataset.lost && ($("oops").textContent = "", delete $("oops").dataset.lost); }
   catch { if (!running) { $("oops").textContent = "The mind is not answering. Is the server still running?"; $("oops").dataset.lost = 1; } }
 }
 
@@ -1232,6 +1247,7 @@ try {
   if (given) { localStorage.setItem("clanker-owner", given[1]); history.replaceState(null, "", "/"); }
   owner = localStorage.getItem("clanker-owner");
 } catch {}
+if (owner) $("owner-review").hidden = false;
 function rateable(box, id) {
   if (!owner || id == null) return;
   const line = box.querySelector(".words"), words = line.textContent.split(" "), wrong = new Set(); let verdict = "none";
