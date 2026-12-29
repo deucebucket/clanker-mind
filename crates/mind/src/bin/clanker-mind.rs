@@ -708,8 +708,13 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                         )
                     }),
             );
+            let prior = mind.backdrop(&who);
             let inquiry = mind.inquiry(&who, text);
             let reply = mind.hear(&who, text)?;
+            let views =
+                mind.memory()
+                    .web_views(&who, text, &prior.topic, prior.tint(reply.heard.felt));
+            let web = web_json(&views, &prior);
             let matches = list(reply.drafts.iter().enumerate().filter_map(|(index, d)| {
                 let n = mind.question_overlap(&inquiry, &d.text);
                 (n > 0).then(|| index.to_string())
@@ -737,7 +742,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 _ => "null".to_owned(),
             };
             let json = format!(
-                "{{\"id\":{id},\"input\":{input},\"parts\":{parts},\"roles\":{roles},\"used\":{},\"reply\":{},\"state\":{},\"measured\":{measured},\"ties_added\":{ties_added}}}",
+                "{{\"id\":{id},\"input\":{input},\"web\":{web},\"parts\":{parts},\"roles\":{roles},\"used\":{},\"reply\":{},\"state\":{},\"measured\":{measured},\"ties_added\":{ties_added}}}",
                 usage(&used),
                 reply_json(&reply),
                 state(&mind, &shared.version, public, Some(&who))
@@ -953,6 +958,28 @@ fn token_part(word: &str, class: &str, phase: &str, entry: Option<&Entry>) -> St
         quote(class),
         quote(phase),
         entry.is_some()
+    )
+}
+
+fn web_json(views: &[clanker_memory::WebView], prior: &clanker_mind::Backdrop) -> String {
+    if views.is_empty() {
+        return "null".into();
+    }
+    let cues = list(views.iter().map(|v| quote(&v.focus)));
+    let fields = |v: &clanker_memory::WebView| {
+        let edges=list(v.edges.iter().map(|e|format!(r#"{{"a":{},"b":{},"base":{},"context":{},"shared":{},"fit":{},"support":{},"personal":{}}}"#, quote(&e.a),quote(&e.b),e.base,e.context,e.shared,e.fit,e.support,e.personal)));
+        format!(
+            r#""focus":{},"cues":{cues},"edges":{edges}"#,
+            quote(&v.focus)
+        )
+    };
+    let all = list(views.iter().map(|v| format!("{{{}}}", fields(v))));
+    format!(
+        r#"{{{},"views":{all},"prior_turns":{},"recent":{},"mean":{}}}"#,
+        fields(&views[0]),
+        prior.count,
+        prior.recent.len(),
+        prior.mean.map_or_else(|| "null".to_owned(), coord)
     )
 }
 

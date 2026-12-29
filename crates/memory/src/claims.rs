@@ -58,6 +58,7 @@ const LEADS: &[&str] = &[
     "but", "no", "actually", "sorry", "btw", "also",
 ];
 const BEING: &[&str] = &["is", "are", "was", "were"];
+const INCOMPLETE: &[&str] = &["a", "an", "the", "this", "that", "these", "those"];
 const STOPS: &[&str] = &[
     "and", "but", "or", "because", "so", "if", "what", "who", "how", "why", "when", "where", "not",
     "never", "do", "does", "did", "can", "is", "are", "was", "were", "am", "i", "you", "in", "on",
@@ -79,10 +80,15 @@ fn words(sentence: &str) -> Vec<Word> {
     let mut out: Vec<Word> = Vec::new();
     let mut fresh = true;
     for chunk in sentence.split_whitespace() {
-        let raw = chunk
-            .replace('\u{2019}', "'")
+        let chunk = chunk.replace('\u{2019}', "'");
+        let ending = chunk.trim_end_matches(|c: char| ".,?!;:".contains(c));
+        let apostrophe_only = ending.ends_with('\'') && ending[..ending.len() - 1].ends_with('s');
+        let mut raw = chunk
             .trim_matches(|c: char| !c.is_alphanumeric())
             .to_owned();
+        if apostrophe_only {
+            raw.push('\'');
+        }
         let low = raw.to_lowercase();
         if !low.is_empty() {
             match EXPANDED.iter().find(|(short, _)| *short == low) {
@@ -152,6 +158,22 @@ pub(crate) fn claims(text: &str, names: &Names) -> Vec<Claim> {
 
 fn owned(owner: Owner, rest: &[Word]) -> Option<Claim> {
     let k = rest.iter().position(|w| BEING.contains(&w.low.as_str()))?;
+    if let Some((relation, apostrophe_only)) = possessive(&rest[0].low) {
+        if k != 2 || possessive(&rest[1].low).is_some() {
+            return None;
+        }
+        let attribute = &rest[1].low;
+        if STOPS.contains(&attribute.as_str()) || INCOMPLETE.contains(&attribute.as_str()) {
+            return None;
+        }
+        let value = value_after(&rest[k + 1..])?;
+        return Some(Claim {
+            owner,
+            thing: nested_key(relation, apostrophe_only, attribute),
+            verb: rest[k].low.clone(),
+            value,
+        });
+    }
     if k == 0 || k > 3 || rest[..k].iter().any(|w| STOPS.contains(&w.low.as_str())) {
         return None;
     }
@@ -166,6 +188,9 @@ fn owned(owner: Owner, rest: &[Word]) -> Option<Claim> {
     } else {
         value.last()
     }?;
+    if INCOMPLETE.contains(&head.low.as_str()) {
+        return None;
+    }
     Some(Claim {
         owner,
         verb: rest[k].low.clone(),
@@ -174,10 +199,48 @@ fn owned(owner: Owner, rest: &[Word]) -> Option<Claim> {
     })
 }
 
+/// A compact key for one attribute of a related person or thing. The
+/// delimiter keeps this namespace apart from earlier one-word fact keys.
+fn nested_key(relation: &str, apostrophe_only: bool, attribute: &str) -> String {
+    if apostrophe_only {
+        format!("@{relation}'/{attribute}")
+    } else {
+        format!("@{relation}/{attribute}")
+    }
+}
+
+/// Read either form of a possessive ending, after curly apostrophes have
+/// been normalized by `words`.
+fn possessive(word: &str) -> Option<(&str, bool)> {
+    if let Some(relation) = word.strip_suffix("'s") {
+        (!relation.is_empty()).then_some((relation, false))
+    } else if let Some(relation) = word.strip_suffix("'") {
+        (!relation.is_empty()).then_some((relation, true))
+    } else {
+        None
+    }
+}
+
+fn value_after(words: &[Word]) -> Option<String> {
+    let value: Vec<&Word> = words
+        .iter()
+        .take_while(|w| !w.fresh && !STOPS.contains(&w.low.as_str()))
+        .collect();
+    let head = value.last()?;
+    if INCOMPLETE.contains(&head.low.as_str()) || STOPS.contains(&value[0].low.as_str()) {
+        None
+    } else {
+        Some(head.raw.clone())
+    }
+}
+
 /// "I'm Robin": one word alone, written as a name or already met as one.
 fn called(owner: Owner, rest: &[Word], names: &Names) -> Option<Claim> {
     let word = rest.first()?;
-    if rest.get(1).is_some_and(|w| !w.fresh) || STOPS.contains(&word.low.as_str()) {
+    if rest.get(1).is_some_and(|w| !w.fresh)
+        || STOPS.contains(&word.low.as_str())
+        || INCOMPLETE.contains(&word.low.as_str())
+    {
         return None;
     }
     let capital = word.raw.chars().next().is_some_and(char::is_uppercase)
@@ -233,9 +296,26 @@ fn ask_one(words: &[Word], mark: bool) -> Option<Ask> {
         [.., "me"] => low[0] == "tell" || low[0] == "remind",
         _ => false,
     };
+    let nested = open
+        && thing.len() == 2
+        && possessive(&thing[0].low).is_some()
+        && possessive(&thing[1].low).is_none();
+    if nested {
+        let (relation, apostrophe_only) = possessive(&thing[0].low)?;
+        let attribute = &thing[1].low;
+        if STOPS.contains(&attribute.as_str()) || INCOMPLETE.contains(&attribute.as_str()) {
+            return None;
+        }
+        return Some(Ask::Value(
+            owner(low[at])?,
+            nested_key(relation, apostrophe_only, attribute),
+        ));
+    }
     let plain = !thing.is_empty()
         && thing.len() <= 3
-        && !thing.iter().any(|w| STOPS.contains(&w.low.as_str()));
+        && !thing
+            .iter()
+            .any(|w| STOPS.contains(&w.low.as_str()) || possessive(&w.low).is_some());
     let head = thing.last().filter(|_| open && plain)?;
     Some(Ask::Value(owner(low[at])?, head.low.clone()))
 }
@@ -316,6 +396,48 @@ mod tests {
             ("My name is Robin.", None),
         ] {
             assert_eq!(ask(text), want, "{text}");
+        }
+    }
+
+    #[test]
+    fn nested_possessives_keep_relationship_attributes_and_state_separate() {
+        let names = Names::default();
+        let found = claims(
+            "My name is Robin. My mother's name is Mary. My mother was sick.",
+            &names,
+        );
+        assert_eq!(found.len(), 3);
+        assert_eq!(found[0].thing, "name");
+        assert_eq!(found[0].value, "Robin");
+        assert_eq!(found[1].thing, "@mother/name");
+        assert_eq!(found[1].value, "Mary");
+        assert_eq!(found[2].thing, "mother");
+        assert_eq!(found[2].verb, "was");
+        assert_eq!(found[2].value, "sick");
+
+        assert_eq!(
+            claims("My mother's name is Mary.", &names)[0].thing,
+            claims("My mother’s name is Mary.", &names)[0].thing
+        );
+        assert_eq!(
+            ask("What is my mother’s name?"),
+            Some(Ask::Value(Owner::Speaker, "@mother/name".into()))
+        );
+        assert_eq!(
+            ask("What is my neighbor's hobby?"),
+            Some(Ask::Value(Owner::Speaker, "@neighbor/hobby".into()))
+        );
+        assert_eq!(
+            ask("What is my parents' address?"),
+            Some(Ask::Value(Owner::Speaker, "@parents'/address".into()))
+        );
+        for text in [
+            "My mother's friend's name is Mary.",
+            "What is my mother's friend's name?",
+            "My mother's name is the.",
+            "My mother's name is not Mary.",
+        ] {
+            assert!(claims(text, &names).is_empty(), "{text}");
         }
     }
 }

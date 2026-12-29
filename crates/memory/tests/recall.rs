@@ -199,3 +199,68 @@ fn what_comes_to_mind_leans_toward_what_helps() {
     assert_eq!(words, ["mended", "proud", "ruin", "split"]);
     assert!(recalled.iter().all(|r| r.via == "statue" && !r.theirs));
 }
+
+#[test]
+fn a_shared_name_does_not_transfer_attributes_between_owners_or_roles() {
+    let mut store = open("relations");
+    store.exclude_chat_examples();
+    for n in 0..48 {
+        let who = format!("owner{n}");
+        let mut say = |text: &str, v: u8| {
+            store
+                .hear(&who, None, None, text, &feeling(v).into(), feeling(v))
+                .unwrap()
+        };
+        say(&format!("My name is Owner{n}."), 128);
+        say("My mother’s name is Mary.", 230);
+        say("My mother was sick.", 50);
+        say("My neighbor's name is Mary.", 25);
+        say(&format!("My mother's hobby is craft{n}."), 220);
+        say(&format!("My neighbor's hobby is sport{n}."), 10);
+        say("My mother's name is not Sam.", 180);
+        if n % 2 == 0 {
+            say("Actually, my mother's name is June.", 96);
+        }
+        say("My mother's name is the.", 128);
+    }
+    let check = |s: &MemoryStore| {
+        for n in 0..48 {
+            let who = format!("owner{n}");
+            let expected = if n % 2 == 0 { "June" } else { "Mary" };
+            let answer = |q: &str| s.fill(&who, q).unwrap().text;
+            assert_eq!(answer("Who am I?"), format!("You are Owner{n}."));
+            assert_eq!(answer("What was my mother?"), "Your mother was sick.");
+            assert_eq!(
+                answer("What is my mother's name?"),
+                format!("Your mother's name is {expected}.")
+            );
+            assert_eq!(
+                answer("What is my neighbor’s name?"),
+                "Your neighbor's name is Mary."
+            );
+            assert_eq!(
+                answer("What is my mother's hobby?"),
+                format!("Your mother's hobby is craft{n}.")
+            );
+            assert_eq!(
+                answer("What is my neighbor's hobby?"),
+                format!("Your neighbor's hobby is sport{n}.")
+            );
+            for q in [
+                "What is my hobby?",
+                "What is your mother's name?",
+                "What is my father's name?",
+                "What is my mother's friend's name?",
+            ] {
+                assert_eq!(s.fill(&who, q), None, "{q}");
+            }
+        }
+        assert_eq!(s.fill("stranger", "What is my mother’s name?"), None);
+    };
+    check(&store);
+    store.settle().unwrap();
+    drop(store);
+    check(
+        &MemoryStore::open(Path::new(env!("CARGO_TARGET_TMPDIR")).join("relations.words")).unwrap(),
+    );
+}

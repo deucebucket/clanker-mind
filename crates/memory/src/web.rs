@@ -244,6 +244,10 @@ impl Web {
         id
     }
 
+    pub(crate) fn neighbors(&self, id: WordId) -> &[WordId] {
+        &self.tied[id as usize]
+    }
+
     /// Sentences met.
     pub fn met(&self) -> u32 {
         self.met

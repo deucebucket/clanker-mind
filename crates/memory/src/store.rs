@@ -1,3 +1,5 @@
+mod projection;
+pub use projection::{WebEdge, WebView};
 mod idle;
 pub use idle::{IdleCycle, IdleOutput, Origin};
 use std::collections::{BTreeMap, HashMap};
@@ -178,6 +180,21 @@ struct Weights {
 fn state(facts: &mut BTreeMap<String, Fact>, thing: String, fact: Fact) {
     if fact.lived || facts.get(&thing).is_none_or(|held| !held.lived) {
         facts.insert(thing, fact);
+    }
+}
+
+/// Render a compact nested-attribute key as ordinary possessive wording.
+fn shown_thing(thing: &str) -> String {
+    let Some(nested) = thing.strip_prefix('@') else {
+        return thing.to_owned();
+    };
+    let Some((relation, attribute)) = nested.split_once('/') else {
+        return thing.to_owned();
+    };
+    if let Some(relation) = relation.strip_suffix('\'') {
+        format!("{relation}' {attribute}")
+    } else {
+        format!("{relation}'s {attribute}")
     }
 }
 
@@ -727,12 +744,12 @@ impl MemoryStore {
             Owner::Speaker => theirs.and_then(|f| f.get(&thing)),
             Owner::Listener => self.all.own.get(&thing),
         }?;
-        let (verb, value) = (&fact.verb, announced(&fact.value));
+        let (verb, value, shown) = (&fact.verb, announced(&fact.value), shown_thing(&thing));
         let text = match (owner, whole) {
             (Owner::Speaker, true) => format!("You are {value}."),
             (Owner::Listener, true) => format!("I am {value}."),
-            (Owner::Speaker, false) => format!("Your {thing} {verb} {value}."),
-            (Owner::Listener, false) => format!("My {thing} {verb} {value}."),
+            (Owner::Speaker, false) => format!("Your {shown} {verb} {value}."),
+            (Owner::Listener, false) => format!("My {shown} {verb} {value}."),
         };
         Some(Filled { text, thing })
     }
