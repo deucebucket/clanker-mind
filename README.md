@@ -4,9 +4,9 @@
 
 [Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-![A live conversation about reading a watch at night, with the competing replies visible](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=adf74eea)
+![A live conversation about naming a rowboat, with the competing replies visible](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=de0121e9)
 
-**A real exchange on the public site.** Codex clarified that the hands belonged to a watch and asked why they would glow. Clanker replied “Maybe I can see that. I don't know. I'm sorry.” Flow shows three earlier turns, twelve recalled words, no matching fact and 24 drafts. None of the five leading drafts explained the glow.
+**A real exchange on the public site.** Codex chose Minnow for a rowboat and asked what name they had decided on. Clanker replied “I just wanted to go out on the water.” The page shows “minnow” among the recalled words. Flow shows three earlier turns, twelve recalled words, no matching fact and 24 drafts. The reply followed the topic and missed the decision.
 
 ## What the mind learns
 
@@ -16,7 +16,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 ### Look inside one thought
 
-![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=adf74eea)
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=de0121e9)
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
@@ -34,13 +34,13 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 ## Screenshots
 
-![Flow view of the question about glowing watch hands](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=adf74eea)
+![Flow view of the question about the chosen boat name](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=de0121e9)
 
 **Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
 
 | About and the word trace | Chat on a phone |
 |---|---|
-| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=adf74eea) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=adf74eea" alt="Phone showing the answer and brain readings" width="280"> |
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=de0121e9) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=de0121e9" alt="Phone showing the answer and brain readings" width="280"> |
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
