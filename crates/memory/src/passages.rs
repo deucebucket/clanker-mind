@@ -106,3 +106,59 @@ mod tests {
         );
     }
 }
+
+/// Read-only segmentation. Keep open tails and punctuation, including repeated
+/// marks, without treating the result as sentence training data.
+#[cfg(feature = "experimental-deliberation")]
+pub fn segments(text: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, ch)) = chars.next() {
+        if !matches!(ch, '!' | '?' | '。' | '！' | '？' | '…')
+            && !(ch == '.' && full_stop_ends(text, i))
+        {
+            continue;
+        }
+        let mut end = i + ch.len_utf8();
+        while let Some(&(j, c)) = chars.peek() {
+            if !matches!(
+                c,
+                '.' | '!'
+                    | '?'
+                    | '。'
+                    | '！'
+                    | '？'
+                    | '…'
+                    | '"'
+                    | '\''
+                    | '”'
+                    | '’'
+                    | ')'
+                    | ']'
+                    | '»'
+            ) {
+                break;
+            }
+            chars.next();
+            end = j + c.len_utf8();
+        }
+        parts.push(text[start..end].trim());
+        start = end;
+    }
+    let tail = text[start..].trim();
+    if !tail.is_empty() {
+        parts.push(tail)
+    }
+    parts
+}
+
+#[cfg(all(test, feature = "experimental-deliberation"))]
+#[test]
+fn chat_segments_keep_open_tails_without_teaching_them() {
+    assert_eq!(
+        segments("Dr. Reed paid 3.14. “What?!” Then… 何？ and"),
+        ["Dr. Reed paid 3.14.", "“What?!”", "Then…", "何？", "and"]
+    );
+    assert!(segments("  ").is_empty());
+}

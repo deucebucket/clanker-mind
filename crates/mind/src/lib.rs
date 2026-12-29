@@ -7,6 +7,8 @@
 
 mod audit;
 mod disposition;
+#[cfg(feature = "experimental-deliberation")]
+pub mod experiences;
 mod history;
 pub use history::Backdrop;
 mod inquiry;

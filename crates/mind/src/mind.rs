@@ -76,7 +76,10 @@ const STEER: f64 = 0.32;
 /// How far off level, in points, counts as needing all the help there is.
 const NEED: f64 = 100.0;
 /// Words brought to mind for a reply.
+#[cfg(not(feature = "experimental-deliberation"))]
 const IN_MIND: usize = 12;
+#[cfg(feature = "experimental-deliberation")]
+const IN_MIND: usize = usize::MAX;
 /// Intent is left out when asking how close a listener is to baseline.
 const FEELING: Raw = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0];
 
@@ -277,6 +280,8 @@ pub struct Mind<R: Reader> {
     people: BTreeMap<String, Person>,
     last: BTreeMap<String, Last>,
     composing: bool,
+    #[cfg(feature = "experimental-deliberation")]
+    experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 
 impl<R: Reader> Mind<R> {
@@ -318,6 +323,8 @@ impl<R: Reader> Mind<R> {
             people: saved.people,
             last: BTreeMap::new(),
             composing: true,
+            #[cfg(feature = "experimental-deliberation")]
+            experiences: BTreeMap::new(),
         };
         mind.relearn();
         Ok(mind)
@@ -342,7 +349,18 @@ impl<R: Reader> Mind<R> {
         recalled: &[Recalled],
     ) -> io::Result<Vec<Composed>> {
         let mut drafts = Vec::new();
-        for (fit, text) in self.store.speak(cue, recalled, DRAFTS) {
+        let proposals = self.store.speak(cue, recalled, DRAFTS);
+        #[cfg(feature = "experimental-deliberation")]
+        let proposals = {
+            let other = self.store.reconsider(cue, recalled, &proposals, DRAFTS);
+            let mut distinct = BTreeSet::new();
+            proposals
+                .into_iter()
+                .chain(other)
+                .filter(|(_, text)| distinct.insert(text.clone()))
+                .collect::<Vec<_>>()
+        };
+        for (fit, text) in proposals {
             drafts.push(self.weighed(cue.state, cue, fit, text)?);
         }
         for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
@@ -376,6 +394,12 @@ impl<R: Reader> Mind<R> {
         self.own
     }
 
+    /// Experimental observations of actual interactions only.
+    #[cfg(feature = "experimental-deliberation")]
+    pub fn experiences(&self, who: &str) -> Option<&crate::experiences::Experience> {
+        self.experiences.get(who)
+    }
+
     /// The tracked state of someone it has heard from.
     pub fn state_of(&self, who: &str) -> Option<Vadugwi> {
         self.people.get(who).map(|p| p.state)
@@ -401,6 +425,8 @@ impl<R: Reader> Mind<R> {
     /// and lets it go.
     pub fn hear(&mut self, who: &str, text: &str) -> io::Result<Reply> {
         let heard = self.reader.read(text)?;
+        #[cfg(feature = "experimental-deliberation")]
+        let intake = crate::experiences::Stack::read(&mut self.reader, text, heard.felt)?;
         let known = self.people.get(who).copied();
         let before = known.map_or(Vadugwi::NEUTRAL, |p| p.state);
         let speaker = express(before, heard.felt, &self.listener_params);
@@ -422,7 +448,8 @@ impl<R: Reader> Mind<R> {
             self.relearn();
         }
         let landed = self.reader.lands(text)?;
-        self.own = receive(self.rested(), landed.felt, &self.own_params);
+        let rested = self.rested();
+        self.own = receive(rested, landed.felt, &self.own_params);
         self.people.insert(
             who.to_owned(),
             Person {
@@ -436,7 +463,10 @@ impl<R: Reader> Mind<R> {
         let mut subject = last.as_ref().map(|l| l.subject.clone()).unwrap_or_default();
         let mut seen = last.as_ref().map(|l| l.seen.clone()).unwrap_or_default();
         self.store.follow_talk(&mut seen, text);
+        #[cfg(not(feature = "experimental-deliberation"))]
         subject.hear(text);
+        #[cfg(feature = "experimental-deliberation")]
+        subject.hear_whole(text);
         let cue = Cue {
             text,
             subject: &subject,
@@ -477,6 +507,20 @@ impl<R: Reader> Mind<R> {
             .max_by(|a, b| a.worth().total_cmp(&b.worth()))
             .cloned();
         let witnessed = last.as_ref().filter(|l| l.witnessed);
+        #[cfg(feature = "experimental-deliberation")]
+        {
+            let answer = said
+                .as_ref()
+                .map(|d| crate::experiences::Stack::read(&mut self.reader, &d.text, d.reading))
+                .transpose()?;
+            let episode = crate::experiences::Episode::new(intake, answer, rested, self.own);
+            self.experiences.entry(who.to_owned()).or_default().observe(
+                episode,
+                landed.felt,
+                self.disposition,
+                witnessed.is_some_and(|w| w.told.is_some()),
+            );
+        }
         let answering = witnessed
             .and_then(|l| l.told.as_ref())
             .map(|(said, read)| (said.as_str(), *read));
@@ -488,7 +532,10 @@ impl<R: Reader> Mind<R> {
         lately.values_mut().for_each(|fresh| *fresh *= STALE);
         lately.retain(|_, fresh| *fresh > FORGOTTEN);
         if let Some(said) = &said {
+            #[cfg(not(feature = "experimental-deliberation"))]
             subject.hear(&said.text);
+            #[cfg(feature = "experimental-deliberation")]
+            subject.hear_whole(&said.text);
             seen.hear(&said.text);
             lately.insert(said.text.clone(), 1.0);
         }
@@ -667,7 +714,10 @@ impl<R: Reader> Mind<R> {
         };
         for &(side, text) in lines {
             let felt = self.reader.read(text)?.felt;
+            #[cfg(not(feature = "experimental-deliberation"))]
             last.subject.hear(text);
+            #[cfg(feature = "experimental-deliberation")]
+            last.subject.hear_whole(text);
             match side {
                 Side::Mind => {
                     last.told = Some((text.to_owned(), felt));

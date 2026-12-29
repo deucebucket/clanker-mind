@@ -664,10 +664,20 @@ impl MemoryStore {
     pub fn recall(&self, who: &str, cue: &Cue<'_>, limit: usize, params: &Params) -> Vec<Recalled> {
         let parts = self.parse(cue.text);
         let said: Vec<String> = tokenize(cue.text).collect();
+        let present: std::collections::BTreeSet<_> = said.iter().collect();
+        let mut visited = std::collections::BTreeSet::new();
+        let pool = if limit == usize::MAX {
+            limit
+        } else {
+            LINK_POOL
+        };
         let gap = cue.state.distance_sq(cue.target, &FEELING).sqrt();
         let theirs = self.all.people.get(who).map(|p| &p.web);
         let mut best: BTreeMap<String, Recalled> = BTreeMap::new();
         for via in &said {
+            if !visited.insert(via) {
+                continue;
+            }
             let part = parts.words.iter().find(|t| t.word == *via).map(|t| t.part);
             let branch = match part {
                 Some(Part::Thing) => 1.0,
@@ -680,8 +690,8 @@ impl MemoryStore {
                 if !own && !web.id(via).is_some_and(|id| web.understood(id)) {
                     continue;
                 }
-                for link in links(web, via, None, LINK_POOL) {
-                    if said.contains(&link.word) {
+                for link in links(web, via, None, pool) {
+                    if present.contains(&link.word) {
                         continue;
                     }
                     let landed = receive(cue.state, link.feeling, params);
@@ -766,7 +776,43 @@ impl MemoryStore {
     /// left out.
     pub fn speak(&self, cue: &Cue<'_>, recalled: &[Recalled], limit: usize) -> Vec<(f64, String)> {
         let pull = in_mind(cue, recalled);
-        let moment = self.moment(cue, &pull);
+        self.speak_pulled(cue, &pull, limit)
+    }
+
+    /// A second search on the identical voice. Strengthen words tied to the
+    /// speaker which the first set of drafts has missed, retaining all cues.
+    #[cfg(feature = "experimental-deliberation")]
+    pub fn reconsider(
+        &self,
+        cue: &Cue<'_>,
+        recalled: &[Recalled],
+        first: &[(f64, String)],
+        limit: usize,
+    ) -> Vec<(f64, String)> {
+        let covered: std::collections::BTreeSet<_> =
+            first.iter().flat_map(|(_, s)| tokenize(s)).collect();
+        let mut pull = in_mind(cue, recalled);
+        let mut changed = false;
+        for r in recalled {
+            if r.theirs && !covered.contains(&r.word) && r.strength > 0.0 {
+                let p = pull.get_mut(&r.word).unwrap();
+                *p += 6.0 * p.sqrt();
+                changed = true;
+            }
+        }
+        if !changed {
+            return Vec::new();
+        }
+        self.speak_pulled(cue, &pull, limit)
+    }
+
+    fn speak_pulled(
+        &self,
+        cue: &Cue<'_>,
+        pull: &HashMap<String, f64>,
+        limit: usize,
+    ) -> Vec<(f64, String)> {
+        let moment = self.moment(cue, pull);
         let mut out = self.all.voice.speak(&moment, limit * 2);
         out.retain(|(_, text)| {
             claims(text, &self.all.names).iter().all(|c| {
