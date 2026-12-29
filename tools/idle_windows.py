@@ -11,6 +11,8 @@ def compare(lines, cutoff, size=1000):
         if len(f) != 14 or not f[0].isdigit() or int(f[0]) > cutoff:
             continue
         path, words, triples = f[3].split(), f[4].split(), f[13].split()
+        if f[5] not in {"explore", "thread", "recent", "revisit"}:
+            continue
         if len(path) != 3 or len(words) < 3 or len(triples) != len(words)-2:
             continue
         if not all(t.isdecimal() for t in triples):
@@ -35,7 +37,16 @@ def compare(lines, cutoff, size=1000):
     # Match the same route once per window so a loop cannot dominate.
     a, b = ({r[1]: r for r in reversed(group)} for group in (first, last))
     shared = a.keys() & b.keys()
-    return dict(matched_first=measure([a[k] for k in shared]),
+    def changes(keys):
+        return dict(routes=len(keys),
+                    gained_gap=sum(not a[k][3] and b[k][3] for k in keys),
+                    lost_gap=sum(a[k][3] and not b[k][3] for k in keys),
+                    both_gap=sum(a[k][3] and b[k][3] for k in keys))
+
+    return dict(changes=changes(shared),
+                same_length_origin=changes([k for k in shared if len(a[k][2]) == len(b[k][2])
+                                            and a[k][4] == b[k][4]]),
+                matched_first=measure([a[k] for k in shared]),
                 matched_last=measure([b[k] for k in shared]),
                 unchanged=sum(a[k][2] == b[k][2] for k in shared),
                 first=measure(first), last=measure(last), all=measure(rows),

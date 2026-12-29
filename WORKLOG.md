@@ -2,6 +2,13 @@
 
 ## 29 Dec · #113 and #58 · Compare every public association journal page
 
+### 29 Dec · #101 · Compare repeated routes in the live output journal
+
+SER5, tools/idle_windows.py with cutoff 1798567521113 and the first and last 1,000 of 8,485 eligible association lines (three or more words, complete triple counts). A gap is a zero observed count for a consecutive three-word sequence. Across all lines in each window the gap count fell from 265 to 256. Distinct wording rose from 911 to 982.
+
+Matching each three-word path once by its first appearance in each window left only 59 shared routes. Three repeated exactly the same wording. Six had gaps both times, 13 gained one, six lost one, 34 had none either time. Restricting to equal lengths and matching cue source left 21 routes, four gained gaps and one lost a gap. These samples cannot separate restart behavior, path selection, changed builds or exposure. A new join can work. The numbers establish neither improvement nor deterioration in coherence.
+
+SER5 tools/check_idle_windows.py passed generated comparisons through 1,000 records, reverse time order, malformed and review rows, cutoff, duplicate routes, cue changes and invalid windows. Read-only aggregates. No ranking or training changes.
 Offline on SER5, draft #103. Combine the frozen confirmed graph with settled local follower sampling and no recent dream seed on the public path. Ordinary sampling is unchanged. An attention checkpoint identifies its lane. Switching lanes discards any pending tip, queue, visited words and last dream. The new simulation runs the journal writer and reader with fixed timestamps, 9,600 ticks, 24 simulated turn interruptions and a bank reload at tick 4,820 during a dream. It saves the cursor, writes the attention checkpoint, reopens the weights and restores attention before continuing. It checks every returned page including evidence, times, order and pagination. The reload is in-process. No live process or chat history is needed.
 
 | Comparison | Events | Dream events | Matched pages |
