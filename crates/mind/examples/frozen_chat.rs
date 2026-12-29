@@ -42,7 +42,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             chat = fresh(&m);
             continue;
         }
-        let gaps = args.get(4).is_some_and(|s| s == "gaps");
+        let paths = args.get(4).is_some_and(|s| s == "paths");
+        let gaps = paths || args.get(4).is_some_and(|s| s == "gaps");
         let trace = gaps || args.get(4).is_some_and(|s| s == "trace");
         let listen = trace && text.starts_with("~ ");
         m.compose_replies(!listen);
@@ -66,6 +67,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .role_receipt()
                 .map(|r| r.witnesses.clone())
                 .unwrap_or_default();
+            if paths {
+                let start = std::time::Instant::now();
+                let questions = chat
+                    .role_receipt()
+                    .map(|r| {
+                        m.memory()
+                            .question_paths(r, text, args.get(5).is_none_or(|s| s != "local"))
+                    })
+                    .unwrap_or_default();
+                println!("{reason}\t{}\t{questions:?}", start.elapsed().as_micros());
+                continue;
+            }
             println!("{names:?}\t{reason}\t{any}\t{}\t{said:?}", overlap(said));
             continue;
         }

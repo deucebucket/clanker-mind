@@ -448,3 +448,29 @@ impl Local {
         &self.roles.differences
     }
 }
+
+impl MemoryStore {
+    /// Inspect questions without changing chat scores, history or training.
+    pub fn question_paths(
+        &self,
+        receipt: &RoleReceipt,
+        prompt: &str,
+        coherent: bool,
+    ) -> Vec<(f64, String)> {
+        if receipt.witnesses.len() == 1 {
+            return Vec::new();
+        }
+        let pull = HashMap::new();
+        let moment = Moment {
+            text: prompt,
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &self.all.names,
+        };
+        self.all
+            .voice
+            .questions(&moment, [&receipt.action, &receipt.object], coherent)
+    }
+}

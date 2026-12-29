@@ -3425,3 +3425,6 @@ mod tests {
         assert_eq!(belongs(&voice, text), belongs(&joined, text));
     }
 }
+
+#[cfg(feature = "experimental-presence")]
+mod inquiry;
