@@ -549,9 +549,22 @@ impl<R: Reader> Mind<R> {
                 draft.repeats = lately.get(&draft.text).copied().unwrap_or(0.0);
             }
         }
+        #[cfg(feature = "experimental-presence")]
+        let requested = self.store.preferred_report(text);
         let said = drafts
             .iter()
-            .max_by(|a, b| a.worth().total_cmp(&b.worth()))
+            .max_by(|a, b| {
+                #[cfg(feature = "experimental-presence")]
+                if let Some(report) = requested {
+                    let order = report
+                        .supports_draft(&a.text)
+                        .cmp(&report.supports_draft(&b.text));
+                    if !order.is_eq() {
+                        return order;
+                    }
+                }
+                a.worth().total_cmp(&b.worth())
+            })
             .cloned();
         let witnessed = last.as_ref().filter(|l| l.witnessed);
         #[cfg(feature = "experimental-deliberation")]

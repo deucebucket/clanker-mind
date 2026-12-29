@@ -27,6 +27,10 @@ impl Presence {
     pub fn compete_reports(&mut self) {
         self.local.as_mut().unwrap().compete_reports();
     }
+    /// Test report eligibility before fluency in a frozen conversation.
+    pub fn prefer_reports(&mut self) {
+        self.local.as_mut().unwrap().prefer_reports();
+    }
     /// A matched self-report is evidence for recall, never a generated answer.
     pub fn state_report(&self) -> Option<&clanker_memory::StateReport> {
         self.local.as_ref()?.state_report()

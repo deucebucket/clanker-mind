@@ -19,6 +19,7 @@ pub struct StateReport {
 pub(in crate::store) struct Reports {
     pub enabled: bool,
     compete: bool,
+    prefer: bool,
     turn: u64,
     last: Option<StateReport>,
     pub answer: Option<StateReport>,
@@ -50,6 +51,49 @@ fn recall_request(text: &str) -> bool {
     )
 }
 
+// Restrict discourse markers to a detached, explicit correction. Do not
+// turn third-party speech or a conditional into a first-person report.
+fn detached(clause: &str) -> &str {
+    match clause.split_once(',') {
+        Some((cue, body))
+            if matches!(
+                cue.trim(),
+                "actually" | "no" | "sorry" | "correction" | "rather"
+            ) =>
+        {
+            body.trim()
+        }
+        _ => clause,
+    }
+}
+
+// Revocation is scoped to an adjacent observation. A reference to some
+// other object or person is not evidence against that observation.
+fn withdraws(words: &[&str]) -> bool {
+    let deictic = |w: &str| matches!(w, "it" | "this" | "that");
+    // Restrict manner modifiers to the embedded act. A matrix negation
+    // ("I was not joking") must never become a withdrawal.
+    let discourse_act = |verb: &str| matches!(verb, "joking" | "kidding" | "lying" | "pretending");
+    match words {
+        ["scratch" | "forget" | "disregard" | "ignore", object] => deictic(object),
+        ["forget" | "disregard" | "ignore", "what", "i", tail @ ..] => {
+            let tail = tail.strip_prefix(&["just"]).unwrap_or(tail);
+            matches!(tail, ["said" | "wrote" | "reported" | "claimed"])
+        }
+        [object, "was" | "is", "sarcasm" | "fiction"] => deictic(object),
+        ["i", "was", verb] if discourse_act(verb) => true,
+        ["i", "was", "only" | "just" | "merely", verb] => discourse_act(verb),
+        ["i", "withdraw" | "retract", object]
+        | ["i", "take", object, "back"]
+        | ["i", "didn't", "mean", object]
+        | ["i", "did", "not", "mean", object]
+        | ["i", "was", "wrong" | "mistaken", "about", object] => deictic(object),
+        ["i", "was", "quoting", ..] => true,
+        [object, "was" | "is", "a", "joke" | "quote" | "mistake" | "lie"] => deictic(object),
+        _ => false,
+    }
+}
+
 impl Reports {
     pub(super) fn lookup(&self, text: &str) -> Option<&StateReport> {
         self.last
@@ -76,6 +120,44 @@ impl Reports {
             self.last = None;
             return;
         }
+        let raw = if self.prefer {
+            let trimmed = raw.trim_end_matches(['.', '!']);
+            let clauses: Vec<_> = trimmed.split(['.', '!', '?', ';']).map(str::trim).collect();
+            if self.last.as_ref().is_some_and(|r| r.turn + 1 == self.turn)
+                && clauses.iter().any(|c| {
+                    let parts = detached(c).split_whitespace().collect::<Vec<_>>();
+                    withdraws(&parts)
+                })
+            {
+                self.last = None;
+            }
+            // An earlier report followed by unresolved text should not
+            // revive stale evidence. Never recast quoted text as the user's.
+            if clauses.len() > 1
+                && clauses[..clauses.len() - 1].iter().any(|c| {
+                    let fields = detached(c).split_whitespace().collect::<Vec<_>>();
+                    matches!(fields.as_slice(), ["i", "am" | "feel", ..] | ["i'm", ..])
+                })
+            {
+                self.last = None;
+            }
+            if raw.contains(['“', '”', '"']) {
+                return;
+            }
+            // An unparsed detached clause can change the report. Do not
+            // assume its first-person assertion is true (e.g. conditionals)
+            // or let the old report win by default.
+            if let Some((_, tail)) = trimmed.rsplit_once(',') {
+                let terms = tail.split_whitespace().collect::<Vec<_>>();
+                if matches!(terms.as_slice(), ["i", "am" | "feel", ..] | ["i'm", ..]) {
+                    self.last = None;
+                }
+            }
+            let start = trimmed.rfind(['.', '!', '?', ';']).map_or(0, |i| i + 1);
+            detached(raw[start..].trim())
+        } else {
+            raw.as_str()
+        };
         let words = raw
             .trim_end_matches(['.', '!'])
             .split_whitespace()
@@ -84,6 +166,24 @@ impl Reports {
             ["i'm", tail @ ..] | ["i", "feel" | "am", tail @ ..] => tail,
             _ => return,
         };
+        // A tactile object or a progressive action with an explicit object
+        // is not by itself an update to a reported emotional predicate.
+        if self.prefer && crate::boundary(text) == crate::Boundary::Closed {
+            let object = match (words.as_slice(), body) {
+                (["i", "feel", ..], [marker, _, ..]) => Some(marker),
+                (_, [action, marker, _, ..])
+                    if *action != "feeling"
+                        && action.ends_with("ing")
+                        && !base.voice.state_candidate(action) =>
+                {
+                    Some(marker)
+                }
+                _ => None,
+            };
+            if object.is_some_and(|w| matches!(*w, "a" | "an" | "the")) {
+                return;
+            }
+        }
         // Do not let an unparsed newer state silently expose an older one.
         self.last = None;
         if !raw.ends_with(['.', '!'])
@@ -125,6 +225,12 @@ impl Local {
         self.enable_reports();
         self.reports.compete = true;
     }
+    /// Use the best supported draft when a frozen chat explicitly asks
+    /// for an unambiguous self-report.
+    pub fn prefer_reports(&mut self) {
+        self.compete_reports();
+        self.reports.prefer = true;
+    }
     /// Evidence matching the most recent question only.
     pub fn state_report(&self) -> Option<&StateReport> {
         self.reports.answer.as_ref()
@@ -137,6 +243,16 @@ impl MemoryStore {
 }
 
 impl MemoryStore {
+    /// Evidence for the trial's first comparison key. Ordinary draft
+    /// scores still order candidates within both groups.
+    pub fn preferred_report(&self, text: &str) -> Option<&StateReport> {
+        let local = self.local.as_ref()?;
+        if !local.reports.prefer || !self.weights_frozen() {
+            return None;
+        }
+        local.reports.lookup(text)
+    }
+
     /// Only frozen experimental chats can submit audited report drafts.
     /// Search probability is not a reply score. Re-evaluate each proposed
     /// wording with the voice's contextual and unconditional likelihoods.

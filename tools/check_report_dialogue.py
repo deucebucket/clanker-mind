@@ -32,12 +32,12 @@ def talk(args, histories, mode):
     return [rows[i:i+4] for i in range(0, len(rows), 4)]
 
 
-def trial(args, examples):
+def trial(args, examples, prefer):
     unchanged = snapshot(Path(args[1]))
     histories = list(probes())
     evidence = talk(args, histories, ["--read-only", "--reach", "--backoff"])
     ordinary = talk(args, histories, [])
-    competing = talk(args, histories, ["--compete-reports"])
+    competing = talk(args, histories, ["--prefer-reports" if prefer else "--compete-reports"])
     counts = Counter()
     winners = Counter()
     for (key, history), audit, base, changed in zip(histories, evidence, ordinary, competing, strict=True):
@@ -53,6 +53,12 @@ def trial(args, examples):
         assert checked.issubset(pool)
         assert checked.isdisjoint(examples)
         assert not any(text in history for text in checked)
+        if prefer and checked:
+            assert said in checked
+            terms = said.lower().replace("’", "'").rstrip(".").split()
+            assert terms[-1] == key[0] and terms.count("you") == 2
+            assert ("not" in terms or "weren't" in terms) == key[1]
+            assert not set(terms) & {"i", "she", "they", "would", "very", "so"}
         winners[said] += 1
         counts.update(bound=bound, available=int(bool(checked)), baseline=int(base[-1][1] in checked),
                       won=int(said in checked), changed=int(said != base[-1][1]),
@@ -64,7 +70,7 @@ def trial(args, examples):
 
 
 if __name__ == "__main__":
-    exe, base, root = map(Path, sys.argv[1:])
+    exe, base, root = map(Path, sys.argv[1:4])
     before = snapshot(base)
     words = list(dict.fromkeys(r[0] for more in (False, True) for r in cases(more)))
     lines = list(lessons(words, True))
@@ -78,5 +84,5 @@ if __name__ == "__main__":
                                  "/dev/null", book], check=True, text=True,
                                 capture_output=True, timeout=450)
         assert f"{book}: {len(lines)} sentences," in result.stdout
-        trial([str(exe), str(copy), str(root)], set(lines))
+        trial([str(exe), str(copy), str(root)], set(lines), "--prefer-reports" in sys.argv[4:])
     assert before == snapshot(base)
