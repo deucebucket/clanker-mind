@@ -332,3 +332,17 @@ The dashboard links [Joachim Lambek's 1958 paper and the scope of the experiment
 - In 9,600 simulated ticks on full development weights, 632 seven-word outputs included one contiguous match against nine/heard and five novels. Compare normalized words within a turn or source paragraph. The archive is incomplete. Of 331 outputs with every triple present, 330 had no whole match. Small weights produced no eligible graph activity. INCONCLUSIVE on meaning.
 - The source audit read 136 distinct EPUB paths without keeping book text. 103 distinct prose streams reached the paragraph comparison. 120,444 candidate paragraphs, 220,065 held. NOT RUN for learning or independent source review.
 - PASS for formatting, strict workspace Clippy, 84 release unit and example tests and 16 Chromium page views from 320 to 1920 pixels. Visually inspected 390 and 1280 pixels. Reproduce with tools/check_structure_dashboard.py. No sealed sets were opened.
+
+## 29 Dec 2026 · Where the idle voice loses the path (#101)
+
+**FAIL for selection alone.** On SER5, build the release example idle_focus and pass each frozen .words path separately. At 9,600 simulated steps the 496 MiB development copy produced 9,519 paths. The smaller baseline and mixed book copy each yielded zero paths, so generalization remains unmeasured. No change to live generation, weights or rankings.
+
+| Both endpoint words appear | Selected | Any of three | Before learned stops | Nine candidates across rotations |
+|---|---:|---:|---:|---:|
+| Awake, fallback (2,508) | 2 | 3 | 8 | 6 |
+| Awake, inferred (4,827) | 0 | 1 | 1 | 7 |
+| Dream, fallback (1,107) | 0 | 2 | 4 | 3 |
+| Dream, inferred (1,077) | 0 | 1 | 1 | 1 |
+| All (9,519) | 2 | 7 | 14 | 17 |
+
+Shifting the first word by half the rows within each stratum, keeping the last word and drafts fixed, yielded 2 selected and 11 available matches. These sparse observations give no evidence that the generator expresses the relationship. The alternate rotations change the starting cue and preserve the original evaluation targets. All 17 matches there had at least one observed ending. This does not establish grammatical closure. The raw walks include incomplete text and serve only to locate losses. Test how full-path evidence can guide draft construction and compare against unrelated routes before considering ranking changes.

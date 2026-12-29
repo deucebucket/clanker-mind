@@ -582,7 +582,7 @@ impl Voice {
 
     // Compare all supported stopping points on the generated chain. Reward
     // evidence for the whole sequence, including each three-word transition.
-    fn finish_idle(&self, words: &mut Vec<String>, fresh: &Self) -> f64 {
+    pub(crate) fn finish_idle(&self, words: &mut Vec<String>, fresh: &Self) -> f64 {
         let mut best = None;
         let mut support = 0.;
         for n in 2..=words.len() {

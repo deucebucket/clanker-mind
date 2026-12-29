@@ -190,6 +190,21 @@ impl IdleCycle {
     }
 }
 
+impl MemoryStore {
+    /// Unranked development probes for the idle voice. Each pair contains
+    /// the full sampled walk and the prefix selected by the learned ending.
+    pub fn idle_probes(&self, path: &[String], tick: u64) -> [(Vec<String>, Vec<String>); 3] {
+        let voice = &self.all.voice;
+        let fresh = &self.fresh.voice;
+        [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53].map(|salt| {
+            let walk = voice.idle_walk(path, tick ^ salt, fresh);
+            let mut prefix = walk.clone();
+            voice.finish_idle(&mut prefix, fresh);
+            (walk, prefix)
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
