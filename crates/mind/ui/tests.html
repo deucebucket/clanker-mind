@@ -298,6 +298,20 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="question-scope">When should a name come to mind? <small class="below">29 Dec · offline</small></h3>
+    <p>Clanker knew a cat’s name but missed the question after “Before we go on”. We tested a different way to read requests. A second check asked whether it would give a name when someone quoted a question or asked it to keep quiet.</p>
+    <div class="checks">
+      <div><b>4 → 49</b>Correct lookups across 66 requests</div>
+      <div><b>4 → 0</b>Unwanted lookups across 66 other messages</div>
+      <div><b>17 missed</b>Some questions referred back with “it”</div>
+      <div><b>15 of 30</b>Requests answered on the first attempt at a fresh set</div>
+    </div>
+    <details><summary>Did Clanker need to learn the name first?</summary>
+      <p>A mind with no dialogue training had no answer at first. After hearing an invented name once, it used the name in an answer. A correction changed the answer. A second speaker could not retrieve that record. The grammar was already built in.</p>
+      <p>On the first set a more specific version reached 36 of 36 after review. It dropped to 15 of 30 on unfamiliar questions. After seeing both sets we simplified the rules and got 33 of 36 and 16 of 30. Those final results measure familiar tests. Each wording counts once across repeated speaker checks.</p>
+      <p>The next turn exposed a separate problem. In 18 of 36 checks, a quotation, example or privacy statement replaced a corrected name. A second trial protected all 36 records and accepted a later correction in each case. These checks used six relationships and six sentence forms. Other phrasings could still overwrite a fact.</p>
+      <p>On each of two frozen training copies the first trial still spoke on all 66 controls through ordinary drafting. None of those drafts contained the three invented names. We did not grade the quality of those replies. These results provide no privacy guarantee. <a href="https://github.com/deucebucket/clanker-mind/pull/165">Offline experiment</a> · <a href="https://github.com/deucebucket/clanker-mind/issues/164">Remaining risks</a></p>
+    </details>
     <h3 id="name-articles">Marble the cat, or a marble? <small class="below">29 Dec · fact lookup</small></h3>
     <p>Clanker remembered a fictional cat named Marble but said “the Marble.” It had counted how often an article preceded the word in ordinary speech. The formatter now checks whether the requested fact is a name before using those counts.</p>
     <div class="checks">
