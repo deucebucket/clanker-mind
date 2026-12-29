@@ -42,7 +42,7 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
-The [screenshot watcher](tools/refresh_readme.sh) checks `main` every five minutes and renders the latest change on SER5. It uses a fresh local server, an empty weight bank and a demonstration conversation. The first message can produce no draft before the fact lookup succeeds. The screens show this disposable build, which can have different numbers from the live site. [Capture script](tools/readme_screenshots.py) · [Latest image revisions](https://github.com/deucebucket/clanker-mind/commits/readme-screenshots)
+The [screenshot watcher](tools/refresh_readme.sh) checks `main` every five minutes and renders the latest change on the test system. It uses a fresh local server, an empty weight bank and a demonstration conversation. The first message can produce no draft before the fact lookup succeeds. The screens show this disposable build, which can have different numbers from the live site. [Capture script](tools/readme_screenshots.py) · [Latest image revisions](https://github.com/deucebucket/clanker-mind/commits/readme-screenshots)
 
 ## Check the claims
 
