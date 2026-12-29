@@ -952,3 +952,48 @@ fn frozen_self_answers_distinguish_told_initialized_corrected_and_other_owners()
         }
     }
 }
+
+#[test]
+fn learned_attributes_do_not_resurrect_legacy_facts_or_cross_conversation_boundaries() {
+    let (path, mut mind) = seeded("mixed-attributes");
+    let before = fs::read(&path).unwrap();
+    let bank = DreamBank::default();
+    let mut school = clanker_memory::Attributes::default();
+    for (i, line) in include_str!("../../../tools/attribute_aliases.tsv")
+        .lines()
+        .enumerate()
+    {
+        let (left, right) = line.split_once('\t').unwrap();
+        assert!(school.contrast(i as u64, left, right));
+    }
+    for noun in ["ferry", "studio", "cat", "island", "company", "village"] {
+        let mut a = mind.presence("same");
+        let mut b = mind.presence("same");
+        for chat in [&mut a, &mut b] {
+            chat.freeze_weights();
+            chat.use_attributes(&school);
+        }
+        let ask = format!("What is my {noun}'s name?");
+        let mut send =
+            |chat: &mut Presence, text: &str| mind.hear_present(chat, &bank, text).unwrap();
+        send(&mut a, &format!("My {noun}'s name is Selene."));
+        send(&mut b, &format!("My {noun} is called Ember."));
+        send(&mut a, &format!("My {noun} is named Vega."));
+        send(&mut a, &format!("My {noun} looks lovely today."));
+        assert!(answer_contains(&send(&mut a, &ask), "Vega"));
+        send(&mut a, &format!("My {noun} is not named Vega."));
+        for _ in 0..3 {
+            let denied = send(&mut a, &ask);
+            assert!(denied.filled.is_none() && denied.said.is_none());
+            assert!(answer_contains(&send(&mut b, &ask), "Ember"));
+        }
+        send(&mut a, &format!("My {noun} is called Luna."));
+        assert!(answer_contains(&send(&mut a, &ask), "Luna"));
+        send(&mut a, "I withdraw that name.");
+        assert!(send(&mut a, &ask).said.is_none());
+        send(&mut a, &format!("My {noun}’s name is Nova."));
+        assert!(answer_contains(&send(&mut a, &ask), "Nova"));
+        assert!(answer_contains(&send(&mut b, &ask), "Ember"));
+    }
+    assert_eq!(before, fs::read(path).unwrap());
+}

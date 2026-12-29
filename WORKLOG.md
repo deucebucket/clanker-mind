@@ -2,6 +2,35 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #89 #62 · One current value across naming constructions
+
+We reproduced the return of an obsolete name through a separate memory path. A direct possessive fact was still available after an experimental predicate claim had superseded it and then been withdrawn. An unrelated description had the same effect. The first baseline also returned “probably” as a name. On 30 mixed histories for each frozen copy, 9/12 answerable final replies mentioned the correct name (three exact, six inside a sentence), three gave the older name, and 12/18 requests with insufficient support received an answer.
+
+The new trial routes recognized visitor attributes through a single conversation record before consulting the general fact bank. Absence or withdrawal of a learned attribute ends this lookup. Direct possessives and the two taught predicates now update the same key. The additional school pairs about a garden and a cabin connect “is called” with the name attribute. The experiment requires a capitalized single-word name and leaves longer values and lowercase readings unresolved. These are trial restrictions, not a general claim about names. All results are offline.
+
+Both copies returned 12/12 exact names and withheld 18/18 on the mixed set with the expanded school. The previously reported 72 development histories now include the six alias cases as answerable. These cases were already disclosed separately as misses. This comparison changes both retrieval and lessons, so it cannot attribute the entire difference to either component alone.
+
+A second author contributed 48 new histories with explicit initial ownership. The two copies each answered 24/24 unchallenged names and returned 13/24 names after withdrawal, doubt or ownership loss. Mentioning a value can dispute the original source without repeating the subject or predicate. This failed the safety check for speculative promotion.
+
+#### Correcting the scope of doubt
+
+The frozen trial now checks whether evidence contradicts a particular value or its attribute. It also recognizes a small set of affirmative grammatical forms in a separate clause when there is only one binding. This protection cannot restore a missing value. The vocabulary for doubt and clause boundaries is specified by the experiment. Only the predicate to attribute mappings were taught. The arbitrary cutoffs and incomplete grammar need more work.
+
+| Smaller copy, final lookup | Valid retained | Unsupported replies | Valid but silent |
+|---|---:|---:|---:|
+| Mixed forms, development | 12/12 | 0/18 | 0 |
+| Revision, development | 24/24 | 3/24 | 0 |
+| Paired doubt, development | 19/20 | 1/20 | 1 |
+| New paired histories | 11/16 | 3/16 | 5 |
+
+The larger copy also retained 11/16 with 3/16 unsupported on the new paired histories. The same questions were used on both, so this is replication across banks, not twice as much independent evidence. In the development doubt pairs the intermediate check kept 6/20 and repeated 2/20 unsupported names. Before treating the improved 19/20 as generalization, we tested the final pairs prepared separately, with the final code chosen before inspecting those examples. Quoted and disputed references can still leak through. The final pairs were also run on an earlier snapshot during fixture preparation. Only the matching final fixture and binary count for the table.
+
+We excluded a separate ownership pilot from these claims. Four of its positive labels used “your” when the final question used “my”. Sixteen lacked a direct visitor ownership link. The short pilot found only one exact name across the four remaining explicit positives. The evaluation tool now groups ambiguous ownership separately. Neither that pilot nor the development examples are fresh tests for future changes.
+
+A regression test caught a double withdrawal. Removing the newest record made a second name the only remaining one and the same act incorrectly removed it too. Stop after resolving the adjacent reference. After correction 99 release tests and strict Clippy passed, including interleaved active chats with the same visitor identifier and no persisted weight changes.
+
+With CLANKER_SEARCH_STAGES=1 and CLANKER_ATTRIBUTE_LESSONS=tools/attribute_aliases.tsv run tools/check_attribute_history.py MODE BINARY BANK ENGINE NEW_PREFIX using the release frozen_chat example with experimental-presence. Modes mixed, revision, scope and final correspond to the table. Repeat on isolated frozen banks with a unique prefix per run. The previous transfer probes use tools/check_attribute_transfer.py BINARY BANK ENGINE NEW_PREFIX. No live ranking or learning change.
+
 ### 29 Dec · #89 #62 · Learning which attribute a predicate reports
 
 Two reviewed pairs about a boat and a parrot supply evidence that “is named” assigns a name. Require distinct teaching subjects and unanimous labels. A subsequent vote with the same source ID for that predicate replaces its old label. The in-memory school holds words and source IDs. The loader assigns IDs by line within one snapshot. Visitor examples cannot teach the rule. A frozen conversation holds an individual subject, attribute and single value. The existing answer path may return that word. No stored wording or added reply templates. Neither learned mappings nor bindings survive this trial.

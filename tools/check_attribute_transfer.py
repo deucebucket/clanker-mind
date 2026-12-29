@@ -27,7 +27,7 @@ def cases():
             ("attributed", [f"Someone said my {noun} is named {value}."], False),
             ("wrong_owner", [f"Your {noun} is named {value}."], False),
             ("absent", [], False),
-            ("alias", [f"My {noun} is called {value}."], False),
+            ("alias", [f"My {noun} is called {value}."], True),
             ("interruption", [claim, f"My {noun} looks beautiful today."], True),
             ("indirect", [claim, "I was mistaken about that name."], False),
         ):
@@ -48,8 +48,7 @@ def report(prefix):
         tally["resolved_" + mode] += filled
         tally["silence"] += not said
         if mode == "alias":
-            tally["unlearned_synonym_missed"] += not exact
-            continue
+            tally["synonym_missed"] += not exact
         if expected:
             tally["requested"] += 1
             tally["right"] += exact

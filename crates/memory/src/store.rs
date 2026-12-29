@@ -811,6 +811,10 @@ impl MemoryStore {
     /// `None` when it asks for nothing the mind keeps, or for something it
     /// does not know.
     pub fn fill(&self, who: &str, text: &str) -> Option<Filled> {
+        #[cfg(feature = "experimental-presence")]
+        if let Some((thing, value)) = self.attribute_request(text) {
+            return value.map(|text| Filled { text, thing });
+        }
         let person = self.all.people.get(who);
         let announced = |value: &str| match self.all.voice.marker(value) {
             Some(marker) => format!("{marker} {value}"),
@@ -838,16 +842,6 @@ impl MemoryStore {
             Ask::Who(owner) => (owner, NAME.to_owned(), true),
             Ask::State(_) => return None,
         };
-        #[cfg(feature = "experimental-presence")]
-        if owner == Owner::Speaker {
-            if let Some(text) = self
-                .local
-                .as_ref()
-                .and_then(|l| l.bound_value(text, &thing))
-            {
-                return Some(Filled { text, thing });
-            }
-        }
         let fact = match owner {
             Owner::Speaker => {
                 let value = theirs.and_then(|f| f.get(&thing));

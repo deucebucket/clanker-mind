@@ -100,39 +100,203 @@ impl Local {
             ..Default::default()
         });
     }
+}
+impl MemoryStore {
+    /// Only the conversation owns learned attributes, including gaps left by retraction.
+    pub fn needs_attribute_source(&self, text: &str) -> bool {
+        self.attribute_request(text).is_some()
+    }
 
-    pub(in crate::store) fn bound_value(&self, text: &str, thing: &str) -> Option<String> {
-        let bindings = self.attributes.as_ref()?;
-        let (subject, attribute) = thing.strip_prefix('@')?.split_once('/')?;
-        // Multi-clause questions may contain a new correction or another request.
-        if !request(text) {
+    pub(in crate::store) fn attribute_request(
+        &self,
+        text: &str,
+    ) -> Option<(String, Option<String>)> {
+        let bindings = self.local.as_ref()?.attributes.as_ref()?;
+        let Ask::Value(Owner::Speaker, key) = ask(text)? else {
+            return None;
+        };
+        let (subject, attribute) = key.strip_prefix('@')?.split_once('/')?;
+        if !bindings.school.covers(attribute) {
             return None;
         }
-        bindings
-            .values
-            .get(&(subject.into(), attribute.into()))
-            .cloned()
+        // A missing or suspended record must never reopen the old generic fact path.
+        let value = if request(text) {
+            bindings
+                .values
+                .get(&(subject.into(), attribute.into()))
+                .cloned()
+        } else {
+            None
+        };
+        Some((key, value))
     }
 }
 
-impl MemoryStore {
-    /// A learned attribute request without a fact cannot be answered by free association.
-    pub fn needs_attribute_source(&self, text: &str) -> bool {
-        let Some(bindings) = self.local.as_ref().and_then(|l| l.attributes.as_ref()) else {
+impl Attributes {
+    fn covers(&self, attribute: &str) -> bool {
+        self.votes
+            .keys()
+            .any(|p| self.resolve(p) == Some(attribute))
+    }
+
+    fn assignment(&self, sentence: &str) -> Option<(Pair, String)> {
+        let normalized = sentence.replace('’', "'");
+        let (subject, attribute, value) =
+            if let Some((subject, predicate, value)) = declaration(&normalized) {
+                (subject, self.resolve(&predicate)?, value)
+            } else {
+                let body = normalized.strip_suffix('.')?;
+                let words: Vec<_> = body.split_whitespace().collect();
+                let [owner, relation, attribute, verb, value] = words.as_slice() else {
+                    return None;
+                };
+                let subject = relation.strip_suffix("'s")?;
+                if !owner.eq_ignore_ascii_case("my")
+                    || *verb != "is"
+                    || subject.is_empty()
+                    || ![subject, attribute, value]
+                        .iter()
+                        .all(|w| w.chars().all(char::is_alphabetic))
+                    || crate::boundary(sentence) != crate::Boundary::Closed
+                    || !self.covers(attribute)
+                {
+                    return None;
+                }
+                (subject.to_lowercase(), *attribute, value.to_string())
+            };
+        // A passive predicate may also describe an event with an adverb.
+        // With no independent name evidence, leave lower-case readings open.
+        if attribute == NAME && !value.starts_with(char::is_uppercase) {
+            return None;
+        }
+        Some(((subject, attribute.into()), value))
+    }
+
+    // An unambiguous independent clause may support a value already present.
+    // Never recreate a missing binding from pronouns or quotations.
+    fn reaffirms(&self, words: &[&str], attribute: &str, value: &str) -> bool {
+        let value = value.to_lowercase();
+        let mut parts = words.rsplit(|w| matches!(*w, "but" | "yet" | "though" | "although"));
+        let clause = parts.next().unwrap_or_default();
+        if parts.any(|part| {
+            part.iter()
+                .any(|w| *w == value || *w == attribute || self.resolve(w) == Some(attribute))
+        }) {
             return false;
-        };
-        let Some(Ask::Value(Owner::Speaker, key)) = ask(text) else {
+        }
+        let clause = clause.strip_prefix(&["i", "know"]).unwrap_or(clause);
+        let plain: Vec<_> = clause.iter().copied().filter(|w| *w != "still").collect();
+        match plain.as_slice() {
+            ["its", a, "is" | "remains", v] | [v, "is", "its", a] => *a == attribute && *v == value,
+            ["it", "is", p, v] => self.resolve(p) == Some(attribute) && *v == value,
+            _ => false,
+        }
+    }
+
+    // A withdrawal can refer to a value without repeating its owner.
+    // Separate the target of that speech act from nearby unrelated descriptions.
+    fn qualifies(&self, words: &[&str], key: &Pair, value: &str, only: bool) -> bool {
+        let value = value.to_lowercase();
+        let subject = key.0.as_str();
+        let attribute = key.1.as_str();
+        let mentions_value = words.contains(&value.as_str());
+        let mentions_slot = words.contains(&attribute);
+        if !mentions_value && !mentions_slot {
             return false;
-        };
-        let Some((_, attribute)) = key.split_once('/') else {
+        }
+        // Never smear an unresolved attribute reference across several subjects.
+        if !mentions_value && !words.contains(&subject) && !only {
             return false;
+        }
+        // A new explicitly owned assignment is authoritative for its own key.
+        if matches!(words, ["my", noun, "is", verb, _] if *noun != subject && self.resolve(verb).is_some())
+            || matches!(words, ["my", noun, "s", _, "is", _] if *noun != subject)
+        {
+            return false;
+        }
+        if words
+            .windows(2)
+            .any(|p| p == ["take", "back"] || p == ["took", "back"])
+        {
+            return true;
+        }
+        // Local negative polarity or epistemic qualification must concern
+        // the attribute itself. A denial about a nearby object is insufficient.
+        let refers = |w: &&str| *w == attribute || *w == value;
+        let qualifies = |w: &&str| {
+            matches!(
+                *w,
+                "not"
+                    | "never"
+                    | "no"
+                    | "cannot"
+                    | "unsure"
+                    | "uncertain"
+                    | "wrong"
+                    | "mistaken"
+                    | "withdrew"
+                    | "withdraw"
+                    | "retract"
+                    | "stopped"
+                    | "disputed"
+                    | "doubt"
+                    | "incorrect"
+                    | "might"
+                    | "may"
+                    | "temporary"
+                    | "proposed"
+                    | "suggested"
+                    | "forgot"
+                    | "replaced"
+                    | "changed"
+                    | "removed"
+                    | "confused"
+                    | "whether"
+            )
         };
-        request(text)
-            && bindings
-                .school
-                .votes
-                .keys()
-                .any(|p| bindings.school.resolve(p) == Some(attribute))
+        words.iter().enumerate().any(|(i, w)| {
+            if !refers(w) {
+                return false;
+            }
+            let left = &words[..i];
+            let right = &words[i + 1..];
+            let disputed_object = left.iter().rposition(qualifies).is_some_and(|j| {
+                !left[j + 1..]
+                    .iter()
+                    .any(|x| matches!(*x, "but" | "although" | "because" | "while" | "and"))
+                    && !matches!(
+                        &left[j..],
+                        ["not", "wrong" | "mistaken" | "unsure" | "uncertain", ..]
+                    )
+                    && !matches!(&left[..j], [.., "not"])
+            });
+            let disputed_subject = matches!(right, ["was" | "is" | "may" | "might", ..])
+                && right
+                    .iter()
+                    .take_while(|x| !matches!(**x, "but" | "and" | "because"))
+                    .any(qualifies);
+            disputed_object || disputed_subject
+        })
+    }
+
+    fn challenges(&self, words: &[&str], subject: &str, attribute: &str) -> bool {
+        if !words.contains(&subject) {
+            return false;
+        }
+        if words
+            .iter()
+            .any(|word| *word == attribute || self.resolve(word) == Some(attribute))
+        {
+            return true;
+        }
+        // An unfamiliar passive with a possible replacement remains unresolved.
+        // A separate description or activity supplies no evidence against this slot.
+        words.windows(4).any(|w| {
+            w[0] == subject
+                && matches!(w[1], "is" | "was")
+                && w[2].ends_with("ed")
+                && !self.votes.contains_key(w[2])
+        })
     }
 }
 
@@ -158,17 +322,21 @@ impl Bindings {
                 let body = tokens.strip_suffix(&[key.1.as_str()]).unwrap_or(&tokens);
                 if states::withdraws(body) {
                     self.values.remove(&key);
+                    // This act has one resolved referent. Never apply it again to the remaining values.
+                    continue;
                 }
             }
-            // Suspend stale values even when the new wording cannot be parsed.
-            self.values
-                .retain(|(subject, _), _| !words.contains(subject));
-            if let Some((subject, predicate, value)) = declaration(sentence) {
-                if let Some(attribute) = self.school.resolve(&predicate) {
-                    let key = (subject, attribute.into());
-                    self.values.insert(key.clone(), value);
-                    self.recent = Some(key);
-                }
+            let only = self.values.len() == 1;
+            self.values.retain(|key, value| {
+                (only
+                    && !sentence.contains(['"', '“', '”', '?'])
+                    && self.school.reaffirms(&tokens, &key.1, value))
+                    || !self.school.challenges(&tokens, &key.0, &key.1)
+                        && !self.school.qualifies(&tokens, key, value, only)
+            });
+            if let Some((key, value)) = self.school.assignment(sentence) {
+                self.values.insert(key.clone(), value);
+                self.recent = Some(key);
             }
         }
     }
