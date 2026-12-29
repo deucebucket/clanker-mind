@@ -552,6 +552,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
   .draft {padding-block:3px}
   .drafts {grid-auto-rows:max-content;max-height:clamp(88px,14dvh,148px)}
 }
+/*FLOW_STYLE*/
 </style>
 </head>
 <body data-tab="chat">
@@ -571,10 +572,35 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
       <div class="views" role="group" aria-label="Mind display">
         <button type="button" id="anatomy" aria-pressed="true">Brain</button>
         <button type="button" id="links" aria-pressed="false">Word web</button>
+        <button type="button" id="flow" aria-pressed="false">Flow</button>
       </div>
       <div id="idle"></div>
       <div class="num" id="clock">At rest</div>
       </div>
+      <section id="factory" hidden aria-label="Brain flow">
+        <div class="fbar">
+          <button id="f-live" aria-pressed="true">Live</button>
+          <button id="f-edit" aria-pressed="false">Build</button>
+          <span id="f-indicator"></span>
+          <button id="f-out" aria-label="Zoom out">−</button>
+          <button id="f-fit">Fit</button>
+          <button id="f-in" aria-label="Zoom in">+</button>
+          <button id="f-expand" aria-pressed="false">Expand</button>
+        </div>
+        <div id="f-pad" tabindex="0" aria-label="Brain flow canvas. Drag to pan. Arrow keys pan, plus and minus zoom.">
+          <div id="f-plane"><svg id="f-pipes" aria-hidden="true"></svg><div id="f-nodes"></div></div>
+        </div>
+        <aside id="f-detail" hidden aria-label="Flow inspector">
+          <div id="f-title"></div><div id="f-info"></div><div id="f-editor" hidden>
+          <div class="f-controls"><select id="f-type" aria-label="Module type"></select><button id="f-add">Add</button></div>
+          <div id="f-properties"></div>
+          <div id="f-result" role="status"></div>
+          <div class="f-controls"><button id="f-new">Blank</button><button id="f-default">Starter</button><button id="f-undo">Undo</button></div>
+          <div class="f-controls"><button id="f-save">Export</button><button id="f-load">Import</button><input type="file" accept=".json,application/json" id="f-file" hidden></div>
+          <p id="f-notice" role="status"></p>
+          </div>
+        </aside>
+      </section>
       <svg id="network" viewBox="0 0 1000 700" hidden role="group" aria-label="Interactive word association graph"></svg>
       <div id="web-tools" hidden aria-label="Word web controls">
         <button type="button" data-web-layer="base" aria-pressed="true">Learned</button>
@@ -607,7 +633,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
     </div>
     <div class="readout">
       <div class="block" id="signals">
-        <h2>Feeling <span class="legend"><span><i style="background:var(--you)"></i>you</span><span><i style="border:1.5px solid var(--signal);border-radius:0;transform:rotate(45deg)"></i>ideal reply</span><span><i style="background:var(--land)"></i>after reply</span><span><i style="background:var(--mind);border-radius:1px"></i>its mood</span></span></h2>
+        <h2>Feeling <span class="legend"><span><i style="background:var(--you)"></i>you</span><span><i style="border:1.5px solid var(--signal);border-radius:0;transform:rotate(45deg)"></i>ideal reply</span><span><i style="background:var(--land)"></i>after reply</span><button id="mood" type="button" aria-haspopup="dialog"><i style="background:var(--mind);border-radius:1px"></i><span id="mood-name">Clanker</span></button></span></h2>
         <div id="chans"></div>
       </div>
       <div class="block" id="draftsblock">
@@ -653,6 +679,7 @@ body[data-tab=thoughts] #thoughts {display:flex!important;flex-direction:column;
   </section>
 </div>
 
+<dialog id="mood-card" aria-labelledby="mood-title"><form method="dialog"><button class="ghost">Close</button></form><h2 id="mood-title">Current mood</h2><p id="mood-explain"></p><p>These approximate labels describe the current reading. They do not control replies or learning.</p></dialog>
 <script>
 const NS = "http://www.w3.org/2000/svg";
 const $ = id => document.getElementById(id);
@@ -787,11 +814,11 @@ function activate(r,parts,measured,ties,margin) {
   energize("memory",r.filled?1:r.minded.length/8,r.filled?"Fact":r.minded.length+" in mind");
   energize("aim",valence(r.wanted),mood(r.wanted));
   energize("judge",margin===null ? 0 : .12+.88*margin/(1+margin),margin===null?"":"Δ "+margin.toFixed(2));
-  energize("voice",drafts/24,drafts+" drafts");
+  energize("voice",r.filled?0:drafts/24,r.filled?"Skipped":drafts+" drafts");
   energize("learn",measured ? 1 : pressure(ties),ties?"+"+ties+" links":measured?"Feedback":"");
   wire("M299 516 C422 542 375 431 568 438",Number(SITES.hear.g.dataset.level));
   wire("M656 494 C839 520 795 374 946 394 S1048 347 1100 342",recalled/12);
-  wire("M438 695 C420 629 491 670 517 561 Q540 495 582 494",drafts/24);
+  wire("M438 695 C420 629 491 670 517 561 Q540 495 582 494",r.filled?0:drafts/24);
   wire("M872 910 C850 793 994 842 1036 608 Q1057 567 1090 541",Number(SITES.learn.g.dataset.level));
 }
 let lastTick=0, sampling=false, paused=false;
@@ -921,6 +948,7 @@ async function reflection() {
     if(!response.ok) throw Error();
     const sample=await response.json();
     if (paused || playing) return;
+    Factory.sample(sample);
     if(sample.review && sample.age_ms<=8500){
       thoughtState("review");
       if(sample.tick===lastTick) return;
@@ -960,7 +988,7 @@ async function reflection() {
     const angle=sample.checked%360;
     dial.setAttribute("transform","rotate("+angle+")");
     if(!still) dial.animate([{transform:"rotate(0deg)"},{transform:"rotate("+(360+angle)+"deg)"}],{duration:1950,easing:"ease-in-out"});
-  } catch { thoughtState("idle"); $("idle").textContent=""; }
+  } catch { Factory.sample({}); thoughtState("idle"); $("idle").textContent=""; }
   finally { sampling=false; }
 }
 let selected = null, summary = $("now").textContent;
@@ -980,6 +1008,7 @@ function inspect(key) {
   $("now").title=$("now").textContent;
 }
 function viewWeb(on) {
+  Factory.hide();
   $("scan").classList.toggle("web", on);
   $("network").toggleAttribute("hidden", !on);
   $("web-tools").hidden = !on;
@@ -1201,6 +1230,10 @@ if (returningVisitor()) $("keeping").hidden = false;
 function returningVisitor() { try { return !!localStorage.getItem("clanker-key"); } catch { return false; } }
 function showState(st) {
   mark("mind", st.own);
+  const feeling=moodReading(st.own);
+  $("mood-name").textContent="Clanker · "+feeling.label;
+  $("mood-title").textContent="Clanker · "+feeling.label;
+  $("mood-explain").textContent=feeling.explanation;
   if(st.version){
     running=st.version;
     const build=$("mind-version");
@@ -1392,6 +1425,7 @@ function play(mine, r, st, parts, used, id, structure = [], measured = false, ti
 
 const hello = $("log").querySelector(".hello");
 function resetDisplay() {
+  Factory.clear();
   $("clock").textContent = "At rest";
   $("drafts").replaceChildren(el("div","none","Drafts will appear with the first reply."));
   $("score-compare").replaceChildren(); $("score-compare").hidden = true;
@@ -1444,13 +1478,13 @@ function key() {
   return k;
 }
 $("book").addEventListener("input",()=>{ $("reviewed").checked=false; });
-async function post(path, body) {
-  const res = await fetch(path, { method: "POST", headers: { "X-Clanker": "1", "X-Clanker-Key": key(), ...(path==="/read" && $("reviewed").checked ? {"X-Clanker-Reviewed":"1"} : {}), "Content-Type": "text/plain" }, body });
+async function post(path, body, extra={}) {
+  const res = await fetch(path, { method: "POST", headers: { "X-Clanker": "1", "X-Clanker-Key": key(), ...extra, ...(path==="/read" && $("reviewed").checked ? {"X-Clanker-Reviewed":"1"} : {}), "Content-Type": "text/plain" }, body });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 try { $("who").value = localStorage.getItem("clanker-name") || ""; } catch {}
-$("who").addEventListener("input", () => { drawWeb([],null,true); try { localStorage.setItem("clanker-name", $("who").value.trim()); } catch {} });
+$("who").addEventListener("input", () => { Factory.clear(); drawWeb([],null,true); try { localStorage.setItem("clanker-name", $("who").value.trim()); } catch {} });
 $("say").addEventListener("submit", async e => {
   e.preventDefault();
   const who = $("who").value.trim() || "you", text = $("text").value.trim();
@@ -1459,8 +1493,9 @@ $("say").addEventListener("submit", async e => {
   const mine = bubble("you", who, text);
   const busy = el("div", "busy", "thinking\u2026"); $("log").append(busy); $("log").scrollTop = 1e9; $("clock").textContent = "thinking"; letGo();
   gauge("processor", "measuring", 0); playing = true; $("thought-state").textContent="Replying"; $("reflection").dataset.phase="idle";
-  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " ")); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure, out.measured, out.ties_added, out.roles, out.input, out.web); }
-  catch (err) { mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); $("thought-state").textContent="Idle"; }
+  const ticket=Factory.start();
+  try { const out = await post("/hear", who + "\n" + text.replace(/\n/g, " "),ticket); busy.remove(); showUsed(out.used); play(mine, out.reply, out.state, out.parts, out.used, out.id, out.structure, out.measured, out.ties_added, out.roles, out.input, out.web); Factory.finish(out,ticket); }
+  catch (err) { Factory.fail(); mine.remove(); if (!$("text").value) $("text").value = text; $("oops").textContent = "That did not go through: " + err.message; busy.remove(); $("clock").textContent = ""; gauge("processor", "not measured", 0); $("thought-state").textContent="Idle"; }
   finally { playing = false; $("thought-state").textContent=paused?"Paused":"Idle"; $("send").disabled = false; if (!touch) $("text").focus(); }
 });
 $("shelfbtn").addEventListener("click", () => { const open = $("shelf").classList.toggle("open"); $("shelfbtn").setAttribute("aria-expanded", open); if (open) { tab("chat"); $("book").focus(); } });
@@ -1559,6 +1594,10 @@ function tab(name) {
   else if(name==="chat") $("log").scrollTop=$("log").scrollHeight;
 }
 document.querySelectorAll(".tabs button,#chatviews button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab||b.dataset.view)));
+/*MOOD*/
+$("mood").addEventListener("click",()=>$("mood-card").showModal());
+/*CIRCUIT*/
+/*FLOW_VIEW*/
 buildBrain(); buildChans(); drawWeb([]); inspect(null);
 reflection(); setInterval(reflection, 2100);
 refresh(); setInterval(refresh, 10000); document.addEventListener("visibilitychange", () => {

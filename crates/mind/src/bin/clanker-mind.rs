@@ -184,7 +184,25 @@ impl Read for Until {
 }
 
 /// What every connection shares.
+// Only the current request can be observed. A random, per-turn capability
+// identifies it. No text, person identifier or connection to a journal.
+#[derive(Default)]
+struct Progress {
+    token: String,
+    stage: &'static str,
+}
+impl Progress {
+    fn visible(&self, token: &str) -> &'static str {
+        if token.len() == 32 && token == self.token {
+            self.stage
+        } else {
+            ""
+        }
+    }
+}
+
 struct Shared {
+    progress: Mutex<Progress>,
     mind: Mutex<Mind<EngineProcess>>,
     reflection: Mutex<Option<ReflectionSample>>,
     journal: PathBuf,
@@ -372,6 +390,7 @@ fn main() -> io::Result<()> {
     let version = Version::of(&std::env::current_exe()?, &repo.join("engine"), &store)?;
     println!("version {}, taught {}", version.program, version.taught);
     let shared = Shared {
+        progress: Mutex::default(),
         mind: Mutex::new(mind),
         reflection: Mutex::new(None),
         last_turn: Mutex::new(Instant::now()),
@@ -522,6 +541,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     let port = stream.local_addr()?.port();
     let mut reviewed = false;
     let (mut length, mut trusted, mut local) = (0usize, false, false);
+    let mut flow_token = String::new();
     let (mut key, mut owner) = (String::new(), String::new());
     let (mut asked_for, mut forwarded, mut plain) = (String::new(), false, false);
     loop {
@@ -543,6 +563,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 "content-length" => length = value.trim().parse().unwrap_or(0),
                 "x-clanker-reviewed" => reviewed = value.trim() == "1",
                 "x-clanker" => trusted = value.trim() == "1",
+                "x-clanker-flow"
+                    if value.trim().len() == 32
+                        && value.trim().bytes().all(|b| b.is_ascii_hexdigit()) =>
+                {
+                    flow_token = value.trim().to_owned()
+                }
                 "x-clanker-key" => {
                     key = value
                         .trim()
@@ -593,7 +619,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
 
     match (method.as_str(), path.as_str()) {
         ("GET", "/") => {
-            let mut page = PAGE.replace("__MIND_BUILD__", &shared.version.program);
+            let mut page = PAGE
+                .replace("__MIND_BUILD__", &shared.version.program)
+                .replace("/*FLOW_STYLE*/", include_str!("../../ui/flow.css"))
+                .replace("/*MOOD*/", include_str!("../../ui/mood.js"))
+                .replace("/*CIRCUIT*/", include_str!("../../ui/circuit.js"))
+                .replace("/*FLOW_VIEW*/", include_str!("../../ui/flow.js"));
             if shared.audit.is_none() {
                 page=page.replace("Chats, names, replies, and drafts are saved for up to 90 days for owner review. ","");
             }
@@ -645,6 +676,10 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                     "log unavailable",
                 ),
             }
+        }
+        ("GET", "/flow") => {
+            let stage = hold(&shared.progress).visible(&flow_token);
+            respond(stream, "200 OK", "text/plain", stage)
         }
         ("GET", "/reflection") => respond(
             stream,
@@ -791,7 +826,26 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             );
             let prior = mind.backdrop(&who);
             let inquiry = mind.inquiry(&who, text);
-            let reply = mind.hear(&who, text)?;
+            let mut stages = Vec::with_capacity(10);
+            let watching = !flow_token.is_empty();
+            if watching {
+                hold(&shared.progress).token = flow_token;
+            }
+            let result = mind.hear_observed(&who, text, |stage| {
+                stages.push((stage, Instant::now()));
+                if watching {
+                    hold(&shared.progress).stage = stage;
+                }
+            });
+            let ended = Instant::now();
+            if watching {
+                *hold(&shared.progress) = Progress::default();
+            }
+            let reply = result?;
+            let flow = list(stages.iter().enumerate().map(|(i, (name, start))| {
+                let end = stages.get(i + 1).map_or(ended, |x| x.1);
+                format!(r#"["{name}",{}]"#, end.duration_since(*start).as_micros())
+            }));
             let views =
                 mind.memory()
                     .web_views(&who, text, &prior.topic, prior.tint(reply.heard.felt));
@@ -801,7 +855,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 (n > 0).then(|| index.to_string())
             }));
             let input = format!(
-                r#"{{"boundary":"{}","prior":{},"questions":{matches},"voice_training":false,"prior_turns":{},"recent":{},"mean":{}}}"#,
+                r#"{{"flow":{flow},"boundary":"{}","prior":{},"questions":{matches},"voice_training":false,"prior_turns":{},"recent":{},"mean":{}}}"#,
                 inquiry.gap,
                 inquiry.prior,
                 prior.count,
@@ -1331,6 +1385,17 @@ mod tests {
         let expected = c.contributions()[0].1.to_string();
         assert!(json.contains(&format!("\"answers\":{expected}")));
         assert!(json.contains("\"worth\":"));
+    }
+
+    #[test]
+    fn progress_requires_the_current_turn_token() {
+        let p = Progress {
+            token: "a".repeat(32),
+            stage: "score",
+        };
+        assert_eq!(p.visible(&"a".repeat(32)), "score");
+        assert_eq!(p.visible(&"b".repeat(32)), "");
+        assert_eq!(Progress::default().visible(""), "");
     }
 
     #[test]

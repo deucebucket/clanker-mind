@@ -19,7 +19,11 @@ The sealed final sets have not been opened. Do that once, when the third line is
 
 [How Clanker thinks between turns](docs/cognitive-processes.md) covers active processes, deterministic tests and missing abilities. Open **Thoughts** and select an entry to inspect its evidence. See the [idle tests](https://clanker.deucebucket.com/tests#idle-test) for results.
 
-## Pick up here
+## Current work order
+
+Use [#61](https://github.com/deucebucket/clanker-mind/issues/61) for the coordinated backlog. Read the [memory and data flow map](docs/memory-map.md) first. Open Flow on the site to inspect the latest turn. Build changes local candidate selection only. The first priority for reply quality is #62. The alternate recall and memory experiments in #79 have no production approval. Keep private review and public output separate from learning.
+
+## Earlier training plan
 
 1. **Teach the next round.** This is the one thing that has kept paying. 5,200 new remarks are answered and 11,063 pairs of drafts are laid out; some are already read. Finish the reading, make lessons, teach a copy, compare. [#26](https://github.com/deucebucket/clanker-mind/issues/26)
 2. **Watch copying while you do.** It rises with every round, and `RECITES` holds it down. If it goes over 30%, the round does not ship.
