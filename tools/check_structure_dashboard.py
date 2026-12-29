@@ -26,6 +26,14 @@ def check(url):
                     page.locator('#perspective').evaluate('el=>el.scrollIntoView()')
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'perspective{width}.png')
+                    page.get_by_text('What counted as a match?').click()
+                    audit = page.locator('#reports + p + .checks').inner_text()
+                    assert '4 → 28 of 96' in audit and '1 → 14 of 48' in audit
+                    assert audit.count('34 of 96') == 2
+                    assert '192 unrelated' in page.locator('#tests').inner_text()
+                    page.locator('#reports').evaluate('el=>el.scrollIntoView()')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.screenshot(path=f'reports{width}.png')
                     page.get_by_text('Why test the answers separately?').click()
                     assert '72 of 112' in page.locator('#tests').inner_text()
                     evidence = page.locator('#uncertainty + .checks').inner_text()
@@ -44,6 +52,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
+                    assert page.locator('#lab a[href="/tests#reports"]').count() == 1
                     assert page.locator('#lab a[href="/tests#perspective"]').count() == 1
                     assert page.locator('#lab a[href="/tests#uncertainty"]').count() == 1
                     assert page.locator('#lab a[href="/tests#structure"]').count() == 1
