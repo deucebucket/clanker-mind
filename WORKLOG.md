@@ -2,6 +2,19 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## 29 Dec · #107 · Test revisions on new conversations before trusting development gains
+
+Offline only, frozen SER5 bank. E is the 17f0164 reader. F adds experiencer, object and source checks before accepting a report. G also considers temporal modifiers, separates a withdrawal from a following assertion and handles qualifications on the object. These are manually specified grammar rules, not learned grammar. The existing learned voice supplies all answers. No training on the probes.
+
+- On the 120 development contrasts, E passed 60 paired decisions. F and G passed 108. Both withheld all 120 unsupported controls while missing 12 direct reports. The 1,926 development cases still had 75 misses and no incorrect records. This evaluates the reader only.
+- The first independent set (tools/source_revisions_blind.py, 36 conversations, 79 input turns) was unseen by F. E and F produced identical final results, 8 matching answers out of 18 required, 4 flagged claims and 23 replies containing “tough”. After reviewing errors this became development data. G matched 11 of 18 with zero recognized wrong claims, but 24 replies used “tough”. Missing or generic answers remain failures.
+- The second independent set (tools/source_scope_fresh.py, 36 conversations, 76 input turns) was unseen by G. E matched 10 final answers and G matched 11 of 18. The sole improvement came from the initial time modifier Yesterday. G retrieved 14 correct records, missed 3 and chose the wrong predicate once. On the 18 controls it withheld 16 records. Both versions had 3 flagged claims and 8 other attributions outside the narrow final-answer matcher. Replies containing “tough” fell from 23 to 22. No final exact input echoes. Earlier turns, partial copying and semantic fitness remain unscored.
+- One stale claim is clear. The correction from nervous to worried was missed. The other two flagged answers repeated explicit negative statements where the author expected no report. Retain those labels and report the ambiguity. A denial may be supported even if the positive feeling remains unknown. Do not erase a denial to improve an evaluation score.
+
+Reproduce with the release frozen_chat example and experimental-presence. Run tools/check_source_suite.py BINARY BANK ENGINE --strict and tools/check_source_contrasts.py BINARY BANK ENGINE. Run tools/check_source_conversations.py BINARY BANK ENGINE with --revisions and --fresh separately. Both sets use the same canonical recall question. These are authored evaluation histories with unconstrained replies. The direct-claim matcher does not recognize generic claims such as “You said that you did.” Do not promote. Next separate no evidence from no usable draft, measure unsupported fallback claims and inspect clarification candidates without assigning facts to generated words.
+
+SER5 release checks passed 63 memory tests, 2 direction tests, 15 presence tests and 4 state scope tests. Strict Clippy passed for the experimental tests and frozen_chat example.
+
 ### 29 Dec · #107 · Who owns a report, and can the voice use it?
 
 SER5 offline, frozen 44,531-word bank. Same final 30 authored conversations (64 input turns, SHA-256 098bb03e1200c1d7fde43b318a91a96e6e020b759fc54050957e28dd4f3c773b for tools/source_conversations.py) on three builds. Inputs were tests only. No prescribed replies. Scope E (17f0164) separates quotations and clauses, uses a second lexical reading for joined punctuation and leaves the original VADUGWI trace intact.

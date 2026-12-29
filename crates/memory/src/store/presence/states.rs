@@ -1,6 +1,7 @@
 //! What the participant explicitly reported, independent of the mind's mood.
 //! One participant per Local. Never infer a cause from another turn.
 use super::*;
+mod revision;
 mod scope;
 
 /// A single reported predicate and its source. A denial does not imply the opposite.
@@ -196,6 +197,7 @@ impl Reports {
         };
         let raw = visible.to_lowercase();
         let mut quotes = quotes.into_iter();
+        let mut repeating = false;
         // Preserve source order and the one turn number. A final question
         // cannot erase an earlier statement. A later withdrawal can.
         for sentence in raw.split_inclusive(['.', '!', '?', ';']) {
@@ -203,6 +205,13 @@ impl Reports {
             let sentence = sentence.trim_end_matches(';');
             let sentence = sentence.trim();
             if sentence.is_empty() {
+                continue;
+            }
+            if std::mem::take(&mut repeating) {
+                quotes
+                    .by_ref()
+                    .take(sentence.matches(scope::OBJECT).count())
+                    .for_each(drop);
                 continue;
             }
             let frame = sentence
@@ -270,12 +279,46 @@ impl Reports {
                 }
                 continue;
             }
-            if self.last_quoted
-                && scope::disowns_quote(&frame)
-                && self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn)
-            {
-                self.last = None;
-                continue;
+            // A colon opens a new assertion only after a resolved
+            // retraction. Preserve the entire original emotional reading.
+            let sentence = match sentence.split_once(':') {
+                Some((left, right))
+                    if closed
+                        && !sentence.ends_with('?')
+                        && revision::effect(&left.split_whitespace().collect::<Vec<_>>())
+                            == Some(revision::Effect::Withdraw) =>
+                {
+                    if self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn) {
+                        self.last = None;
+                    }
+                    right.trim()
+                }
+                _ => sentence,
+            };
+            if !sentence.ends_with('?') && closed {
+                use revision::Effect::*;
+                let act = detached(sentence)
+                    .trim_end_matches(['.', '!'])
+                    .split_whitespace()
+                    .collect::<Vec<_>>();
+                match revision::effect(&act) {
+                    Some(RepeatNext) => {
+                        repeating = true;
+                        continue;
+                    }
+                    Some(ExternalSource)
+                        if !self.last_quoted
+                            && !act.iter().any(|w| {
+                                matches!(*w, "words" | "line" | "lines" | "quotation" | "quote")
+                            }) => {}
+                    Some(Withdraw | Uncertain | ExternalSource)
+                        if self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn) =>
+                    {
+                        self.last = None;
+                        continue;
+                    }
+                    _ => {}
+                }
             }
             if introduces_other_frame(&frame) || scope::attributed(&frame) {
                 return;
@@ -406,8 +449,21 @@ impl Reports {
             .trim_end_matches(['.', '!'])
             .split_whitespace()
             .collect::<Vec<_>>();
-        let body = match words.as_slice() {
+        // Temporal adjuncts can attach before or after the subject.
+        // Do not strip contingency, reported speech or epistemic hedges.
+        let words = if self.prefer {
+            match words.as_slice() {
+                ["now" | "today" | "currently" | "yesterday" | "later" | "earlier", rest @ ..] => {
+                    rest
+                }
+                body => body,
+            }
+        } else {
+            words.as_slice()
+        };
+        let body = match words {
             ["i'm", tail @ ..] | ["i", "feel" | "am", tail @ ..] => tail,
+            ["i", "now" | "currently" | "still", "am" | "feel", tail @ ..] if self.prefer => tail,
             ["i", "was" | "felt", tail @ ..]
                 if self.prefer
                     && (matches!(tail, [_] | ["not", _])
@@ -421,7 +477,7 @@ impl Reports {
         // A tactile object or a progressive action with an explicit object
         // is not by itself an update to a reported emotional predicate.
         if self.prefer && closed {
-            let object = match (words.as_slice(), body) {
+            let object = match (words, body) {
                 (["i", "feel", ..], [marker, _, ..]) => Some(marker),
                 (_, [action, marker, _, ..])
                     if *action != "feeling"

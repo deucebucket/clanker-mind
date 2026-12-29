@@ -8,7 +8,9 @@ import sys
 
 from check_report_paths import snapshot
 from check_source_holdout import score
-from source_conversations import cases
+from source_conversations import cases as development
+from source_revisions_blind import cases as revisions
+from source_scope_fresh import cases as fresh
 
 
 def reported(text):
@@ -21,7 +23,10 @@ def reported(text):
 def main():
     path = Path(sys.argv[2])
     before = snapshot(path)
-    rows = list(cases())
+    source = fresh if "--fresh" in sys.argv else revisions if "--revisions" in sys.argv else development
+    rows = list(source())
+    if source != development:
+        assert len(rows) == 36 and sum(expected is not None for _, _, _, expected in rows) == 18
     script = "\n\n".join("\n".join([*history, question]) for _, history, question, _ in rows)
     cmd = sys.argv[1:4] + ["roles", "reports", "--reports", "--prefer-reports"]
     result = subprocess.run(cmd, input=script+"\n", text=True, capture_output=True,
@@ -40,6 +45,10 @@ def main():
             counts["answered"] += claim == expected[:2]
         counts["false_claim"] += claim is not None and (not expected or claim != expected[:2])
         counts["echo"] += said in history or said == question
+        counts["generic_tough"] += "tough" in re.findall(r"[a-z]+", said.lower())
+        counts["unscored_attribution"] += claim is None and bool(
+            re.search(r"\byou (said|mentioned|reported|told me)\b", said.lower())
+        )
         counts["turns"] += len(turns)
         print(i, label, status, record, expected, [r[1] for r in turns])
     assert next(output, None) is None

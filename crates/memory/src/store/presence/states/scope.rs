@@ -193,24 +193,6 @@ pub(super) fn predicate<'a>(body: &[&'a str]) -> Option<(bool, &'a str)> {
     attached.then_some((negative, head))
 }
 
-pub(super) fn disowns_quote(words: &[&str]) -> bool {
-    matches!(words, ["that" | "this" | "it", "is" | "was", ..])
-        && words.iter().any(|w| {
-            matches!(
-                *w,
-                "fiction"
-                    | "play"
-                    | "script"
-                    | "quotation"
-                    | "quote"
-                    | "novel"
-                    | "story"
-                    | "line"
-                    | "rehearsal"
-            )
-        })
-}
-
 #[cfg(test)]
 fn outside(text: &str) -> Option<String> {
     scan(text).map(|(v, _)| v)
