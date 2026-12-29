@@ -678,7 +678,10 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             &CHANGES.replace("__MIND_BUILD__", &shared.version.program),
         ),
         ("GET", "/tests") => show(stream, TESTS),
-        ("GET", "/about") => show(stream, ABOUT),
+        ("GET", "/about") => show(
+            stream,
+            &ABOUT.replace("__MIND_BUILD__", &shared.version.program),
+        ),
         ("GET", "/mechanism-v1.webp") => send(
             stream,
             "200 OK",

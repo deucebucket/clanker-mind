@@ -38,35 +38,123 @@ dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 14px; 
 dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
 .bar{flex-wrap:wrap;row-gap:2px}
 @media(max-width:400px){.bar{font-size:12px;column-gap:9px;padding-inline:10px}}
+body{overflow-wrap:anywhere}
+.bar{justify-content:center;column-gap:clamp(12px,4vw,54px);padding:6px 12px}
+.bar a{min-height:40px;display:inline-flex;align-items:center}
+main{max-width:1080px;margin:auto;padding:0 clamp(16px,4vw,48px) 5rem}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:16px;padding:40px 0 20px}
+.hero img{width:100%;height:auto;mask-image:radial-gradient(ellipse at center,black 55%,transparent 75%)}
+.hero h1{font-size:clamp(37px,4.8vw,60px)}
+.label{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.075em;color:var(--signal);text-transform:uppercase}
+#version{letter-spacing:0;color:var(--you);text-transform:none}
+.reading{max-width:720px;margin:auto}
+.bulletin{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px;padding:20px 0;border-block:1px solid var(--line);font-size:16px}
+.bulletin h2{margin:4px 0;font-size:21px}
+.bulletin p{margin:0}
+.bulletin a{display:inline-block;padding:6px 0}
+#live .label{color:var(--you)}
+.reading h2{margin-top:36px}
+td:last-child{white-space:normal;padding-left:10px}
+table{table-layout:fixed}th{width:64%}
+dt,dd{min-width:0}
+@media(max-width:760px){
+.hero,.bulletin{grid-template-columns:minmax(0,1fr)}
+.hero{padding-top:24px;gap:0}
+.hero img{max-width:340px;justify-self:center}
+.bulletin{gap:12px}
+.bar{font-size:14px}
+dl{grid-template-columns:minmax(0,30%) minmax(0,1fr)}
+}
+@media(max-width:370px){.bar b{width:100%;text-align:center}.bar{column-gap:22px}}
+.trace{border-block:1px solid var(--line);padding:24px 0;margin-bottom:28px}
+.trace h2{margin:6px 0 12px;font:clamp(28px,4vw,40px)/1.14 Georgia,serif}
+.trace button{min-height:44px;max-width:100%;padding:7px 12px;background:var(--panel);border:1px solid #53747c;color:var(--text);font:inherit;font-size:15px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
+.trace button:hover{border-color:var(--you)}
+.trace button:disabled{opacity:.55;cursor:default}
+.trace .cells,.trace .controls,.track{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.trace .cells{margin:10px 0 18px}
+.trace .cells button{font-size:18px;font-weight:600;position:relative}
+.cells button.context{border-color:var(--you);color:var(--you)}
+.cells button[aria-pressed=true]{background:var(--signal);border-color:var(--signal);color:var(--bg)}
+.track{font:15px/1.4 ui-monospace,monospace;color:var(--you);margin-bottom:15px}
+.track small{color:var(--dim)}
+.trace .board{background:radial-gradient(#25434a 1px,transparent 1px) 0 0/16px 16px,#0b242b;border:1px solid var(--line);border-radius:10px;padding:clamp(12px,3vw,24px);margin:16px 0}
+.join{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.55fr);gap:16px 24px;align-items:stretch;margin:12px 0 18px}
+.inlet,.outlet{padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:5px}
+.inlet{position:relative}
+.inlet:after{content:"";position:absolute;left:100%;top:50%;width:25px;height:2px;background:var(--you)}
+.inlet b,.inlet small,.outlet small{display:block}
+.inlet small,.outlet small{color:var(--dim);font-size:14px}
+.inlet b{color:var(--you);font:600 16px/1.5 ui-monospace,monospace}
+.inlet.gap{border-color:var(--signal)}.inlet.gap b{color:var(--signal)}
+.inlet.gap:after{background:repeating-linear-gradient(90deg,var(--signal) 0 4px,transparent 4px 7px)}
+.outlet{grid-column:2;grid-row:1 / span 2;border-color:var(--signal);display:flex;flex-direction:column;justify-content:center;text-align:center}
+.outlet b{font-size:clamp(18px,3vw,27px);color:var(--signal)}
+.trace .controls{justify-content:space-between}
+#trace-step{font:14px ui-monospace,monospace}
+#trace-note{margin-bottom:0;font-size:16px}
+#trace-source{margin:10px 0 0}
+@media(max-width:500px){.trace .cells button{font-size:16px;padding:6px 9px}.join{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px 14px}.inlet:after{width:15px}.inlet,.outlet{padding:8px}.inlet b{font-size:14px}.trace .controls{gap:4px}.trace .controls button{padding-inline:8px}}
 </style>
 </head>
 <body>
 <div class="bar"><b>About Clanker</b><a href="/changes">Changes</a><a href="/tests">Test results</a><a href="/">Chat</a></div>
 <main>
-  <h1>Clanker talks back without an AI model</h1>
-  <p class="lead">When you say something, no language model or neural network runs, here or anywhere else. Clanker counts which words go together and does arithmetic on how they feel. Every step can be written out and checked.</p>
-  <p>That also makes it small, cheap to run, and often wrong. This page says what it is, what it costs, and what it keeps.</p>
-  <p class="privacy"><b>Private review</b> · Chats, names, replies, and drafts are saved for up to 90 days for owner review, outside shared learning. Shared word links can appear publicly. Avoid private details.</p>
-
-  <h2 id="runtime">How big it is</h2>
-  <p id="bigness">Reading the sizes from the server.</p>
-  <div class="scale" id="scale" aria-hidden="true"></div>
-  <table class="num" id="sizes"></table>
-  <p class="note" id="under"></p>
-
-  <h2>What it costs to run</h2>
-  <p id="costline">Reading the averages from the server.</p>
-  <table class="num" id="costs"></table>
-  <p class="note">These are measured by the server, not estimated, and start again whenever it restarts. This page keeps them current while it is open. A percentage is a share of all the processor cores in the computer.</p>
+  <header class="hero">
+    <div>
+      <p class="label">Running mind &nbsp; <span id="version">__MIND_BUILD__</span></p>
+      <h1>How Clanker learns to talk</h1>
+      <p class="lead">Can a machine learn to hold a conversation from words, numbers and experience? Clanker is an experiment you can talk to and inspect.</p>
+      <p>It builds replies one word at a time. No large language model runs during your chat. You can see the other drafts it considered and why one scored higher.</p>
+    </div>
+    <img src="/mechanism-v1.webp" width="1536" height="1024" alt="Clanker’s mechanical brain with its two linked hemispheres">
+  </header>
+  <p id="new-page" hidden>Clanker has changed since you opened this page. <a href="/about">Load the updated guide</a></p>
+  <section id="word-trace" class="trace" aria-labelledby="trace-title">
+    <div class="label">Inside one thought</div>
+    <h2 id="trace-title">How words become a line</h2>
+    <p>Clanker builds a thought from word links. It never looks up a finished sentence. Select any word to see what supported it.</p>
+    <div class="board">
+      <div class="label">01 &nbsp; Word web</div>
+      <div class="track" id="trace-path"></div>
+      <div class="label">02 &nbsp; Composed output</div>
+      <div class="cells" id="tokens" aria-label="Words in the thought"></div>
+      <div class="controls"><button id="prev">← Back</button><span id="trace-step"></span><button id="next">Next →</button></div>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="join">
+          <div class="inlet" id="short-link"></div>
+          <div class="inlet" id="long-link"></div>
+          <div class="outlet"><small id="role"></small><b id="chosen"></b></div>
+        </div>
+        <p id="trace-note"></p>
+      </div>
+    </div>
+    <div class="controls"><button id="recent">Load recent public thought</button><button id="original">Reset example</button></div>
+    <p class="note" role="status" id="trace-source"></p>
+    <details><summary>What do the numbers prove?</summary>
+      <p>The web counts words that shared a topic. They can appear in either order. The next step looks at word order. It weighs how often a word followed the previous one or two, checks possible endings and compares three paths. Counts alone cannot recreate every score.</p>
+      <p>The diagram reads an output record. The mind learns counts during training and never uses this record as a reply. A familiar combination can recur, and a new one can make no sense. In chat, Clanker also scores drafts for context and emotional fit.</p>
+    </details>
+  </section>
+  <aside class="bulletin" aria-label="Project updates">
+    <section id="live"><span class="label">On the live site</span><h2>Inside a reply</h2><p>Open Flow in chat to trace a turn through the mind.</p><a href="/changes#shipped-title">Shipped changes →</a></section>
+    <section id="lab"><span class="label">In the lab · offline</span><h2>Testing memory</h2><p>Separate experiments check whether Clanker can recall the right event and respect corrections.</p><a href="/changes#lab">Lab notes →</a></section>
+  </aside>
+  <div class="reading">
+  <p class="privacy"><b>Before you chat</b> · Avoid private details. The owner can review names, messages, replies and alternative drafts for up to 90 days on the public site. Learned word links can appear in public.</p>
+  <h2>Try following one word</h2>
+  <p>“I miss my dog” and “Miss Merlot” use the same word differently. Clanker can give nearby words different weights as the topic changes. It still struggles to tell which meaning you intended.</p>
+  <p>In <a href="/">chat</a>, open <b>Word web</b> and compare <b>Learned</b> with <b>In context</b> and <b>Previous turn</b>. The stronger connections show which words pull on one another. A strong connection alone cannot establish a fact.</p>
+  <p>Switch to <b>Flow</b> to trace the steps behind a reply. Select a part to inspect its timing and evidence. In <b>Build</b>, connect scoring modules and see which draft your version would choose. That comparison stays in your browser.</p>
 
   <h2>What happens when you say something</h2>
   <ol>
     <li><b>It reads the feeling.</b> Each word pushes seven scales up or down, and patterns such as "not" or "but" change the push.</li>
     <li><b>Your words wake others.</b> Words it has often met alongside yours come to mind, the strongest first.</li>
-    <li><b>It keeps the subject in mind.</b> The telling words of the whole talk stay with it and fade line by line, so a vague line is still about what came before.</li>
+    <li><b>It keeps the subject in mind.</b> The telling words of the whole talk stay with it and fade line by line, which can help it follow a reference to an earlier subject.</li>
     <li><b>It builds several replies.</b> They are put together one word at a time, from which words tend to follow which and which tend to answer yours.</li>
-    <li><b>It reads its own replies.</b> Each one is scored as a whole: how well its words answer yours, how well it keeps to the subject, how well they suit the feeling of what you said, what it was taught about them, and where it would leave you.</li>
-    <li><b>It says the best one and learns.</b> What you said shifts the weights between words, for everyone who talks to it afterwards.</li>
+    <li><b>It reads its own replies.</b> It weighs each draft for relevance, emotional fit and its predicted effect on the next turn. A fluent draft can still dodge your question.</li>
+    <li><b>It sends the highest scoring reply and learns.</b> What you said shifts the weights between words, for everyone who talks to it afterwards.</li>
   </ol>
   <p class="note">The mechanical brain shows measurements from each turn. Select a part to see what it measures. Replies appear as soon as they arrive.</p>
 
@@ -75,8 +163,10 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
   <p>Every three seconds, if the server is free, Clanker can follow a word association or review an earlier decision. It can pick up the last word of an earlier path and look for another connection. It weighs short continuations using learned word order and sentence endings. Fragments can still be incoherent or wrong.</p>
   <p>After a minute without a turn, Clanker enters an 18-second nap. It revisits familiar words that recently gained weight or an earlier association. “Dreaming” means this smaller search through memory. A new remark interrupts it.</p>
   <p>When a person replies, Clanker can check its earlier prediction against its next estimate of the speaker’s state. During a review, it recalculates how alternative drafts might have landed. The log shows the differences. Clanker has no way to observe what those unsent replies would really have done.</p>
-  <p>The <b>Thoughts</b> tab is shared by everyone. Select an entry to inspect its evidence. The server keeps generated words, association counts, times and numerical comparisons separately from chat. This output history survives restarts. Clanker never reads it to learn or choose replies. Pause affects only your screen.</p>
+  <p>The <b>Thoughts</b> tab is shared by everyone. Select an entry to inspect its evidence. The server keeps generated words, association counts, times and numerical comparisons separately from chat. This output history survives restarts. Clanker never reads it to learn or choose replies. Pause affects only your screen. Choose <b>Save</b> to make a picture of the thought and its evidence. Saving adds no weight to the words.</p>
+  <p>The search can resume after a restart using a position, word references and timing. When you see a thought twice, the repetition gives it no extra authority. The ability to generate thoughts or simulate a nap tells us nothing about subjective experience.</p>
   <h2>The seven scales</h2>
+  <p>Open <b>Signals</b> and select Clanker’s mood to see the numbers behind the label. These estimates can misread jokes, sarcasm and grief.</p>
   <p>Every word, remark and reply gets a place on each scale, from 0 to 255. The middle is 128, except urgency, which rests at 0. Together they are called VADUGWI.</p>
   <dl>
     <dt>Valence</dt><dd>bad to good</dd>
@@ -89,31 +179,133 @@ dt { font-weight: 600; } dd { margin: 0; color: var(--dim); }
   </dl>
 
   <h2>What it learned from</h2>
+  <p class="note">Training reference · <span id="training">Waiting for server</span></p>
   <ul id="from"><li>Asking the server.</li></ul>
   <p>The texts are not inside it. They were read, turned into counts, and left out.</p>
   <p><b>AI models helped to teach and test it.</b> While it was being built, one marked thousands of its draft replies as good or bad and wrote better answers for some of them, much as a tutor would. That changed the weights of words. A different one compared versions of Clanker without knowing which was which. Neither is part of Clanker, and neither runs when you talk to it.</p>
 
   <h2>What it keeps about you</h2>
   <ul>
-    <li><b>Words, not sentences.</b> The mind keeps words, how often they met, and how they felt.</li>
+    <li><b>Shared learning.</b> The mind keeps word weights, associations and emotional readings. It cannot fetch an archived sentence to use as a reply.</li>
     <li><b>The name you type</b>, with a random key your browser makes. That is how it knows you next time. Another browser is another person to it.</li>
     <li><b>Which words you used, and facts you state plainly</b>, such as a sister's name.</li>
   </ul>
-  <p id="logging" hidden>The owner can inspect conversations, candidate scores and timing for up to <span id="kept"></span> days. Votes are kept for review. The reply generator cannot retrieve archived conversations.</p>
+  <p id="logging" hidden>The owner can inspect conversations, candidate scores and timing for up to <span id="kept"></span> days. Votes help the owner compare alternatives. A vote does not directly change the live ranking. The reply generator cannot retrieve archived conversations.</p>
   <p>This page no longer saves chat history in your browser. Reloading clears the display. <b>New conversation</b> also resets the current topic and mood. Your name and browser key stay on this device. Earlier versions could save chats in browser storage and server logs. Clear site data to remove earlier browser history and your key.</p>
   <p>Everyone teaches one mind. It can use words it learns here with other people. <b>Type nothing private.</b></p>
 
-  <h2>What it cannot do</h2>
+  <h2 id="runtime">How big it is</h2>
+  <p id="bigness">Reading the sizes from the server.</p>
+  <div class="scale" id="scale" aria-hidden="true"></div>
+  <table class="num" id="sizes"></table>
+  <p class="note" id="under"></p>
+
+  <h2>What it costs to run</h2>
+  <p id="costline">Reading the averages from the server.</p>
+  <table class="num" id="costs"></table>
+  <p class="note">These are measured by the server, not estimated, and start again whenever it restarts. This page keeps them current while it is open. A percentage is a share of all the processor cores in the computer.</p>
+
+  <h2>Where it still falls short</h2>
+  <p>Clanker can confuse two events, repeat a familiar phrase or invent a detail. We test whether it can use a correction later and whether the change holds up with unfamiliar wording. The <a href="/tests#event-recall">event memory trial</a> runs separately from public chat.</p>
   <ul>
     <li>It does not know facts about the world. Ask who the president is and it may just answer with the word "president".</li>
     <li>It does not understand you the way a person does. It can answer bad news cheerfully, and it can say something that makes no sense.</li>
     <li>It is an experiment, not advice or support. If you are in trouble, please talk to a person.</li>
   </ul>
-  <p>The code is public: <a href="https://github.com/deucebucket/clanker-mind">the mind</a> and <a href="https://github.com/deucebucket/clanker">the engine that reads feeling</a>.</p>
+  <p>Explore the <a href="https://github.com/deucebucket/clanker-mind/blob/main/docs/memory-map.md">memory map</a>, <a href="https://github.com/deucebucket/clanker-mind">the mind</a> and <a href="https://github.com/deucebucket/clanker">the engine that reads feeling</a>.</p>
+  </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+// Public thought 1798558705099. A historical display fixture only.
+// No text from this page is submitted to the mind.
+const example = {at:1798558705099, version:"0.1.0+7ec3288c",
+  path:["attractions","tall","rustling"], fragment:["rustling","in","the","abandoned","for","years"],
+  evidence:{links:[4,3], orders:[16,24763,9,12,894], triples:[16,2,0,7], endings:364}};
+let sample, position, request=0;
+function eligible(row) {
+  const n=row?.fragment?.length, e=row?.evidence;
+  const counts=(xs,k)=>Array.isArray(xs)&&xs.length===k&&xs.every(x=>Number.isSafeInteger(x)&&x>=0);
+  return !row?.review && Array.isArray(row?.fragment) && n>=3 && Array.isArray(row.path)
+    && row.path.length===3 && row.path[2]===row.fragment[0]
+    && [...row.path,...row.fragment].every(w=>typeof w==="string"&&w.length)
+    && counts(e?.orders,n-1)&&counts(e.triples,n-2)&&counts(e.links,2)&&counts([e.endings],1)
+    && Number.isSafeInteger(row.at)&&Number.isFinite(new Date(row.at).getTime())&&typeof row.version==="string";
+}
+function inlet(id,label,words,count) {
+  const node=$(id);
+  node.classList.toggle("gap", count===0);
+  node.replaceChildren(el("small",label),el("span",words));
+  if(count!=null) node.append(el("b",count.toLocaleString()+(count===1?" occurrence":" occurrences")));
+}
+function selectWord(i) {
+  const {fragment:w,evidence:e,path}=sample;
+  position=i;
+  const end=i===w.length;
+  const word=end?"Stop":w[i];
+  $("chosen").textContent=word;
+  $("role").textContent=end?"End of line":i?"Next word":"Starting word";
+  $("trace-step").textContent=end?"Ending":"Word "+(i+1)+" / "+w.length;
+  $("prev").disabled=i===0;
+  $("next").disabled=end;
+  $("next").textContent=i===w.length-1?"End →":"Next →";
+  [...$("tokens").children].forEach((button,k)=>{
+    button.setAttribute("aria-pressed",String(k===i));
+    button.classList.toggle("context",k>=i-2&&k<i);
+  });
+  let note;
+  if (!i) {
+    inlet("short-link","Topic link",path.slice(0,2).join(" ↔ "),e.links[0]);
+    inlet("long-link","Topic link",path.slice(1).join(" ↔ "),e.links[1]);
+    note="The last word on this route started the thought. These counts measure shared topics, even across different turns.";
+  } else if (end) {
+    inlet("short-link","Final pair",w.slice(-2).join(" → "),e.orders.at(-1));
+    inlet("long-link","Endings after this pair",w.slice(-2).join(" → ")+" → stop",e.endings);
+    note="Clanker compared possible stopping points. The ending count belongs only to the last pair. It says nothing about how often the full line appeared.";
+  } else {
+    inlet("short-link","Two words",w.slice(i-1,i+1).join(" → "),e.orders[i-1]);
+    inlet("long-link","Three words",i===1?"Only one earlier word":w.slice(i-2,i+1).join(" → "),e.triples[i-2]);
+    note=i===1?"There is only one word to build on so far.":e.triples[i-2]===0?
+      "The pair has support, but these three words have no recorded count together in this order. Clanker can cross that gap. The result can still sound unfinished.":
+      "Both counts support this step. Clanker weighs how common each continuation is among the alternatives. The counts overlap, so adding them would count some examples twice.";
+  }
+  $("trace-note").textContent=note;
+}
+function trace(row) {
+  sample=row;
+  $("trace-path").replaceChildren();
+  row.path.forEach((w,i)=>{
+    if(i) $("trace-path").append(el("small","↔ "+row.evidence.links[i-1].toLocaleString()+" ↔"));
+    $("trace-path").append(el("b",w));
+  });
+  $("tokens").replaceChildren();
+  [...row.fragment,"Stop"].forEach((w,i)=>{
+    const button=el("button",w);
+    button.addEventListener("click",()=>selectWord(i));
+    $("tokens").append(button);
+  });
+  const gap=row.evidence.triples.indexOf(0);
+  selectWord(gap<0?2:gap+2);
+  $("trace-source").textContent=(row===example?"Recorded example":"Public thought")+" · "+new Date(row.at).toLocaleString()+" · "+row.version;
+}
+$("prev").addEventListener("click",()=>selectWord(position-1));
+$("next").addEventListener("click",()=>selectWord(position+1));
+$("original").addEventListener("click",()=>{request++; $("recent").disabled=false; trace(example);});
+$("recent").addEventListener("click",async()=>{
+  const id=++request;
+  $("recent").disabled=true;
+  try {
+    const response=await fetch("/thoughts",{cache:"no-store"});
+    if (!response.ok) throw Error();
+    const row=(await response.json()).rows.find(eligible);
+    if (!row) throw Error();
+    if (id===request) trace(row);
+  } catch {
+    if (id===request) $("trace-source").textContent="No recent record with complete counts is available. Keeping the displayed thought from "+sample.version+".";
+  } finally { if (id===request) $("recent").disabled=false; }
+});
+trace(example);
 const size = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e8 ? Math.round(n / 1e6) + " MB" : (n / 1e6).toFixed(1) + " MB";
 const secs = s => s.toFixed(2) + " s";
 const share = s => (s * 100).toFixed(s < .001 ? 3 : s < .1 ? 1 : 0) + "%";
@@ -124,21 +316,57 @@ function row(table, name, note, value, color, sum) {
   th.append(name); if (note) th.append(el("small", note));
   tr.append(th, el("td", value)); table.append(tr);
 }
+// The release log is the single source for both summaries. Never use a lab
+// entry as the shipped fallback or inject release markup into this page.
+const pageVersion = $("version").textContent;
+let edition;
+async function updates(version) {
+  if (edition === version) return;
+  edition = undefined;
+  for (const id of ["live", "lab"]) {
+    const node = $(id);
+    node.querySelector("h2").textContent = id === "live" ? "Shipped changes" : "Offline trials";
+    node.querySelector("p").textContent = "See the changelog for details.";
+  }
+  try {
+    const r = await fetch("/changes", {cache:"no-store"});
+    if (!r.ok) return;
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    if ($("version").textContent !== version || doc.querySelector("#running-version")?.textContent.trim() !== version) return;
+    const entries = [["live", ".timeline .entry", ".tag.shipped"], ["lab", "#lab .entry", ".tag.lab"]];
+    let populated = 0;
+    for (const [id, selector, badge] of entries) {
+      const entry = doc.querySelector(selector);
+      if (!entry?.querySelector(badge)) continue;
+      const title = entry.querySelector("h3")?.textContent.trim();
+      const summary = entry.querySelector("p")?.textContent.trim();
+      if (!title || !summary) continue;
+      $(id).querySelector("h2").textContent = title;
+      $(id).querySelector("p").textContent = summary;
+      populated++;
+    }
+    if (populated === entries.length) edition = version;
+  } catch { /* Static links stay usable. The next refresh retries. */ }
+}
 function show(f) {
+  $("new-page").hidden = pageVersion === f.version;
+  $("version").textContent = f.version;
+  $("training").textContent = f.taught;
+  updates(f.version);
   for (const id of ["sizes", "costs", "scale", "from"]) $(id).replaceChildren();
   for (const line of f.from.length ? f.from : ["This server does not say."]) $("from").append(el("li", line));
   $("from").append(el("li", "Words whose feelings were set by hand, which are part of the engine."), el("li", "Everyone who has talked to it here."));
   $("logging").hidden = !f.logged; $("kept").textContent = f.logged;
   const parts = [["Its words and weights", `${f.words.toLocaleString()} words and everything that ties them together`, f.weights, "var(--signal)"], ["The program", "hears, remembers, writes and serves this page", f.program, "var(--you)"], ["The feeling engine", "scores text on the seven scales", f.engine, "var(--land)"]];
   const all = parts.reduce((n, p) => n + p[2], 0);
-  $("bigness").textContent = `All of Clanker is ${size(all)}. Nearly all of it is what it has learned.`;
+  $("bigness").textContent = `The program, feeling engine and learned weights total ${size(all)}.`;
   for (const [name, note, n, color] of parts) { const i = el("i"); i.style.flex = `${n} 1 0`; i.style.background = color; $("scale").append(i); row($("sizes"), name, note, size(n), color); }
-  row($("sizes"), "Clanker, complete", "", size(all), null, true);
+  row($("sizes"), "Combined size", "", size(all), null, true);
   if (f.installed) { row($("sizes"), "Installed on the server", "with the Linux and Python files it runs on", size(f.installed)); }
   $("costline").textContent = f.replies ? `Averaged over the ${f.replies.toLocaleString()} ${f.replies === 1 ? "reply" : "replies"} since it last started, ${span(f.up)} ago.` : `It started ${span(f.up)} ago and has not answered anyone since, so there is no average reply yet.`;
   const c = $("costs");
-  if (f.replies) { row(c, "Processor time for a reply", "", secs(f.processor)); row(c, "Time to think of a reply", "", secs(f.took)); row(c, "Processor in use while thinking", `of ${f.cores} cores`, share(f.processor / f.took / f.cores)); }
-  if (f.busy != null) row(c, "Processor in use overall", "waiting included", share(f.busy / f.up / f.cores));
+  if (f.replies && f.took > 0 && f.cores > 0) { row(c, "Processor time for a reply", "", secs(f.processor)); row(c, "Time to think of a reply", "", secs(f.took)); row(c, "Processor in use while thinking", `of ${f.cores} cores`, share(f.processor / f.took / f.cores)); }
+  if (f.busy != null && f.up > 0 && f.cores > 0) row(c, "Processor in use overall", "waiting included", share(f.busy / f.up / f.cores));
   row(c, "Memory in use now", `of ${size(f.all_memory)}`, size(f.memory));
   row(c, "Version", `taught ${f.taught}`, f.version);
   row(c, "Graphics processor", "", f.graphics ? "in use" : "not used");
@@ -146,7 +374,7 @@ function show(f) {
 let shown = false;
 async function refresh() {
   if (document.hidden) return;
-  try { const r = await fetch("/facts"); if (!r.ok) throw 0; show(await r.json()); shown = true; }
+  try { const r = await fetch("/facts", {cache:"no-store"}); if (!r.ok) throw 0; show(await r.json()); shown = true; }
   catch { if (!shown) $("bigness").textContent = $("costline").textContent = "The server did not answer, so the numbers cannot be shown. It is asked again every half minute."; }
 }
 refresh(); setInterval(refresh, 30000); document.addEventListener("visibilitychange", refresh);

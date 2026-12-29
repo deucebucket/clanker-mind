@@ -1,47 +1,48 @@
 # Clanker Mind
 
-A small mind that learns words from conversation and answers in its own sentences. It is written in Rust, uses no language model, and shows you every step it takes.
+**Can a machine learn to hold a conversation from words, numbers and experience?** Clanker is a Rust experiment you can talk to and inspect. It runs on a CPU. No large language model or neural network runs during chat.
 
-**[Talk to it at clanker.deucebucket.com](https://clanker.deucebucket.com)** · [Test results](https://clanker.deucebucket.com/tests)
+[Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-[**VADUGWI math and explanation**](docs/vadugwi.md) follows a message from word forces through memory, reply selection and learning.
+![Mechanical brain, memory lookup and the result of asking a fresh mind to recall a name](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png)
 
-![The live page: a trace of the mind on the left, the chat on the right](docs/chat.png)
+## What the mind learns
 
-[How Clanker thinks between turns](docs/cognitive-processes.md) covers active processes, deterministic tests and missing abilities. Open **Thoughts** and select an entry to inspect its evidence. See the [idle tests](https://clanker.deucebucket.com/tests#idle-test) for results.
+A word has a weight, grammatical evidence and a reading on seven emotional scales. The **word web** connects words that have shared a topic. In chat, select **Learned**, **In context** or **Previous turn** to compare longer-term associations with the pull of the conversation.
 
-## What it is
+The **voice** builds drafts from learned word order. It counts which words followed one or two earlier words and where a sequence ended. Public chat can teach shared associations and give feedback on an earlier reply. The server excludes those messages from training the voice’s word order and endings.
 
-Most chat programs predict text with a very large neural network. This one counts words and does arithmetic. It runs on an ordinary processor, and each reply takes a few tenths of a second.
+### Look inside one thought
 
-- **It remembers words, not sentences.** Each word keeps its weights, how it felt, and what job it does. Text is read, turned into weights and thrown away. The direction test checks that learned state contains no pieces of training sentences.
-- **It writes its own replies.** There are no canned lines. It picks words that answer you, orders a sentence toward them, writes about two dozen drafts, and says the one that weighs best as a whole.
-- **It reads feeling with math.** The [Clanker engine](https://github.com/deucebucket/clanker) turns each remark into seven numbers, by rules you can trace.
-- **It knows who "you" is.** Said to Clanker, "you" means Clanker. In a book it reads, "you" is someone else.
-- **It keeps learning.** Everyone who talks to it teaches the same mind.
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png)
 
-It is honest work in progress. Its replies are short, often fitting and sometimes nonsense. See [where it stands](#where-it-stands).
+In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
+
+[Select a word in the interactive diagram](https://clanker.deucebucket.com/about#word-trace) to inspect a starting link, a continuation or a stop. You can also load a recent public thought. This view reads the output journal. Clanker never searches the journal for a reply or adds weight by repeating its own words.
 
 ## How a reply is made
 
-1. **Hearing.** The engine reads the remark twice: from the speaker's side, for how they feel, and from Clanker's side, for how it lands.
-2. **Who you are.** Its picture of the speaker's mood moves, and so does its own.
-3. **Word web.** The words you used wake other words that keep company with them. The telling words of the whole talk, yours and its own, stay on its mind and fade line by line, so "What are you in the mood for?" can still be about dinner.
-4. **Voice.** It picks telling words that answer yours, then builds sentences toward them one word at a time, from what it has learned follows what.
-5. **Judge.** Each finished draft is weighed as a whole: how well it answers, whether it keeps to what the talk is about, whether it holds together, how its words suit your feeling, how replies like it went over before, and where it would leave you.
-6. **Learning.** It learns from your remark, and from how its last reply landed.
+1. **Read the turn.** The [Clanker engine](https://github.com/deucebucket/clanker) estimates the speaker’s state and how the message lands on Clanker.
+2. **Bring the topic forward.** The conversation supplies recent subjects, fading context and a history of readings. Both personal and shared word links can contribute.
+3. **Retrieve or compose.** A direct fact lookup can fill an answer, as in the name example above. Otherwise the voice can propose up to 24 drafts, one word at a time.
+4. **Compare drafts.** The judge weighs each whole draft for relevance, continuity, emotional fit, previous outcomes and other evidence. The winning text and scores appear without waiting for animation.
+5. **Learn from the next turn.** Clanker can compare its prediction with the next estimate of the speaker’s state. It can never observe how an unsent alternative would have landed.
 
-The seven numbers are called VADUGWI: valence, arousal, dominance, urgency, gravity, self-worth and intent. Each runs from 0 to 255. Most rest at 128; urgency rests at 0.
-
-The page replays these steps in their real order with their real numbers. The brain they light up is a drawing: where a step sits in it means nothing. The reply and all scores appear together. Select a brain region to inspect it, or switch to Word web to see the links behind recall.
+Open **Signals** to see the seven VADUGWI readings behind the mood label. The [math guide](docs/vadugwi.md) covers valence, arousal, dominance, urgency, gravity, self-worth and intent. The [memory map](docs/memory-map.md) shows what each part stores and retrieves.
 
 ## Screenshots
 
-| About page | On a phone |
-|---|---|
-| ![The About page](docs/about.png) | <img src="docs/phone.png" alt="The phone layout" width="280"> |
+![Flow view of the stages that process a turn and the shortcut for a remembered fact](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png)
 
-The screenshots come from a private copy that has never talked with visitors.
+**Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
+
+| About and the word trace | Chat on a phone |
+|---|---|
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png" alt="Phone showing the answer and brain readings" width="280"> |
+
+Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
+
+The [screenshot watcher](tools/refresh_readme.sh) checks `main` every five minutes and renders the latest change on SER5. It uses a fresh local server, an empty weight bank and a demonstration conversation. The first message can produce no draft before the fact lookup succeeds. The screens show this disposable build, which can have different numbers from the live site. [Capture script](tools/readme_screenshots.py) · [Latest image revisions](https://github.com/deucebucket/clanker-mind/commits/readme-screenshots)
 
 ## Check the claims
 
@@ -80,13 +81,15 @@ Then open the address it prints. `talk.txt` has one turn per line and a blank li
 | `--owner-at <names>` | Private host names where `/owner` hands out the rating key. Without it, nobody gets the key |
 | `--visitor-address <header>` | The header in which your proxy puts visitors' addresses. Give it only if the proxy always sets it |
 
-The mind on the public site is not in this repository. It was taught about 77,000 conversations from [SODA](https://huggingface.co/datasets/allenai/soda) and PersonaChat, about 2,000 short example chats, and five public-domain novels. Most of the conversations are from SODA, which was written by an AI language model, and so were the example chats. An AI model also marked replies as good or bad to tutor it. Clanker counted words; it does not contain or call any of those models.
+The mind on the public site is not in this repository. It was taught about 77,000 conversations from [SODA](https://huggingface.co/datasets/allenai/soda) and PersonaChat, about 2,000 short example chats, and five public-domain novels. Most of the conversations are from SODA, which was written by an AI language model, and so were the example chats. An AI model also marked replies as good or bad to tutor it. The [About page](https://clanker.deucebucket.com/about) lists the training sources reported by the running build.
 
 ## Keep a public one up to date
 
 `space/deploy.sh` puts a commit in service with Docker. The new version first has to answer with a copy of the mind; then the mind is copied for safekeeping and the server changes over, or goes back if it does not come up. Run without a commit, it follows `main`, so a timer can call it. Install the scripts outside the clone first with `space/deploy.sh install`; new code then only ever runs inside a container.
 
-The page asks the running mind for its numbers while it is open, and says when a newer version is up.
+About reads build and training metadata from the server and takes its live and offline summaries from the matching changelog. Update the explanation in the same release as major behavior changes.
+
+The project coordinator runs [clanker-readme.timer](tools/clanker-readme.timer) with [clanker-readme.service](tools/clanker-readme.service). It publishes five images and the source revision to the separate `readme-screenshots` branch. While the coordinator is offline the last images remain available. The next successful check catches up to the latest revision.
 
 ## Teach it
 
@@ -139,14 +142,16 @@ It does not test the mind's own drafts. Those are read blind.
 
 ## Where it stands
 
-The site runs the voice of 2026-12-26. It has not met its goal yet. On the development remarks it is preferred to the voice of 2026-12-25 64.6% of the time in blind comparisons (goal 60%), 30.5% of its longer sentences are copied (goal 30% or less), and 61% of its replies fit bad news, good news and insults (goal 70%). [WORKLOG.md](WORKLOG.md) has what was measured so far, including what did not work, and how to check the claims made here.
+Fluent wording can hide a missed question. Clanker can invent details, copy a familiar phrase or respond cheerfully to bad news. An idle thought is generated output and does not establish subjective experience.
+
+**Offline research** includes binding feelings to specific events, tracking unanswered questions and testing whether corrections survive distractions. A report retrieved in a test can still fail to reach the final reply. [Event recall results](https://clanker.deucebucket.com/tests#event-recall) separate those outcomes. [WORKLOG.md](WORKLOG.md) records experiments and failures. Check [Changes](https://clanker.deucebucket.com/changes) to distinguish public features from trials.
 
 ## Privacy
 
 The public site is one shared mind. What you type can shape what it says to others. The site keeps names, messages, replies, drafts and decision evidence for owner review for up to 90 days. The public Thoughts tab preserves idle fragments and numerical reviews in a separate journal. Neither archive supplies sentences to the learner or reply scorer. Do not type anything private.
 
+The version under Clanker’s name identifies the running program and engine. Hover over it to see the starting weight identifier. The page checks for updates against its own build. An owner-enabled browser can open `/review`, filter by visitor and load older pages. Select **Why this reply?** for saved topic, recall and score evidence. Open a later decision review in Thoughts to follow the private link. Ratings and preferred drafts are annotations only. Older records may lack scores or wording.
+
 ## License
 
 [MIT](LICENSE)
-
-The version under Clanker’s name identifies the running program and engine. Hover over it to see the starting weight identifier. The page checks for updates against its own build. An owner-enabled browser can open `/review`, filter by visitor and load older pages. Select **Why this reply?** for saved topic, recall and score evidence. Open a later decision review in Thoughts to follow the private link. Ratings and preferred drafts are annotations only. Older records may lack scores or wording.

@@ -820,7 +820,7 @@ function activate(r,parts,measured,ties,margin) {
   energize("memory",r.filled?1:r.minded.length/8,r.filled?"Fact":r.minded.length+" in mind");
   energize("aim",valence(r.wanted),mood(r.wanted));
   energize("judge",margin===null ? 0 : .12+.88*margin/(1+margin),margin===null?"":"Δ "+margin.toFixed(2));
-  energize("voice",r.filled?0:drafts/24,r.filled?"Skipped":drafts+" drafts");
+  energize("voice",r.filled?0:drafts/24,r.filled?"Skipped":drafts+(drafts===1?" draft":" drafts"));
   energize("learn",measured ? 1 : pressure(ties),ties?"+"+ties+" links":measured?"Feedback":"");
   wire("M299 516 C422 542 375 431 568 438",Number(SITES.hear.g.dataset.level));
   wire("M656 494 C839 520 795 374 946 394 S1048 347 1100 342",recalled/12);
@@ -1301,7 +1301,7 @@ function play(mine, r, st, parts, used, id, structure = [], measured = false, ti
     if (Number.isInteger(input.prior_turns)) {
       const context=el("details","analysis backdrop");
       const opposed = r.said && (r.heard[0]-128)*(r.said.reading[0]-128)<0;
-      context.append(el("summary",null, "Context · "+input.prior_turns+" earlier turns"+(opposed?" · tone shifts":"")));
+      context.append(el("summary",null, "Context · "+input.prior_turns+(input.prior_turns===1?" earlier turn":" earlier turns")+(opposed?" · tone shifts":"")));
       context.append(el("div",null,"Valence runs from 0 to 255 with 128 at rest. These are estimates. A lower score alone cannot distinguish grief from anger."));
       for(const [label,reading] of [["Your words",r.heard],["Your earlier average",input.mean],["Your estimated state",r.speaker],["Heard by Clanker",r.landed],["Clanker’s baseline",st.baseline],["Clanker now",r.own],["Desired reply",r.wanted],["Chosen reply",r.said?.reading],["Predicted effect on you",r.said?.predicted]]) {
         if(!reading) continue;
@@ -1424,7 +1424,7 @@ function play(mine, r, st, parts, used, id, structure = [], measured = false, ti
     web: came.length ? `Recalled ${came.length} words` : "No ties recalled",
     memory: r.filled ? "Known fact · " + r.filled : r.minded.slice(0, 4).map(m=>m.word).join(", ") || "No topic words",
     aim: r.wanted ? "Target valence " + r.wanted[0] : "Drafting off",
-    voice: r.drafts.length + " drafts",
+    voice: r.drafts.length + (r.drafts.length===1?" draft":" drafts"),
     judge: r.said ? "Chosen score " + worth(r.said).toFixed(2) : "No reply",
     learn: (measured ? "Previous reply measured · " : "") + ties + " new topic links"
   };
