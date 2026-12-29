@@ -18,6 +18,13 @@ def check(url):
                 page.goto(url + target)
                 if target.startswith('/tests'):
                     page.locator('#structure').wait_for()
+                    page.get_by_text('Did Clanker use the new reading?').click()
+                    assert '18 of 36' in page.locator('#tests').inner_text()
+                    evidence = page.locator('#perspective + p + .checks').inner_text()
+                    assert all(s in evidence for s in ['103 → 164','41 of 44','328 of 328','0 of 72'])
+                    page.locator('#perspective').evaluate('el=>el.scrollIntoView()')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.screenshot(path=f'perspective{width}.png')
                     page.get_by_text('Why test the answers separately?').click()
                     assert '72 of 112' in page.locator('#tests').inner_text()
                     evidence = page.locator('#uncertainty + .checks').inner_text()
@@ -36,6 +43,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
+                    assert page.locator('#lab a[href="/tests#perspective"]').count() == 1
                     assert page.locator('#lab a[href="/tests#uncertainty"]').count() == 1
                     assert page.locator('#lab a[href="/tests#structure"]').count() == 1
                     assert '__MIND_BUILD__' not in page.inner_text('#running-version')
