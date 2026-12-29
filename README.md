@@ -4,6 +4,8 @@ A small mind that learns words from conversation and answers in its own sentence
 
 **[Talk to it at clanker.deucebucket.com](https://clanker.deucebucket.com)** · [Test results](https://clanker.deucebucket.com/tests)
 
+[**VADUGWI math and explanation**](docs/vadugwi.md) follows a message from word forces through memory, reply selection and learning.
+
 ![The live page: a trace of the mind on the left, the chat on the right](docs/chat.png)
 
 [How Clanker thinks between turns](docs/cognitive-processes.md) covers active processes, deterministic tests and missing abilities. Open **Thoughts** and select an entry to inspect its evidence. See the [idle tests](https://clanker.deucebucket.com/tests#idle-test) for results.
