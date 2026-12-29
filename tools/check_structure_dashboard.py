@@ -34,6 +34,16 @@ def check(url):
                     page.locator('#reports').evaluate('el=>el.scrollIntoView()')
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'reports{width}.png')
+                    page.get_by_text('What changes when someone chats?').click()
+                    words = page.locator('#word-audit + p + .checks').inner_text()
+                    assert all(n in words for n in ['1,051','16,668','40,780','11,318'])
+                    page.get_by_text('Why did repetition matter?').click()
+                    school = page.locator('#school + p + .checks').inner_text()
+                    assert '80 of 96' in school and school.count('28 of 96') == 3
+                    assert '2,688 constructed histories' in page.locator('#tests').inner_text()
+                    page.locator('#school').evaluate('el=>el.scrollIntoView()')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.screenshot(path=f'school{width}.png')
                     page.get_by_text('Why test the answers separately?').click()
                     assert '72 of 112' in page.locator('#tests').inner_text()
                     evidence = page.locator('#uncertainty + .checks').inner_text()
@@ -52,6 +62,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
+                    assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
                     assert page.locator('#lab a[href="/tests#perspective"]').count() == 1
                     assert page.locator('#lab a[href="/tests#uncertainty"]').count() == 1

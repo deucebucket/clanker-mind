@@ -76,7 +76,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
-    <p class="note">Latest trials · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
+    <p class="note">Latest trials · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -187,6 +187,33 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>What counted as a match?</summary>
       <p>The check required the same speaker, feeling, negation and past reporting frame. It rejected extra intensity. Each of 48 feeling words appeared with and without “not”. The initial 24 cases went from 1 to 9 matches. The additional 72 went from 3 to 19.</p>
       <p>Both searches agreed across two versions of each question within each run and abstained on 192 unrelated questions. The passing drafts used a narrow range of wording. No draft entered live chat or training. This measures what the search can produce, before ranking or human review. <a href="https://github.com/deucebucket/clanker-mind/pull/82">Trial code</a></p>
+    </details>
+    <h3 id="word-audit">What do the word weights cover? <small>29 Dec · snapshot</small></h3>
+    <p>A read-only check of the shared word web covered 44,540 words and 1,616,787 links. All seven accumulated values stayed within their numeric bounds. Counts alone cannot tell us whether Clanker understood the word in context.</p>
+    <div class="checks">
+      <div><b>1,051</b>Words missing both a class and a phase</div>
+      <div><b>16,668</b>Words with no recorded grammatical role</div>
+      <div><b>40,780</b>Words classified only as neutral</div>
+      <div><b>11,318</b>Words recorded in the web just once</div>
+    </div>
+    <details><summary>What changes when someone chats?</summary>
+      <p>These groups overlap. A neutral reading can be appropriate, and the engine can infer roles at reading time. Each distinct content word in the first 24 content tokens gets one observation and the input’s seven values. Its stored average changes with the evidence. Class counts are separate. Phase reflects the latest classification.</p>
+      <p>In an isolated conversation, the average valence for “bicycle” moved from 207 after praise to 148 after a complaint and 102 after a theft report. Across six turns all seven averages matched the expected values after reopening the bank. An input’s mood can come from the event, even when the word itself is neutral.</p>
+      <p>The live server keeps chat out of sentence construction training. Votes go to review. A lab experiment checks how to count later words without linking every distant pair. <a href="https://github.com/deucebucket/clanker-mind/issues/97">Coverage audit</a></p>
+    </details>
+    <h3 id="school">What survived a restart? <small class="below">29 Dec · offline</small></h3>
+    <p>Clanker read complete sentences about other people. After resting and restarting, it tried to describe what a speaker had said about their own feelings. Each word was taught to one copy and left untaught in the other.</p>
+    <div class="checks">
+      <div><b>28 of 96</b>Reports with a matching draft before lessons</div>
+      <div><b>28 of 96</b>After seeing each new word transition once</div>
+      <div><b>80 of 96</b>After different sentences reinforced the same transitions</div>
+      <div><b>28 of 96</b>Untaught comparisons after reinforcement</div>
+    </div>
+    <details><summary>Why did repetition matter?</summary>
+      <p>Rest drops word transitions seen only once. Each copy studied 24 of 48 words. The first trial used three examples per word. The second used six, with two different sentences for each ending. No lesson contained a recall question or a second-person reply.</p>
+      <p>Across 2,688 constructed histories, the checks covered delays, corrections, other speakers, uncertainty and fresh chats. In each reinforced copy, 54 of 96 reports had a matching draft, including untaught words. Together the two copies reached 80 of 96 when counting only the trained side for each word. The other 16 failed a word classification check.</p>
+      <p>In a separate test, one copy studied all 48 words. Clanker generated every reply in 32 four-turn conversations with fixed user messages. It had a matching draft in 26 and chose one in zero. Across 28 simpler misses, word order and agreement with other drafts gave the winning replies their largest average advantages.</p>
+      <p>This tests a narrow grammar with familiar words. It measures whether a draft was available. <a href="https://github.com/deucebucket/clanker-mind/issues/83">Schooling trial</a></p>
     </details>
     <h3 id="uncertainty">When a speaker doubts a report <small class="below">29 Dec · experimental</small></h3>
     <div class="checks">
