@@ -13,7 +13,7 @@ use crate::company::{Company, Subject};
 use crate::deeds::Deeds;
 use crate::manner::Manner;
 use crate::tagger::{tag, Kinds, Parsed, Part};
-use crate::voice::{Fluency, Marked, Moment, Voice};
+use crate::voice::{Fluency, Marked, Moment, TurnWords, Voice};
 use crate::web::{tokenize, Web, WordId};
 
 /// What a weights file starts with, before the digit of its version.
@@ -107,7 +107,7 @@ pub struct Cue<'a> {
     /// How it read.
     pub felt: Vadugwi,
     /// The line they said it in answer to, if there was one.
-    pub earlier: Option<&'a str>,
+    pub earlier: Option<&'a TurnWords>,
     /// What the talk is about, this line included.
     pub subject: &'a Subject,
     /// How the listener feels now.
@@ -119,8 +119,12 @@ pub struct Cue<'a> {
 /// A question answered by filling the place it left open.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Filled {
-    /// The answer as a sentence.
-    pub text: String,
+    /// The word that fills the open place.
+    pub value: String,
+    /// Owner of the fact from the perspective of the questioner.
+    pub owner: Owner,
+    /// Action if this is a remembered deed.
+    pub action: Option<String>,
     /// The thing asked for.
     pub thing: String,
 }
@@ -189,7 +193,7 @@ fn unpack_facts(from: &mut Unpack<'_>) -> Option<BTreeMap<String, Fact>> {
 
 /// The sentences of a remark, each keeping its closing mark.
 fn sentences(text: &str) -> impl Iterator<Item = &str> {
-    text.split_inclusive(['.', '!', '?', ';'])
+    crate::clauses(text)
 }
 
 impl Weights {
@@ -207,14 +211,14 @@ impl Weights {
         }
     }
 
-    fn told(&mut self, who: &str, before: Option<&str>, text: &str, after: Vadugwi) {
+    fn told(&mut self, who: &str, before: Option<&TurnWords>, text: &str, after: Vadugwi) {
         let person = self.people.entry(who.to_owned()).or_default();
         person.web.learn(text, after);
         for sentence in sentences(text) {
             person.deeds.learn(&tag(sentence, &self.kinds));
         }
         if let Some(before) = before {
-            person.web.follow(before, text, after);
+            person.web.follow(&before.content, text, after);
         }
         for claim in claims(text, &self.names) {
             let fact = Fact {
@@ -403,6 +407,33 @@ impl MemoryStore {
         reading: &Reading,
         after: Vadugwi,
     ) -> io::Result<()> {
+        let prior = earlier.map(TurnWords::heard);
+        let reply = answering.map(|(said, felt)| (self.reply_words(said), felt));
+        self.hear_after(
+            who,
+            prior.as_ref(),
+            reply.as_ref().map(|(w, v)| (w, *v)),
+            text,
+            reading,
+            after,
+        )
+    }
+
+    /// Reduce a draft to the evidence needed to learn from the next turn.
+    pub fn reply_words(&self, text: &str) -> TurnWords {
+        TurnWords::reply(text, &self.all.names)
+    }
+
+    /// Learn from a live conversation after the previous text is gone.
+    pub fn hear_after(
+        &mut self,
+        who: &str,
+        earlier: Option<&TurnWords>,
+        answering: Option<(&TurnWords, Vadugwi)>,
+        text: &str,
+        reading: &Reading,
+        after: Vadugwi,
+    ) -> io::Result<()> {
         // Both count by the settled kinds: what is fresh is too little to
         // sort words by.
         let shapes = self.all.voice.shapes(text);
@@ -413,7 +444,7 @@ impl MemoryStore {
             if let Some((said, read)) = answering {
                 weights
                     .voice
-                    .reply(earlier, said, read, text, reading.felt, &weights.names);
+                    .reply_from(earlier, said, read, text, reading.felt, &weights.names);
                 weights.manner.learn(read, reading.felt);
             }
             weights.told(who, earlier, text, after);
@@ -580,13 +611,30 @@ impl MemoryStore {
     /// tied to the cue, for being tied by the listener themselves, and for
     /// a feeling that is predicted to move them toward `cue.target`.
     pub fn recall(&self, who: &str, cue: &Cue<'_>, limit: usize, params: &Params) -> Vec<Recalled> {
-        let parts = self.parse(cue.text);
+        self.recall_with(who, cue, limit, params, false)
+    }
+
+    /// Experimental recall. Combine support from distinct words by root sum
+    /// of squares. The strongest individual link still supplies provenance
+    /// and feeling. Count a personal and shared observation of it only once.
+    pub fn recall_with(
+        &self,
+        who: &str,
+        cue: &Cue<'_>,
+        limit: usize,
+        params: &Params,
+        combine: bool,
+    ) -> Vec<Recalled> {
+        let parts: Vec<_> = sentences(cue.text)
+            .flat_map(|s| self.parse(s).words)
+            .collect();
         let said: Vec<String> = tokenize(cue.text).collect();
         let gap = cue.state.distance_sq(cue.target, &FEELING).sqrt();
         let theirs = self.all.people.get(who).map(|p| &p.web);
         let mut best: BTreeMap<String, Recalled> = BTreeMap::new();
+        let mut support = BTreeMap::<String, BTreeMap<&str, f64>>::new();
         for via in &said {
-            let part = parts.words.iter().find(|t| t.word == *via).map(|t| t.part);
+            let part = parts.iter().find(|t| t.word == *via).map(|t| t.part);
             let branch = match part {
                 Some(Part::Thing) => 1.0,
                 Some(Part::Describer) => 0.8,
@@ -610,6 +658,14 @@ impl MemoryStore {
                         * if own { THEIR_OWN } else { 1.0 }
                         * (1.0 + progress)
                         / 2.0;
+                    if combine {
+                        let value = support
+                            .entry(link.word.clone())
+                            .or_default()
+                            .entry(via)
+                            .or_default();
+                        *value = value.max(strength);
+                    }
                     if best.get(&link.word).is_none_or(|b| b.strength < strength) {
                         let word = Recalled {
                             word: link.word.clone(),
@@ -621,6 +677,12 @@ impl MemoryStore {
                         best.insert(link.word, word);
                     }
                 }
+            }
+        }
+        for (word, sources) in support {
+            if sources.len() > 1 {
+                best.get_mut(&word).unwrap().strength =
+                    sources.values().map(|x| x * x).sum::<f64>().sqrt();
             }
         }
         let mut out: Vec<Recalled> = best.into_values().collect();
@@ -639,37 +701,58 @@ impl MemoryStore {
     /// does not know.
     pub fn fill(&self, who: &str, text: &str) -> Option<Filled> {
         let person = self.all.people.get(who);
-        let announced = |value: &str| match self.all.voice.marker(value) {
-            Some(marker) => format!("{marker} {value}"),
-            None => value.to_owned(),
-        };
         for sentence in sentences(text) {
             let asked = self.parse(sentence);
             if let Some((action, thing)) = person.and_then(|p| p.deeds.fill(&asked)) {
                 return Some(Filled {
-                    text: format!("You {action} {}.", announced(thing)),
+                    value: thing.to_owned(),
+                    owner: Owner::Speaker,
+                    action: Some(action.to_owned()),
                     thing: thing.to_owned(),
                 });
             }
         }
         let theirs = person.map(|p| &p.facts);
-        let (owner, thing, whole) = match ask(text)? {
-            Ask::Value(owner, thing) => (owner, thing, false),
-            Ask::Who(owner) => (owner, NAME.to_owned(), true),
+        let (owner, thing) = match ask(text)? {
+            Ask::Value(owner, thing) => (owner, thing),
+            Ask::Who(owner) => (owner, NAME.to_owned()),
             Ask::State(_) => return None,
         };
         let fact = match owner {
             Owner::Speaker => theirs.and_then(|f| f.get(&thing)),
             Owner::Listener => self.all.own.get(&thing),
         }?;
-        let (verb, value) = (&fact.verb, announced(&fact.value));
-        let text = match (owner, whole) {
-            (Owner::Speaker, true) => format!("You are {value}."),
-            (Owner::Listener, true) => format!("I am {value}."),
-            (Owner::Speaker, false) => format!("Your {thing} {verb} {value}."),
-            (Owner::Listener, false) => format!("My {thing} {verb} {value}."),
-        };
-        Some(Filled { text, thing })
+        Some(Filled {
+            value: fact.value.clone(),
+            thing,
+            owner,
+            action: None,
+        })
+    }
+
+    /// A generated answer must bind the same relationship, with the speaker
+    /// and listener exchanged. Mentioning the right word alone is ambiguous.
+    pub fn expresses(&self, fact: &Filled, draft: &str) -> bool {
+        if sentences(draft).filter(|s| !s.trim().is_empty()).count() != 1 {
+            return false;
+        }
+        let parsed = self.parse(draft);
+        if parsed.question || parsed.words.iter().any(|p| p.part == Part::Not) {
+            return false;
+        }
+        if let Some(action) = &fact.action {
+            return parsed
+                .words
+                .iter()
+                .any(|w| w.part == Part::Listener && parsed.actor.as_ref() == Some(&w.word))
+                && parsed.action.as_ref() == Some(action)
+                && parsed.things.len() == 1
+                && parsed.things[0].via.is_none()
+                && parsed.things[0].words.last() == Some(&fact.value);
+        }
+        let propositions = claims(draft, &self.all.names);
+        matches!(propositions.as_slice(), [c] if c.owner != fact.owner
+            && c.thing == fact.thing && c.value.eq_ignore_ascii_case(&fact.value))
     }
 
     /// What someone has said a thing of theirs is.
@@ -683,9 +766,27 @@ impl MemoryStore {
     /// favoured. A reply that contradicts what the mind knows of itself is
     /// left out.
     pub fn speak(&self, cue: &Cue<'_>, recalled: &[Recalled], limit: usize) -> Vec<(f64, String)> {
-        let pull = in_mind(cue, recalled);
+        self.speak_about(cue, recalled, limit, None)
+    }
+
+    /// An answer already known supplies the same open value that the
+    /// voice learned when a speaker introduced a new word.
+    pub fn speak_about(
+        &self,
+        cue: &Cue<'_>,
+        recalled: &[Recalled],
+        limit: usize,
+        fact: Option<&Filled>,
+    ) -> Vec<(f64, String)> {
+        let mut pull = in_mind(cue, recalled);
+        if let Some(fact) = fact {
+            pull.insert(fact.value.to_lowercase(), 1.0);
+        }
         let moment = self.moment(cue, &pull);
-        let mut out = self.all.voice.speak(&moment, limit * 2);
+        let mut out = self
+            .all
+            .voice
+            .speak(&moment, limit * 2, fact.map(|f| f.value.as_str()));
         out.retain(|(_, text)| {
             claims(text, &self.all.names).iter().all(|c| {
                 c.owner == Owner::Listener
@@ -696,6 +797,9 @@ impl MemoryStore {
                         .is_none_or(|f| f.value.eq_ignore_ascii_case(&c.value))
             })
         });
+        if let Some(fact) = fact {
+            out.retain(|(_, draft)| self.expresses(fact, draft));
+        }
         out.truncate(limit);
         out
     }

@@ -3,7 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use clanker_dynamics::{express, receive, solve, ContagionEstimator, Params, Reach};
-use clanker_memory::{Cue, Fluency, Marked, MemoryStore, OpenError, Recalled, Subject};
+use clanker_memory::{Cue, Fluency, Marked, MemoryStore, OpenError, Recalled, Subject, TurnWords};
 use clanker_vadugwi::{Raw, Reading, Vadugwi};
 
 use crate::saved::{self, Person, Saved};
@@ -226,6 +226,8 @@ impl Composed {
 pub struct Reply {
     /// What it says back. `None` when it has learned no way to answer.
     pub said: Option<Composed>,
+    /// Operation or unresolved numerical evidence for this turn.
+    pub calculation: Option<String>,
     /// The thing it was asked for, when `said` fills the place a question
     /// left open with something the mind knows.
     pub filled: Option<String>,
@@ -258,17 +260,17 @@ pub enum Side {
 
 /// The last exchange with someone: held while they talk, never written.
 struct Last {
-    /// What they said.
-    text: String,
+    /// Which words they used.
+    heard: TurnWords,
     /// What the mind answered, and how that read.
-    told: Option<(String, Vadugwi)>,
+    told: Option<(TurnWords, Vadugwi)>,
     /// What the talk is about.
     subject: Subject,
     /// The same, from what the mind heard and said itself and not from what
     /// it was told had been said. Only this is learned from.
     seen: Subject,
     /// What it said to them of late, and how freshly: 1 when just said.
-    lately: BTreeMap<String, f64>,
+    lately: BTreeMap<BTreeSet<String>, f64>,
     /// Whether the mind was there. What it was only told of is not learned
     /// from: it cannot know that those were its own words.
     witnessed: bool,
@@ -291,6 +293,7 @@ pub struct Mind<R: Reader> {
     people: BTreeMap<String, Person>,
     last: BTreeMap<String, Last>,
     composing: bool,
+    numbers: crate::numbers::Numbers,
 }
 
 impl<R: Reader> Mind<R> {
@@ -318,6 +321,7 @@ impl<R: Reader> Mind<R> {
             own: disposition.baseline,
             estimator: ContagionEstimator::new(),
             people: BTreeMap::new(),
+            numbers: Default::default(),
         });
         let mut mind = Self {
             reader,
@@ -330,6 +334,7 @@ impl<R: Reader> Mind<R> {
             estimator: saved.estimator,
             own: saved.own,
             people: saved.people,
+            numbers: saved.numbers,
             last: BTreeMap::new(),
             composing: true,
         };
@@ -431,7 +436,7 @@ impl<R: Reader> Mind<R> {
             text,
             subject: &subject,
             felt: heard.felt,
-            earlier: earlier.map(|(said, _)| said.as_str()),
+            earlier: earlier.map(|(said, _)| said),
             state: speaker,
             target,
         };
@@ -439,6 +444,7 @@ impl<R: Reader> Mind<R> {
         let mut drafts = Vec::new();
         let mut filled = None;
         let mut wanted = None;
+        let calculation = self.numbers.resolve(text);
         if self.composing {
             let best = solve(
                 speaker,
@@ -448,24 +454,23 @@ impl<R: Reader> Mind<R> {
                 &self.listener_params,
             );
             wanted = Some(best.message);
-            // Something asked for and known is the answer, however it lands.
-            if let Some(answer) = self.store.fill(who, text) {
-                drafts.push(self.draft(speaker, heard.felt, 0.0, answer.text)?);
-                filled = Some(answer.thing);
+            if let Some(calc) = &calculation {
+                if let Some(value) = &calc.value {
+                    drafts.push(self.weighed(speaker, &cue, 0.0, value.clone())?);
+                }
             } else {
-                for (fit, text) in self.store.speak(&cue, &recalled, DRAFTS) {
-                    let draft = self.weighed(speaker, &cue, fit, text)?;
-                    drafts.push(draft);
-                }
-                for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
-                    draft.agrees = agrees;
-                }
+                let answer = self.store.fill(who, text);
+                drafts = self.compose(&cue, &recalled, answer.as_ref())?;
+                filled = answer.map(|a| a.thing);
             }
         }
         let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
         if filled.is_none() {
             for draft in &mut drafts {
-                draft.repeats = lately.get(&draft.text).copied().unwrap_or(0.0);
+                draft.repeats = lately
+                    .get(&TurnWords::vocabulary(&draft.text))
+                    .copied()
+                    .unwrap_or(0.0);
             }
         }
         let said = drafts
@@ -475,10 +480,10 @@ impl<R: Reader> Mind<R> {
         let witnessed = last.as_ref().filter(|l| l.witnessed);
         let answering = witnessed
             .and_then(|l| l.told.as_ref())
-            .map(|(said, read)| (said.as_str(), *read));
-        let earlier = witnessed.map(|l| l.text.as_str());
+            .map(|(said, read)| (said, *read));
+        let earlier = witnessed.map(|l| &l.heard);
         self.store
-            .hear(who, earlier, answering, text, &heard, speaker)?;
+            .hear_after(who, earlier, answering, text, &heard, speaker)?;
         let mut minded = self.store.talk_about(&subject);
         minded.truncate(IN_SUBJECT);
         lately.values_mut().for_each(|fresh| *fresh *= STALE);
@@ -486,7 +491,7 @@ impl<R: Reader> Mind<R> {
         if let Some(said) = &said {
             subject.hear(&said.text);
             seen.hear(&said.text);
-            lately.insert(said.text.clone(), 1.0);
+            lately.insert(TurnWords::vocabulary(&said.text), 1.0);
         }
         self.last.insert(
             who.to_owned(),
@@ -494,14 +499,17 @@ impl<R: Reader> Mind<R> {
                 subject,
                 seen,
                 lately,
-                text: text.to_owned(),
-                told: said.as_ref().map(|s| (s.text.clone(), s.reading)),
+                heard: TurnWords::heard(text),
+                told: said
+                    .as_ref()
+                    .map(|s| (self.store.reply_words(&s.text), s.reading)),
                 witnessed: true,
             },
         );
         self.save()?;
 
         Ok(Reply {
+            calculation: calculation.map(|c| c.trace),
             said,
             filled,
             drafts,
@@ -513,6 +521,38 @@ impl<R: Reader> Mind<R> {
             speaker,
             own: self.own,
         })
+    }
+
+    /// Draft from a fixed cue without learning. Allows paired experiments
+    /// against exactly the same weights. Excludes fact filling and repetition.
+    pub fn weigh_recalled(
+        &mut self,
+        cue: &Cue<'_>,
+        recalled: &[Recalled],
+    ) -> io::Result<Vec<Composed>> {
+        self.compose(cue, recalled, None)
+    }
+
+    fn compose(
+        &mut self,
+        cue: &Cue<'_>,
+        recalled: &[Recalled],
+        answer: Option<&clanker_memory::Filled>,
+    ) -> io::Result<Vec<Composed>> {
+        let speaker = cue.state;
+        let mut drafts = Vec::new();
+        for (fit, text) in self.store.speak_about(cue, recalled, DRAFTS, answer) {
+            let draft = self.weighed(speaker, cue, fit, text)?;
+            drafts.push(draft);
+        }
+        // A known word is enough when no learned phrasing expresses the fact.
+        if let Some(a) = answer.filter(|_| drafts.is_empty()) {
+            drafts.push(self.weighed(speaker, cue, 0.0, a.value.clone())?);
+        }
+        for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
+            draft.agrees = agrees;
+        }
+        Ok(drafts)
     }
 
     /// Where a reply should leave someone: at the mind's own baseline, but
@@ -636,7 +676,7 @@ impl<R: Reader> Mind<R> {
     /// nothing.
     pub fn join(&mut self, who: &str, lines: &[(Side, &str)]) -> io::Result<()> {
         let mut last = Last {
-            text: String::new(),
+            heard: TurnWords::default(),
             told: None,
             subject: Subject::default(),
             seen: Subject::default(),
@@ -648,9 +688,9 @@ impl<R: Reader> Mind<R> {
             last.subject.hear(text);
             match side {
                 Side::Mind => {
-                    last.told = Some((text.to_owned(), felt));
+                    last.told = Some((self.store.reply_words(text), felt));
                     last.lately.values_mut().for_each(|fresh| *fresh *= STALE);
-                    last.lately.insert(text.to_owned(), 1.0);
+                    last.lately.insert(TurnWords::vocabulary(text), 1.0);
                 }
                 Side::Them => {
                     let held = self.people.get(who);
@@ -660,7 +700,7 @@ impl<R: Reader> Mind<R> {
                         last_heard: felt,
                     };
                     self.people.insert(who.to_owned(), person);
-                    last.text = text.to_owned();
+                    last.heard = TurnWords::heard(text);
                 }
             }
         }
@@ -816,6 +856,7 @@ impl<R: Reader> Mind<R> {
             own: self.own,
             estimator: self.estimator.clone(),
             people: self.people.clone(),
+            numbers: self.numbers.clone(),
         };
         saved::save(&self.state_path, &saved, self.durable)
     }

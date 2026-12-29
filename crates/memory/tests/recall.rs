@@ -122,19 +122,24 @@ fn three_hundred_people_get_their_own_answers() {
         truth.push((who, name, work, made));
     }
     for (who, name, work, made) in truth {
-        let ask = |q: &str| {
-            store
-                .fill(&who, q)
-                .unwrap_or_else(|| panic!("{who}: {q}"))
-                .text
-        };
-        assert_eq!(ask("What is my name?"), format!("Your name is {name}."));
-        assert_eq!(ask("who am i"), format!("You are {name}."));
-        assert_eq!(
-            ask("What is my brother?"),
-            format!("Your brother is a {work}.")
-        );
-        assert_eq!(ask("What did I build?"), format!("You built a {made}."));
+        let ask = |q: &str| store.fill(&who, q).unwrap_or_else(|| panic!("{who}: {q}"));
+        for (q, value, spoken) in [
+            ("What is my name?", name, format!("Your name is {name}.")),
+            ("who am i", name, format!("You are {name}.")),
+            (
+                "What is my brother?",
+                work,
+                format!("Your brother is a {work}."),
+            ),
+            ("What did I build?", made, format!("You built a {made}.")),
+        ] {
+            let fact = ask(q);
+            assert_eq!(fact.value, value);
+            assert!(store.expresses(&fact, &spoken), "{q} {spoken}");
+            assert!(!store.expresses(&fact, "I am somebody else."));
+            assert!(!store.expresses(&fact, &format!("{spoken} Something else.")));
+            assert!(!store.expresses(&fact, &spoken.replace('.', "?")));
+        }
         assert_eq!(store.fill(&who, "What is my sister?"), None);
         assert_eq!(
             store.fill(&who, "What is your name?"),
@@ -198,4 +203,106 @@ fn what_comes_to_mind_leans_toward_what_helps() {
     let words: Vec<&str> = recalled.iter().map(|r| r.word.as_str()).collect();
     assert_eq!(words, ["mended", "proud", "ruin", "split"]);
     assert!(recalled.iter().all(|r| r.via == "statue" && !r.theirs));
+}
+
+/// Overlapping neighborhoods, unseen cues, repeated cues and two copies
+/// of the same evidence. Compare before and after a weights round trip.
+#[test]
+fn corroboration_counts_distinct_sources_once() {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("corroborate.words");
+    let mut store = open("corroborate");
+    for n in 0..48 {
+        for k in 0..12 {
+            let text = format!("left{n} right{n} joint{n}");
+            let felt = feeling(35 + 15 * k);
+            store
+                .hear("witness", None, None, &text, &felt.into(), felt)
+                .unwrap();
+            store.read(&format!("left{n} solo{n}"), &felt.into());
+            store.read(&format!("right{n} other{n}"), &felt.into());
+        }
+    }
+    let check = |store: &MemoryStore| {
+        let mut results = vec![];
+        for n in 0..48 {
+            for who in ["witness", "newcomer"] {
+                for v in [24, 128, 232] {
+                    let subject = Subject::default();
+                    let recall = |text: &str, combine, limit| {
+                        let cue = Cue {
+                            text,
+                            subject: &subject,
+                            earlier: None,
+                            felt: feeling(v),
+                            state: feeling(v),
+                            target: Vadugwi::NEUTRAL,
+                        };
+                        store.recall_with(who, &cue, limit, &Params::default(), combine)
+                    };
+                    for text in [
+                        format!("unmet{n}"),
+                        format!("left{n}"),
+                        format!("left{n} left{n} left{n}"),
+                    ] {
+                        assert_eq!(recall(&text, true, 12), recall(&text, false, 12));
+                    }
+                    let text = format!("left{n} right{n}");
+                    let baseline = recall(&text, false, 12);
+                    let joint = recall(&text, true, 12);
+                    assert_eq!(joint.len(), baseline.len());
+                    assert_eq!(recall(&text, true, 0).len(), 0);
+                    assert_eq!(recall(&text, true, 1), joint[..1]);
+                    assert!(joint.windows(2).all(|w| w[0].strength >= w[1].strength));
+                    for item in &joint {
+                        let one = baseline.iter().find(|b| b.word == item.word).unwrap();
+                        assert_eq!(
+                            (&item.via, item.feeling, item.theirs),
+                            (&one.via, one.feeling, one.theirs)
+                        );
+                        if item.word == format!("joint{n}") {
+                            // With no gap to the target, both of these
+                            // off-target links are fully damped. Combining
+                            // them must not invent any support.
+                            if v == 128 {
+                                assert_eq!((one.strength, item.strength), (0.0, 0.0));
+                            } else {
+                                assert!(item.strength > one.strength && one.strength > 0.0);
+                            }
+                            assert!(item.strength <= one.strength * 2f64.sqrt() + 1e-12);
+                        } else {
+                            assert_eq!(item.strength, one.strength);
+                        }
+                    }
+                    assert!(joint.iter().any(|r| r.word == format!("joint{n}")));
+                    results.push(joint);
+                }
+            }
+        }
+        results
+    };
+    let before = check(&store);
+    store.settle().unwrap();
+    assert_eq!(before, check(&MemoryStore::open(path).unwrap()));
+}
+
+#[test]
+fn punctuation_and_direction_are_distinct_from_word_overlap() {
+    let store = open("roles");
+    for n in 0..500 {
+        let (a, b) = (format!("person{n}"), format!("object{n}"));
+        for mark in [".", "!", "?", "?!", ";", "…", "。", "！", "？"] {
+            let text = format!("The {a} moved the {b}{mark} The {b} moved the {a}.");
+            let frames: Vec<_> = clanker_memory::clauses(&text)
+                .map(|s| store.parse(s))
+                .collect();
+            assert_eq!(frames.len(), 2);
+            for (f, actor, obj) in [(&frames[0], &a, &b), (&frames[1], &b, &a)] {
+                assert_eq!(f.actor.as_ref(), Some(actor));
+                assert_eq!(f.action.as_deref(), Some("moved"));
+                assert_eq!(f.things[0].words.last(), Some(obj));
+            }
+        }
+    }
+    let parts: Vec<_> = clanker_memory::clauses("Dr. Lee measured 3.14. “Ready?!” Next.").collect();
+    assert_eq!(parts, ["Dr. Lee measured 3.14.", "“Ready?!”", "Next."]);
 }

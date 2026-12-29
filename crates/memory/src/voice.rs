@@ -20,7 +20,7 @@ use clanker_vadugwi::Vadugwi;
 use crate::claims::{claims, Names, Owner, NAME};
 use crate::codec::{placed, places, Pack, Unpack};
 use crate::manner::band;
-use crate::passages::full_stop_ends;
+
 use crate::shape::{Before, Kind as Sort, Shape, Used, OWN_KIND, SORTABLE};
 use crate::tone::Tone;
 use crate::web::is_small;
@@ -341,6 +341,58 @@ pub(crate) struct Changes {
     listened: Vec<(Token, Token, f32)>,
 }
 
+/// Unordered word evidence for the next turn. A reply also supplies
+/// a set of word links for learning what follows it. No offsets, text,
+/// occurrence order or sentence boundaries are retained.
+#[derive(Default, Debug, PartialEq, Eq)]
+pub struct TurnWords {
+    words: BTreeSet<String>,
+    links: BTreeSet<(String, String)>,
+    questions: BTreeSet<String>,
+    value: Option<String>,
+    pub(crate) content: BTreeSet<String>,
+}
+
+impl TurnWords {
+    /// Unique words, without their positions. Used to detect repetition.
+    pub fn vocabulary(text: &str) -> BTreeSet<String> {
+        parse(text)
+            .into_iter()
+            .flat_map(|(words, _)| words.into_iter().map(|w| w.low))
+            .collect()
+    }
+    /// A speaker's earlier context needs no links within the line.
+    pub fn heard(text: &str) -> Self {
+        Self {
+            words: Self::vocabulary(text),
+            content: crate::web::tokenize(text)
+                .take(crate::web::TIED_AT_ONCE)
+                .collect(),
+            ..Self::default()
+        }
+    }
+    pub(crate) fn reply(text: &str, names: &Names) -> Self {
+        let mut result = Self {
+            value: given(text, names),
+            ..Self::default()
+        };
+        for (sentence, kind) in parse(text) {
+            result.words.extend(sentence.iter().map(|w| w.low.clone()));
+            result.links.extend(
+                sentence
+                    .windows(2)
+                    .map(|p| (p[0].low.clone(), p[1].low.clone())),
+            );
+            if kind == 1 {
+                if let Some(w) = sentence.last() {
+                    result.questions.insert(w.low.clone());
+                }
+            }
+        }
+        result
+    }
+}
+
 /// What a reply is being put together for.
 pub(crate) struct Moment<'a> {
     /// What was said.
@@ -348,7 +400,7 @@ pub(crate) struct Moment<'a> {
     /// How it read.
     pub felt: Vadugwi,
     /// The line it was said in answer to.
-    pub earlier: Option<&'a str>,
+    pub earlier: Option<&'a TurnWords>,
     /// A bonus for words that belong to the moment.
     pub pull: &'a HashMap<String, f64>,
     /// The mind's own name.
@@ -366,7 +418,6 @@ struct Spoken {
 /// closed each (a sentence with no closing mark counts as `.`).
 fn parse(text: &str) -> Vec<(Vec<Spoken>, usize)> {
     let mut out = Vec::new();
-    let mut start = 0;
     let mut push = |piece: &str, kind: usize| {
         let mut words: Vec<Spoken> = Vec::new();
         let mut comma = false;
@@ -388,17 +439,16 @@ fn parse(text: &str) -> Vec<(Vec<Spoken>, usize)> {
             out.push((words, kind));
         }
     };
-    for (at, c) in text.char_indices() {
-        let Some(kind) = ENDS.iter().position(|&e| e == c) else {
-            continue;
+    for span in crate::clauses(text) {
+        let kind = if span.contains(['?', '？']) {
+            1
+        } else if span.contains(['!', '！']) {
+            2
+        } else {
+            0
         };
-        if c == '.' && !full_stop_ends(text, at) {
-            continue;
-        }
-        push(&text[start..at], kind);
-        start = at + c.len_utf8();
+        push(span, kind);
     }
-    push(&text[start..], 0);
     out
 }
 
@@ -545,7 +595,27 @@ impl Voice {
         reads: Vadugwi,
         names: &Names,
     ) {
-        let value = given(before, names);
+        let earlier = earlier.map(TurnWords::heard);
+        self.reply_from(
+            earlier.as_ref(),
+            &TurnWords::reply(before, names),
+            felt,
+            text,
+            reads,
+            names,
+        )
+    }
+
+    pub fn reply_from(
+        &mut self,
+        earlier: Option<&TurnWords>,
+        before: &TurnWords,
+        felt: Vadugwi,
+        text: &str,
+        reads: Vadugwi,
+        names: &Names,
+    ) {
+        let value = &before.value;
         let own = own_name(text, names);
         let (mut a, mut b) = (TURN, TURN);
         let mut used: BTreeSet<Token> = BTreeSet::new();
@@ -576,11 +646,9 @@ impl Voice {
         }
         self.step(&mut a, &mut b, STOP, false, false);
 
-        for text in [Some(before), earlier].into_iter().flatten() {
-            for (sentence, _) in parse(text) {
-                for word in &sentence {
-                    self.intern(&word.low);
-                }
+        for source in [Some(before), earlier].into_iter().flatten() {
+            for word in &source.words {
+                self.intern(word);
             }
         }
         self.replies += 1;
@@ -590,7 +658,8 @@ impl Voice {
             self.tones[token as usize][ANSWERED].add(felt);
             self.usual_tones[ANSWERED].add(felt);
         }
-        for token in self.spoken(before) {
+        for word in &before.words {
+            let token = self.ids[word];
             self.tones[token as usize][DREW].add(reads);
             self.usual_tones[DREW].add(reads);
         }
@@ -599,7 +668,20 @@ impl Voice {
             self.paired[(pair ^ PAIR) as usize].1 += 1;
             used.insert(pair);
         }
-        let mut cues = self.cues_of(before, felt, value.as_deref(), false);
+        let symbol = |w: &String| {
+            if value.as_ref() == Some(w) {
+                VALUE
+            } else {
+                self.ids[w]
+            }
+        };
+        let mut cues = BTreeSet::from([(band(felt), FEELING)]);
+        cues.extend(before.words.iter().map(|w| (symbol(w), ALONE)));
+        cues.extend(before.links.iter().map(|(a, b)| (symbol(a), symbol(b))));
+        if !before.questions.is_empty() {
+            cues.insert((2, ALONE));
+            cues.extend(before.questions.iter().map(|w| (symbol(w), 2)));
+        }
         cues.extend(self.cues_before(earlier));
         for cue in cues {
             *self.cues.entry(cue).or_default() += 1;
@@ -745,11 +827,11 @@ impl Voice {
     }
 
     /// The words of the line before a remark, as cues.
-    fn cues_before(&self, earlier: Option<&str>) -> BTreeSet<(Token, Token)> {
-        let sentences = earlier.map(parse).unwrap_or_default();
-        let words = sentences.iter().flat_map(|(sentence, _)| sentence);
-        let mut cues: BTreeSet<_> = words
-            .filter_map(|w| Some((*self.ids.get(&w.low)?, EARLIER)))
+    fn cues_before(&self, earlier: Option<&TurnWords>) -> BTreeSet<(Token, Token)> {
+        let mut cues: BTreeSet<_> = earlier
+            .into_iter()
+            .flat_map(|e| &e.words)
+            .filter_map(|w| Some((*self.ids.get(w)?, EARLIER)))
             .collect();
         if !cues.is_empty() {
             cues.insert(ANY_EARLIER);
@@ -1313,23 +1395,6 @@ impl Voice {
         Some(voice)
     }
 
-    /// The word that announces `thing` most often ("a", "the"), if it is
-    /// usually announced.
-    pub fn marker(&self, thing: &str) -> Option<&str> {
-        let thing = *self.ids.get(&thing.to_lowercase())?;
-        let after = |b: Token| {
-            let step = self.one.get(&b).and_then(|f| f.next.get(&thing));
-            step.map_or(0, |s| s.count)
-        };
-        let all: u32 = self.one.keys().map(|&b| after(b)).sum();
-        ["a", "an", "the"]
-            .into_iter()
-            .filter_map(|m| Some((after(*self.ids.get(m)?), m)))
-            .max()
-            .filter(|&(n, _)| n > 0 && n * 3 >= all)
-            .map(|(_, m)| m)
-    }
-
     /// Weights held: word orders, and answering ties.
     pub fn size(&self) -> (usize, usize) {
         (
@@ -1827,7 +1892,12 @@ impl Voice {
 
     /// Up to `limit` replies to a moment with how well each answers it,
     /// best first.
-    pub fn speak(&self, moment: &Moment<'_>, limit: usize) -> Vec<(f64, String)> {
+    pub fn speak(
+        &self,
+        moment: &Moment<'_>,
+        limit: usize,
+        bound: Option<&str>,
+    ) -> Vec<(f64, String)> {
         struct Path<'a> {
             tokens: Vec<Token>,
             given: f64,
@@ -1845,7 +1915,9 @@ impl Voice {
             kinds: [Kind; 2],
             pulled: bool,
         }
-        let value = given(moment.text, moment.names);
+        let value = bound
+            .map(str::to_lowercase)
+            .or_else(|| given(moment.text, moment.names));
         let gains = Gains::new(self, moment, value.as_deref());
         let heard = self.hears(moment);
         let conversing = !gains.cues.is_empty();
@@ -2027,7 +2099,12 @@ impl Voice {
         }
         done.truncate(limit);
         done.into_iter()
-            .map(|(score, tokens)| (score, self.write(&tokens, value.as_deref(), moment)))
+            .map(|(score, tokens)| {
+                (
+                    score,
+                    self.write(&tokens, bound.or(value.as_deref()), moment),
+                )
+            })
             .collect()
     }
 
@@ -2089,7 +2166,11 @@ mod tests {
             own_name: Some("Clanker"),
             names: &Names::new(),
         };
-        voice.speak(&moment, 3).into_iter().map(|d| d.1).collect()
+        voice
+            .speak(&moment, 3, None)
+            .into_iter()
+            .map(|d| d.1)
+            .collect()
     }
 
     /// Five hundred words that each answer glad or sorry remarks, and five

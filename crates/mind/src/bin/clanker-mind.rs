@@ -10,7 +10,7 @@
 //! An empty mind first learns from the `--talk` file (one turn per line, a
 //! blank line between conversations) and then from the `--book`.
 //!
-//! With `--log` each remark and its reply are written to a file for that day in
+//! With `--log` only numerical turn diagnostics are written to a daily file in
 //! the folder, for whoever runs the server to check. The mind never reads it.
 //!
 //! With `--rate` the owner can say which replies were good and which words were
@@ -49,8 +49,8 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use clanker_mind::{
-    mask, Audit, Composed, Disposition, EngineProcess, Meter, Mind, Rating, Ratings, Reply, Side,
-    Tally, Usage, Version, KEPT,
+    Audit, Composed, Disposition, EngineProcess, Meter, Mind, Rating, Ratings, Reply, Side, Tally,
+    Usage, Version, KEPT,
 };
 use clanker_vadugwi::Vadugwi;
 
@@ -510,7 +510,7 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             let Some(rating) = Rating::parse(&body) else {
                 return respond(stream, "400 Bad Request", "text/plain", "not a rating");
             };
-            match hold(ratings).rate(&rating, &shared.version, quote)? {
+            match hold(ratings).rate(&rating, &shared.version)? {
                 Some(_) => respond(stream, "200 OK", "text/plain", "kept"),
                 None => respond(
                     stream,
@@ -558,11 +558,17 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
                 )
             }));
             let id = match (&shared.ratings, &reply.said) {
-                (Some(ratings), Some(said)) => hold(ratings).said(text, &said.text).to_string(),
+                (Some(ratings), Some(said)) => hold(ratings).said(&said.text).to_string(),
                 _ => "null".to_owned(),
             };
+            let structure=list(clanker_memory::clauses(text).map(|span|{
+                let frame=mind.memory().parse(span);
+                let punctuation:String=span.chars().filter(|c|c.is_ascii_punctuation() || "。？！…".contains(*c)).collect();
+                let targets=list(frame.things.iter().filter_map(|t|t.words.last().map(|w|quote(w))));
+                format!("{{\"actor\":{},\"action\":{},\"targets\":{targets},\"marks\":{},\"question\":{}}}",quote(frame.actor.as_deref().unwrap_or("")),quote(frame.action.as_deref().unwrap_or("")),quote(&punctuation),frame.question)
+            }));
             let json = format!(
-                "{{\"id\":{id},\"parts\":{parts},\"used\":{},\"reply\":{},\"state\":{}}}",
+                "{{\"structure\":{structure},\"id\":{id},\"parts\":{parts},\"used\":{},\"reply\":{},\"state\":{}}}",
                 usage(&used),
                 reply_json(&reply),
                 state(&mind, &shared.version, public, Some(&who))
@@ -570,14 +576,12 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             drop(mind);
             if let Some(audit) = &shared.audit {
                 let line = format!(
-                    "{},\"id\":{id},\"name\":{},\"visitor\":{},\"heard\":{},\"reading\":{},\"said\":{},\"drafts\":{},\"used\":{}",
+                    "{},\"id\":{id},\"input_words\":{},\"reading\":{},\"reply_words\":{},\"draft_count\":{},\"used\":{}",
                     shared.version.fields(),
-                    quote(shown(&who, public)),
-                    quote(&mask(&key)),
-                    quote(text),
+                    text.split_whitespace().count(),
                     coord(reply.heard.felt),
-                    reply.said.as_ref().map_or("null".to_owned(), draft),
-                    list(reply.drafts.iter().map(|d| quote(&d.text))),
+                    reply.said.as_ref().map_or(0, |d| d.text.split_whitespace().count()),
+                    reply.drafts.len(),
                     usage(&used)
                 );
                 // A full disk must not stop it from answering.
@@ -610,20 +614,11 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             };
             drop(mind);
             if let Some(audit) = shared.audit.as_ref().filter(|_| done) {
-                let what = if path == "/new" {
-                    "\"began\":true".to_owned()
-                } else {
-                    let said = lines.iter().map(|&(side, said)| {
-                        let by = if side == Side::Mind { "mind" } else { "them" };
-                        format!("[{},{}]", quote(by), quote(said))
-                    });
-                    format!("\"handed_back\":{}", list(said))
-                };
                 let line = format!(
-                    "{},\"name\":{},\"visitor\":{},{what}",
+                    "{},\"began\":{},\"history_lines\":{}",
                     shared.version.fields(),
-                    quote(shown(&who, public)),
-                    quote(&mask(&key))
+                    path == "/new",
+                    lines.len()
                 );
                 if let Err(e) = audit.write(&line) {
                     eprintln!("a chat was not logged: {e}");
@@ -788,7 +783,8 @@ fn reply_json(r: &Reply) -> String {
             .map(|(word, share)| format!("{{\"word\":{},\"share\":{share:.4}}}", quote(word))),
     );
     format!(
-        "{{\"heard\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}}}",
+        "{{\"calculation\":{},\"heard\":{},\"speaker\":{},\"own\":{},\"wanted\":{},\"said\":{},\"filled\":{},\"recalled\":{recalled},\"minded\":{minded},\"drafts\":{}}}",
+        r.calculation.as_ref().map_or("null".to_owned(), |c| quote(c)),
         coord(r.heard.felt),
         coord(r.speaker),
         coord(r.own),

@@ -65,7 +65,7 @@ pub(crate) struct Web {
 pub(crate) const TIP_WEIGHT: u32 = 8;
 /// Words of one sentence tied to one another; the rest of a very long
 /// sentence is not one moment.
-const TIED_AT_ONCE: usize = 24;
+pub(crate) const TIED_AT_ONCE: usize = 24;
 
 /// Words that hold a sentence together without saying what it is about.
 /// They are left out of the web: "the" has been in the room for everything,
@@ -115,12 +115,18 @@ impl Web {
     /// Tie what was just said to what the same person said before it, with
     /// how things stand now: "it split" and then "I fixed it" leaves the
     /// split tied to the fixing, and to how that felt.
-    pub fn follow(&mut self, before: &str, text: &str, felt: Vadugwi) {
+    pub fn follow(
+        &mut self,
+        before: &std::collections::BTreeSet<String>,
+        text: &str,
+        felt: Vadugwi,
+    ) {
         let one = Weight {
             count: 1,
             felt: felt.to_raw().map(|x| x as f32),
         };
-        let (earlier, now) = (self.distinct(before), self.distinct(text));
+        let earlier: Vec<_> = before.iter().map(|w| self.intern(w.clone())).collect();
+        let now = self.distinct(text);
         for &a in &earlier {
             for &b in &now {
                 if a != b && !(earlier.contains(&b) && now.contains(&a)) {

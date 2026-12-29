@@ -36,10 +36,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for line in before.iter().chain([&row[3]]) {
             subject.hear(line);
         }
+        let prior = before.last().map(|s| clanker_memory::TurnWords::heard(s));
         let cue = Cue {
             text: row[3],
             felt: reading.felt,
-            earlier: before.last().copied(),
+            earlier: prior.as_ref(),
             subject: &subject,
             state: reading.felt,
             target: Vadugwi::NEUTRAL,

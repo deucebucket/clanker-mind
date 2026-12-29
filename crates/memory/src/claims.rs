@@ -110,8 +110,8 @@ fn words(sentence: &str) -> Vec<Word> {
 
 /// The sentences of a remark, each with whether it closes as a question.
 fn split(text: &str) -> impl Iterator<Item = (Vec<Word>, bool)> + '_ {
-    text.split_inclusive(['.', '!', '?', '\n'])
-        .map(|s| (words(s), s.trim_end().ends_with('?')))
+    crate::clauses(text)
+        .map(|s| (words(s), s.contains(['?', '？'])))
         .filter(|(w, _)| !w.is_empty())
 }
 

@@ -27,7 +27,7 @@ mod web;
 
 pub use claims::{Ask, Owner};
 pub use company::Subject;
-pub use passages::passages;
+pub use passages::{clauses, passages};
 pub use store::{Cue, Entry, Filled, Link, MemoryStore, OpenError, Recalled};
 pub use tagger::{tag, Kinds, Parsed, Part, Phrase, Tagged};
-pub use voice::{Fluency, Marked};
+pub use voice::{Fluency, Marked, TurnWords};

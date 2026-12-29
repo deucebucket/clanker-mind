@@ -666,3 +666,63 @@ fn a_draft_counts_for_more_when_the_others_say_the_same() {
     let mean = |x: &[f64]| x.iter().sum::<f64>() / x.len() as f64;
     assert!(mean(&sorry) > 2.0 * mean(&other), "{drafts:?}");
 }
+
+/// Without a voice the value stands alone. With a voice that has learned
+/// how another speaker's name is used, it can say a name never in the lessons.
+#[test]
+fn facts_take_their_phrasing_from_experience() {
+    let path = fresh("grounded.words");
+    let mut mind = open(&path, Disposition::HALF_FULL, false);
+    mind.hear("first", "My name is Orion.").unwrap();
+    let reply = mind.hear("first", "Who am I?").unwrap();
+    assert_eq!(reply.said.unwrap().text, "Orion");
+    let calm = clanker_vadugwi::Reading::from(clanker_vadugwi::Vadugwi::NEUTRAL);
+    for _ in 0..40 {
+        for name in ["Robin", "Priya", "Ana", "Ken"] {
+            mind.overhear(&[
+                (&format!("My name is {name}."), &calm),
+                (&format!("Your name is {name}."), &calm),
+            ]);
+        }
+        mind.overhear(&[("Who am I?", &calm), ("Your name is Terry.", &calm)]);
+    }
+    mind.close().unwrap();
+    let mut mind = open(&path, Disposition::HALF_FULL, false);
+    for i in 0..40 {
+        let who = format!("person{i}");
+        let name = format!("Orion{i}");
+        mind.hear(&who, "My name is Robin.").unwrap();
+        mind.hear(&who, &format!("My name is {name}.")).unwrap();
+        let reply = mind.hear(&who, "Who am I?").unwrap();
+        assert!(reply.drafts.iter().all(|d| d.text.contains(&name)));
+        assert_eq!(reply.said.unwrap().text, format!("Your name is {name}."));
+    }
+}
+
+#[test]
+fn names_operations_and_roles_survive_without_transcripts() {
+    let path = fresh("bindings.words");
+    let mut mind = open(&path, Disposition::EVEN, false);
+    mind.hear("a", "My name is Jerry.").unwrap();
+    mind.hear("b", "My name is Brian.").unwrap();
+    mind.hear("a", "What is the square root of 81 = 9").unwrap();
+    mind.hear("b", "2 zorb 2 = 4").unwrap();
+    assert!(mind.hear("b", "3 zorb 7?").unwrap().said.is_none());
+    mind.hear("a", "2 zorb 3 = 5").unwrap();
+    mind.close().unwrap();
+    let mut mind = open(&path, Disposition::HALF_EMPTY, false);
+    for (who, question, value) in [
+        ("a", "Who am I?", "Jerry"),
+        ("b", "What is my name?", "Brian"),
+        ("a", "6 zorb 7?", "13"),
+        ("b", "What is the square root of 69?", "≈ 8.30662386"),
+        ("a", "[a a b a]", "4"),
+        ("b", "15/10", "3/2"),
+    ] {
+        let reply = mind.hear(who, question).unwrap();
+        assert!(reply.said.unwrap().text.contains(value), "{question}");
+    }
+    mind.hear("a", "My name is Alex.").unwrap();
+    assert_eq!(mind.memory().fact("b", "name"), Some("Brian"));
+    assert_eq!(mind.memory().fact("a", "name"), Some("Alex"));
+}

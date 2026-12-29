@@ -1,8 +1,5 @@
-//! What was said and answered, one line each, for whoever runs the server to
-//! check how the mind behaves.
-//!
-//! The mind never reads this. It is kept apart from the memory, one file for
-//! each day, readable by the owner alone, and thrown away after [`KEPT`] days.
+//! Daily numerical diagnostics. The server omits names, keys, chat text and
+//! drafts. Keep the original filenames so older logs still expire on schedule.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -10,18 +7,18 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Days a chat is kept. The page tells visitors this number.
+/// Days diagnostics are kept. The page tells visitors this number.
 pub const KEPT: u64 = 90;
 
 /// Bytes one day may take, so that nobody can fill the disk by talking.
 const MOST: u64 = 50 << 20;
 
-/// The folder chats are written to.
+/// The folder diagnostics are written to.
 #[derive(Debug)]
 pub struct Audit(PathBuf);
 
 impl Audit {
-    /// Keep chats in `folder`, making it if it is not there.
+    /// Keep diagnostics in `folder`, making it if it is not there.
     pub fn open(folder: PathBuf) -> io::Result<Self> {
         fs::DirBuilder::new()
             .recursive(true)

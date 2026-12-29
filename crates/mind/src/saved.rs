@@ -2,7 +2,7 @@
 //! it knows was left, and what it has learned about how its words land.
 //!
 //! ```text
-//! file = "CLKMIND1" own[7] estimator[120] people:u32le (name_len:u16le name state[7] last[7])* fnv1a64:u64le
+//! file = "CLKMIND2" own[7] estimator[120] people:u32le (name_len:u16le name state[7] last[7])* operation_weights fnv1a64:u64le
 //! ```
 //!
 //! Written to a temporary file and renamed into place, so a crash leaves
@@ -16,7 +16,7 @@ use std::path::Path;
 use clanker_dynamics::ContagionEstimator;
 use clanker_vadugwi::Vadugwi;
 
-const MAGIC: &[u8; 8] = b"CLKMIND1";
+const MAGIC: &[u8; 8] = b"CLKMIND2";
 
 /// One person as the mind left them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +31,7 @@ pub(crate) struct Person {
 pub(crate) struct Saved {
     pub own: Vadugwi,
     pub estimator: ContagionEstimator,
+    pub numbers: crate::numbers::Numbers,
     pub people: BTreeMap<String, Person>,
 }
 
@@ -49,6 +50,18 @@ pub(crate) fn save(path: &Path, saved: &Saved, durable: bool) -> io::Result<()> 
         buf.extend_from_slice(name.as_bytes());
         buf.extend_from_slice(&person.state.to_bytes());
         buf.extend_from_slice(&person.last_heard.to_bytes());
+    }
+    for ((role, word), weights) in &saved.numbers.0 {
+        buf.push(*role);
+        buf.extend_from_slice(
+            &u16::try_from(word.len())
+                .map_err(|_| invalid())?
+                .to_le_bytes(),
+        );
+        buf.extend_from_slice(word.as_bytes());
+        for weight in weights {
+            buf.extend_from_slice(&weight.to_le_bytes());
+        }
     }
     let hash = fnv1a64(&buf);
     buf.extend_from_slice(&hash.to_le_bytes());
@@ -79,7 +92,8 @@ pub(crate) fn load(path: &Path) -> io::Result<Option<Saved>> {
     };
     let body_len = bytes.len().checked_sub(8).ok_or_else(invalid)?;
     let (body, hash) = bytes.split_at(body_len);
-    if !body.starts_with(MAGIC) || fnv1a64(body).to_le_bytes() != hash {
+    let legacy = body.starts_with(b"CLKMIND1");
+    if (!legacy && !body.starts_with(MAGIC)) || fnv1a64(body).to_le_bytes() != hash {
         return Err(invalid());
     }
     let mut at = MAGIC.len();
@@ -101,7 +115,30 @@ pub(crate) fn load(path: &Path) -> io::Result<Option<Saved>> {
         let last_heard = Vadugwi::from_bytes(take(7)?.try_into().unwrap());
         people.insert(name, Person { state, last_heard });
     }
+    let mut numbers = crate::numbers::Numbers::default();
+    if !legacy {
+        let mut rest = &body[at..];
+        while !rest.is_empty() {
+            let role = rest[0];
+            let size = u16::from_le_bytes(rest.get(1..3).ok_or_else(invalid)?.try_into().unwrap())
+                as usize;
+            let record = rest.get(..3 + size + 24).ok_or_else(invalid)?;
+            let word = std::str::from_utf8(&record[3..3 + size]).map_err(|_| invalid())?;
+            let mut weights = [0; 6];
+            for (w, b) in weights
+                .iter_mut()
+                .zip(record[3 + size..].as_chunks::<4>().0)
+            {
+                *w = u32::from_le_bytes(*b);
+            }
+            if numbers.0.insert((role, word.to_owned()), weights).is_some() {
+                return Err(invalid());
+            }
+            rest = &rest[record.len()..];
+        }
+    }
     Ok(Some(Saved {
+        numbers,
         own,
         estimator,
         people,

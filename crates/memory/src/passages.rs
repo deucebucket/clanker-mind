@@ -29,6 +29,41 @@ pub(crate) fn full_stop_ends(text: &str, at: usize) -> bool {
     !(initial || ABBREVIATIONS.contains(&word.as_str()))
 }
 
+/// Independent spans used for claims, roles and recall. Keep terminal
+/// punctuation, including runs and closing quotes, with its own span.
+pub fn clauses(text: &str) -> impl Iterator<Item = &str> {
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    std::iter::from_fn(move || {
+        while let Some((at, c)) = chars.next() {
+            if !(matches!(c, '?' | '!' | ';' | '\n' | '。' | '？' | '！' | '…')
+                || c == '.' && full_stop_ends(text, at))
+            {
+                continue;
+            }
+            let mut end = at + c.len_utf8();
+            while let Some(&(i, next)) = chars.peek() {
+                if !matches!(
+                    next,
+                    '.' | '?' | '!' | '”' | '’' | '"' | ')' | '！' | '？' | '。'
+                ) {
+                    break;
+                }
+                chars.next();
+                end = i + next.len_utf8();
+            }
+            let span = text[start..end].trim();
+            start = end;
+            if span.chars().any(char::is_alphanumeric) {
+                return Some(span);
+            }
+        }
+        let tail = text[start..].trim();
+        start = text.len();
+        tail.chars().any(char::is_alphanumeric).then_some(tail)
+    })
+}
+
 /// The sentences of a book or any long text, each whole.
 ///
 /// Lines wrapped for the page are joined back together, a Project Gutenberg

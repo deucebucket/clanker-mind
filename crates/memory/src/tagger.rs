@@ -451,7 +451,7 @@ pub fn tag(text: &str, kinds: &Kinds) -> Parsed {
 
 fn outline(text: &str, words: Vec<Tagged>) -> Parsed {
     let first = words.iter().find(|t| t.part != Part::Opener);
-    let question = text.trim_end().ends_with('?')
+    let question = text.contains(['?', '？'])
         || first.is_some_and(|t| matches!(t.part, Part::Asker))
         || (first.is_some_and(|t| t.part == Part::Helper)
             && words

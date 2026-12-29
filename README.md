@@ -29,7 +29,7 @@ It is honest work in progress. Its replies are short, often fitting and sometime
 
 The seven numbers are called VADUGWI: valence, arousal, dominance, urgency, gravity, self-worth and intent. Each runs from 0 to 255. Most rest at 128; urgency rests at 0.
 
-The page replays these steps in their real order with their real numbers. The brain they light up is a drawing: where a step sits in it means nothing. The replay takes a few seconds longer than the thinking did.
+The page replays these steps in their real order with their real numbers. The brain they light up is a drawing: where a step sits in it means nothing. The reply and all scores appear together. Select a brain region to inspect it, or switch to Word web to see the links behind recall.
 
 ## Screenshots
 
@@ -70,7 +70,7 @@ Then open the address it prints. `talk.txt` has one turn per line and a blank li
 | `--outlook full\|even\|empty` | Glass half full, level, or half empty |
 | `--port <number>` | Port to serve on, 7717 if not given |
 | `--public <names>` | Serve strangers under these host names |
-| `--log <folder>` | Keep chats for checking, with a notice on the page |
+| `--log <folder>` | Record numerical diagnostics without chat text |
 | `--rate <folder>` | Let the owner rate replies |
 | `--owner-at <names>` | Private host names where `/owner` hands out the rating key. Without it, nobody gets the key |
 | `--visitor-address <header>` | The header in which your proxy puts visitors' addresses. Give it only if the proxy always sets it |
@@ -132,7 +132,7 @@ The site runs the voice of 2026-12-26. It has not met its goal yet. On the devel
 
 ## Privacy
 
-The public site is one shared mind. What you type can shape what it says to others, and chats are kept for 90 days so its replies can be checked. Do not type anything private.
+The public site is one shared mind. What you type can shape what it says to others. This version records numerical diagnostics and rating positions without saving transcript text. Earlier versions kept chat logs for 90 days. Do not type anything private.
 
 ## License
 
