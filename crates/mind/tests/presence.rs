@@ -506,7 +506,6 @@ fn unsupported_reports_never_supply_a_role() {
             format!("Dara {verb} the {obj}..."),
             format!("“Dara {verb} the {obj}.”"),
             format!("Dara {verb} the other {obj}."),
-            format!("Dara {verb} the {obj} yesterday."),
         ] {
             let mut chat = mind.presence("s");
             chat.enable_roles();
@@ -630,6 +629,78 @@ fn retractions_follow_the_right_actor_and_object_across_demotion() {
                 let r = chat.role_receipt().unwrap();
                 assert_eq!(r.witnesses, [("jules".into(), gap + 8)]);
                 assert_eq!(r.withdrawn, [("dara".into(), gap + 8)]);
+            }
+        }
+    }
+}
+
+#[test]
+fn time_modifiers_bind_to_a_clause_from_either_side() {
+    let mut mind = open(&path("times"));
+    mind.compose_replies(false);
+    let bank = DreamBank::default();
+    for (verb, object) in [
+        ("painted", "wall"),
+        ("fixed", "hinge"),
+        ("opened", "store"),
+        ("washed", "car"),
+        ("locked", "door"),
+        ("filled", "bottle"),
+    ] {
+        for start in [false, true] {
+            for comma in ["", ","] {
+                for first in ["today", "yesterday"] {
+                    let second = if first == "today" {
+                        "yesterday"
+                    } else {
+                        "today"
+                    };
+                    let mut chat = mind.presence("time");
+                    chat.enable_roles();
+                    let format_clause = |subject: &str, time: &str, front: bool, end: &str| {
+                        if front {
+                            format!("{time}{comma} {subject} {verb} the {object}{end}")
+                        } else {
+                            format!("{subject} {verb} the {object}{comma} {time}{end}")
+                        }
+                    };
+                    let a = format_clause("Dara", first, start, ".");
+                    let b = format_clause("Cole", second, !start, ".");
+                    mind.hear_present(&mut chat, &bank, &a).unwrap();
+                    let q = format!("Who {verb} the {object}?");
+                    mind.hear_present(&mut chat, &bank, &q).unwrap();
+                    assert_eq!(
+                        chat.role_receipt()
+                            .unwrap_or_else(|| panic!("{a}"))
+                            .bindings,
+                        [("dara".into(), Some(first.into()), 1)]
+                    );
+                    mind.hear_present(&mut chat, &bank, &b).unwrap();
+                    for _ in 0..6 {
+                        mind.hear_present(&mut chat, &bank, "It started raining.")
+                            .unwrap();
+                    }
+                    for (time, name, n) in [(first, "dara", 1), (second, "cole", 3)] {
+                        for front in [false, true] {
+                            let ask = format_clause("Who", time, front, "?");
+                            mind.hear_present(&mut chat, &bank, &ask).unwrap();
+                            assert_eq!(
+                                chat.role_receipt()
+                                    .unwrap_or_else(|| panic!("{a} {b} {ask}"))
+                                    .bindings,
+                                [(name.into(), Some(time.into()), n)]
+                            );
+                        }
+                    }
+                    mind.hear_present(&mut chat, &bank, &q).unwrap();
+                    assert_eq!(chat.role_receipt().unwrap().witnesses.len(), 2);
+                    let repair = format!("Actually, {}", format_clause("Jules", first, start, "."));
+                    mind.hear_present(&mut chat, &bank, &repair).unwrap();
+                    mind.hear_present(&mut chat, &bank, &q).unwrap();
+                    let r = chat.role_receipt().unwrap();
+                    assert_eq!(r.witnesses, [("cole".into(), 3), ("jules".into(), 15)]);
+                    assert_eq!(r.withdrawn, [("dara".into(), 15)]);
+                }
             }
         }
     }

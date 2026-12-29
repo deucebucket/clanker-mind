@@ -3,7 +3,7 @@
 use super::*;
 
 type Key = (String, String);
-type Witnesses = BTreeMap<String, u64>;
+type Witnesses = BTreeMap<(String, Option<String>), u64>;
 
 #[derive(Default)]
 pub(super) struct Roles {
@@ -26,24 +26,59 @@ pub struct RoleReceipt {
     pub object: String,
     /// Distinct reported actors and most recent supporting user-turn numbers.
     pub witnesses: Vec<(String, u64)>,
+    /// Retain time qualifiers with their own actors and report turns.
+    pub bindings: Vec<(String, Option<String>, u64)>,
     /// Whether the current subject index missed and required older context.
     pub older: bool,
     /// Actors explicitly withdrawn and their withdrawal turns.
     pub withdrawn: Vec<(String, u64)>,
 }
 
-// Accept only a single unqualified relation with an unambiguous object.
-// Wider clauses stay unresolved until the structural chart can bind them.
-fn relation(text: &str, p: &Parsed) -> Option<Key> {
+// Joachim Lambek, The Mathematics of Sentence Structure (1958), §5 p.160,
+// doi:10.1080/00029890.1958.11989160. A time modifier may take a sentence
+// to its right (s/s) or left (s\s). This restricted application keeps the
+// modifier on the resulting relation. The time index and choice of eligible
+// adverbs are ours. No tense, date arithmetic or factuality follows from this.
+fn scope<'a>(text: &str, p: &'a Parsed) -> Option<(&'a [crate::Tagged], Option<String>)> {
     if crate::boundary(text) != crate::Boundary::Closed
         || text
             .trim()
             .trim_end_matches(['.', '!', '?'])
-            .contains(['.', ',', '!', '?', ':', ';', '“', '”', '"'])
+            .contains(['.', '!', '?', ':', ';', '“', '”', '"'])
     {
         return None;
     }
-    let [head, action, marker, object] = p.words.as_slice() else {
+    let time = |w: &crate::Tagged| {
+        w.part == Part::When && matches!(w.word.as_str(), "today" | "yesterday")
+    };
+    let words = p.words.as_slice();
+    match words {
+        [t, body @ ..]
+            if time(t)
+                && text.split_once(',').is_none_or(|(a, b)| {
+                    a.trim().eq_ignore_ascii_case(&t.word) && !b.contains(',')
+                }) =>
+        {
+            Some((body, Some(t.word.clone())))
+        }
+        [body @ .., t]
+            if time(t)
+                && text.split_once(',').is_none_or(|(a, b)| {
+                    !a.contains(',')
+                        && b.trim()
+                            .trim_end_matches(['.', '!', '?'])
+                            .eq_ignore_ascii_case(&t.word)
+                }) =>
+        {
+            Some((body, Some(t.word.clone())))
+        }
+        _ if !text.contains(',') => Some((words, None)),
+        _ => None,
+    }
+}
+fn relation(text: &str, p: &Parsed) -> Option<(Key, String, Option<String>)> {
+    let (words, when) = scope(text, p)?;
+    let [head, action, marker, object] = words else {
         return None;
     };
     if marker.part != Part::Marker
@@ -63,35 +98,54 @@ fn relation(text: &str, p: &Parsed) -> Option<Key> {
     {
         return None;
     }
-    Some((action.word.clone(), object.word.clone()))
+    Some((
+        (action.word.clone(), object.word.clone()),
+        head.word.clone(),
+        when,
+    ))
 }
 impl Roles {
     pub(super) fn lookup(&self, text: &str, p: &Parsed) -> Option<RoleReceipt> {
         if !self.enabled || !p.question {
             return None;
         }
-        let key = relation(text, p)?;
+        let (key, _, when) = relation(text, p)?;
         let older = !self.recent.contains_key(&key);
         let found = self.recent.get(&key).or_else(|| self.older.get(&key))?;
+        let collect = |items: &Witnesses| {
+            let mut latest = BTreeMap::new();
+            for ((name, time), turn) in items {
+                if when.is_none() || time == &when {
+                    let n = latest.entry(name.clone()).or_insert(0u64);
+                    *n = (*n).max(*turn);
+                }
+            }
+            latest.into_iter().collect::<Vec<_>>()
+        };
+        let bindings = found
+            .iter()
+            .filter(|((_, time), _)| when.is_none() || time == &when)
+            .map(|((a, t), n)| (a.clone(), t.clone(), *n))
+            .collect();
+        let withdrawn = self.retired.get(&key).map(collect).unwrap_or_default();
+        let witnesses = collect(found);
+        if witnesses.is_empty() && withdrawn.is_empty() {
+            return None;
+        }
         Some(RoleReceipt {
-            withdrawn: self
-                .retired
-                .get(&key)
-                .into_iter()
-                .flatten()
-                .map(|(a, n)| (a.clone(), *n))
-                .collect(),
+            withdrawn,
+            bindings,
             action: key.0,
             object: key.1,
             older,
-            witnesses: found.iter().map(|(actor, n)| (actor.clone(), *n)).collect(),
+            witnesses,
         })
     }
     fn retract(&mut self, text: &str, p: &Parsed) {
-        if text.contains(['"', '“', '”', ',', ':', ';', '?']) {
+        let Some((words, when)) = scope(text, p) else {
             return;
-        }
-        let (head, verb, marker, object) = match p.words.as_slice() {
+        };
+        let (head, verb, marker, object) = match words {
             [head, aux, neg, v, m, o] if aux.word == "did" && neg.word == "not" => (head, v, m, o),
             [head, aux, v, m, o] if aux.word == "didn't" => (head, v, m, o),
             _ => return,
@@ -108,11 +162,9 @@ impl Roles {
                 .get_mut(&key)
                 .or_else(|| self.older.get_mut(&key))
             {
-                if w.remove(&head.word).is_some() {
-                    self.retired
-                        .entry(key)
-                        .or_default()
-                        .insert(head.word.clone(), self.turn);
+                let id = (head.word.clone(), when.clone());
+                if w.remove(&id).is_some() {
+                    self.retired.entry(key).or_default().insert(id, self.turn);
                 }
             }
         }
@@ -163,19 +215,19 @@ impl Roles {
                 self.retract(body, &p);
                 continue;
             }
-            if let Some(key) = relation(body, &p) {
+            if let Some((key, name, when)) = relation(body, &p) {
                 self.touched.insert(key.clone(), self.turn);
                 let prior = self.older.remove(&key).unwrap_or_default();
                 let active = self.recent.entry(key.clone()).or_insert(prior);
-                let actor = p.words[0].word.clone();
+                let actor = (name, when.clone());
                 if repair.is_some() {
-                    for name in active.keys().filter(|n| **n != actor) {
+                    for name in active.keys().filter(|n| n.1 == when && **n != actor) {
                         self.retired
                             .entry(key.clone())
                             .or_default()
                             .insert(name.clone(), self.turn);
                     }
-                    active.clear();
+                    active.retain(|(_, time), _| *time != when);
                 }
                 if let Some(old) = self.retired.get_mut(&key) {
                     old.remove(&actor);

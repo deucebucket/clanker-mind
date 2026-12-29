@@ -2,6 +2,23 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+## Which part of time did Lambek cover?
+
+Rechecked Jerry's copy of Joachim Lambek, [The Mathematics of Sentence Structure](https://doi.org/10.1080/00029890.1958.11989160), American Mathematical Monthly 65(3), 154–170 (1958). Section 3 on pp. 157–158 uses verb forms to discuss agreement. On p. 158 he identifies infinitives and two participle forms as requiring further types and leaves that analysis outside the paper. Section 5 on p. 160 gives a time modifier both s/s and s\s depending on placement. The same section considers multiple assignments before choosing a complete analysis. This is a syntactic constraint. It does not calculate time, aspect, evidential status or likelihood.
+
+The first role index missed that distinction. The new lab treats today and yesterday as explicit lexical entries for either-side modification and preserves a report's actor, action, object, relative time word and source turn. No calendar conversion. A query with a specified time cannot silently substitute an undated report. Without a time, competing actors stay unresolved. This is a restricted application over a simple clause, not the full calculus or learned tense. The forecast code in #65 is separately supervised.
+
+SER5 tested 48 paired histories across six actions, both modifier positions, comma presence, reversed time assignments, distractions, ambiguous undated lookups and scope of corrections. Both feature configurations passed all 11 presence tests. Clippy passed all features and targets. These systematic variants establish invariants on this construction only.
+
+- [ ] Learn modifier types from complete contrastive examples and test on unseen wording and actions without using a target-specific expansion.
+- [ ] Keep event time, reference time, report time, polarity, completion and speaker commitment distinct. Test changes across day boundaries.
+- [ ] Keep multiple auxiliary readings when a participle can describe a state or a completed action. A suppressed possibility cannot recover through ranking. Keep anticipated failure conditional, separate from an observed failed attempt.
+- [ ] Evaluate factual precision and spoken outcomes separately. Keep plans, negation, passive reports, quotations and conditionals out of confirmed events unless explicitly grounded.
+
+## Time modifier rerun · 192 prompts on SER5
+
+Leading yesterday went from 0/16 to 16/16 retrieved. Direct, delayed and corrected actors remained 16/16 each. All 64 projected names still lost under normal scoring. Passive and paraphrased cases stayed 0/16 each. No unique projection in the six unresolved control groups (96 prompts). These are repeated construction families, not independent evidence of English fluency.
+
 ## What reached the drafts and why it lost · SER5 · #82
 
 Opt-in role recall keeps an active index for four intervening turns and a second index for older evidence. Looking up an older report restores attention without refreshing the reported turn. Keys are action and object. Values are actor words with original turn numbers. Only direct user reports can supply them. Multiple competing actors prevent a single projection. The shared parser supplies word classes. A separate discrepancy check compares a current attribution with an explicitly initialized self value. It cannot establish a general fact or tell a user they are wrong.
