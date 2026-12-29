@@ -262,6 +262,22 @@ impl Company {
         }
     }
 
+    pub(crate) fn cue_key(&self, word: &str) -> Option<u64> {
+        let id = *self.ids.get(word)?;
+        // An index may be reused after a vocabulary rebuild. The tag
+        // detects accidental remapping, it is not an authentication check.
+        let tag = word.bytes().fold(2166136261u32, |a, b| {
+            (a ^ u32::from(b)).wrapping_mul(16777619)
+        });
+        Some(u64::from(tag) << 32 | u64::from(id))
+    }
+
+    pub(crate) fn cue_word(&self, key: u64, fresh: &Company) -> Option<String> {
+        let id = key as u32 as usize;
+        let word = self.words.get(id)?;
+        (self.cue_key(word)? == key && self.reflect_word(id, fresh)).then(|| word.clone())
+    }
+
     fn reflect_word_for_word(&self, word: &str, fresh: &Company) -> bool {
         self.ids
             .get(word)

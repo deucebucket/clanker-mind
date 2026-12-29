@@ -1,5 +1,6 @@
 //! Transient attention between turns. Only observed weights supply evidence.
 //! A cue is one word plus metadata. No generated wording returns to the cycle.
+mod checkpoint;
 use super::{MemoryStore, Reflection};
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -88,10 +89,13 @@ impl MemoryStore {
 }
 
 impl IdleCycle {
+    /// Length of one wake and nap cycle, for resuming the quiet clock.
+    pub const PERIOD: Duration = Duration::from_secs(QUIET + NAP);
+
     /// The quiet clock is monotonic and measured from the last conversation.
     /// This schedules work only. It never prescribes words or modifies weights.
     pub fn dreaming(quiet: Duration) -> bool {
-        quiet.as_secs() % (QUIET + NAP) >= QUIET
+        quiet.as_secs() % Self::PERIOD.as_secs() >= QUIET
     }
 
     /// Inspect a single bounded graph slice. The timestamp identifies an
