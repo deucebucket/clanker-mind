@@ -2,8 +2,8 @@
 mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{
-    Disagreement, DreamBank, Inquiry, Local, OwnershipGuard, PastForms, ReportGuard, RoleReceipt,
-    StateReport, Suspension,
+    Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard, PastForms, ReportGuard,
+    RoleReceipt, StateReport, Suspension,
 };
 mod projection;
 pub use projection::{WebEdge, WebView};
@@ -838,6 +838,16 @@ impl MemoryStore {
             Ask::Who(owner) => (owner, NAME.to_owned(), true),
             Ask::State(_) => return None,
         };
+        #[cfg(feature = "experimental-presence")]
+        if owner == Owner::Speaker {
+            if let Some(text) = self
+                .local
+                .as_ref()
+                .and_then(|l| l.bound_value(text, &thing))
+            {
+                return Some(Filled { text, thing });
+            }
+        }
         let fact = match owner {
             Owner::Speaker => {
                 let value = theirs.and_then(|f| f.get(&thing));

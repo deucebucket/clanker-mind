@@ -68,6 +68,10 @@ def read(prefix, work, scenarios=groups):
             evidence = {}
             mask = None
             for t in timings:
+                if t == "attribute-gap":
+                    assert not filled and not said and pool
+                    counts["attribute_gap"] += 1
+                    continue
                 if t.startswith("role-mask "):
                     assert mask is None and not filled
                     mask = ast.literal_eval(t.partition(" ")[2])
@@ -93,7 +97,7 @@ def read(prefix, work, scenarios=groups):
             assert counts["us"] > 0 and (counts["searches"] or filled)
             for _, score, terms in pool:
                 assert len(terms) == 14 and abs(score - sum(v for _, v in terms)) < 1e-8
-            candidates = pool
+            candidates = [] if counts["attribute_gap"] else pool
             if mask is not None:
                 counts["role_conflicts"] = 1
                 if any(mask):

@@ -24,6 +24,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut m = Mind::open(&args[1], reader, Disposition::HALF_FULL, false)
         .map_err(|e| format!("{e:?}"))?;
     let bank = DreamBank::default();
+    let mut attributes = clanker_memory::Attributes::default();
+    let lessons = std::env::var_os("CLANKER_ATTRIBUTE_LESSONS");
+    if let Some(path) = &lessons {
+        for (i, line) in std::fs::read_to_string(path)?.lines().enumerate() {
+            let (a, b) = line.split_once('\t').ok_or("missing contrast")?;
+            if !attributes.contrast(i as u64, a, b) {
+                return Err("invalid attribute lesson".into());
+            }
+        }
+    }
     let mut forms = clanker_memory::PastForms::default();
     if let Some(path) = std::env::var_os("CLANKER_REVIEWED_FORMS") {
         for (i, line) in std::fs::read_to_string(path)?.lines().enumerate() {
@@ -45,6 +55,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
         chat.freeze_weights();
+        if lessons.is_some() {
+            chat.use_attributes(&attributes);
+        }
         if let Some(work) = work {
             chat.trace_search_work(work);
             if args.iter().skip(6).any(|s| s == "--thread-roles") {

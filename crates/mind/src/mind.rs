@@ -621,6 +621,15 @@ impl<R: Reader> Mind<R> {
             said
         };
         #[cfg(feature = "experimental-presence")]
+        let said = if filled.is_none() && self.store.needs_attribute_source(text) {
+            if self.store.is_local() && !drafts.is_empty() {
+                eprintln!("attribute-gap");
+            }
+            None
+        } else {
+            said
+        };
+        #[cfg(feature = "experimental-presence")]
         if said.is_none() {
             filled = None;
         }

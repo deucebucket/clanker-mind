@@ -79,6 +79,10 @@ impl Presence {
     pub fn state_report(&self) -> Option<&clanker_memory::StateReport> {
         self.local.as_ref()?.state_report()
     }
+    /// Use reviewed predicate contrasts in this frozen conversation.
+    pub fn use_attributes(&mut self, school: &clanker_memory::Attributes) {
+        self.local.as_mut().unwrap().use_attributes(school);
+    }
     /// Start with a reviewed verb-form school snapshot.
     pub fn use_forms(&mut self, forms: &clanker_memory::PastForms) {
         self.local.as_mut().unwrap().use_forms(forms);

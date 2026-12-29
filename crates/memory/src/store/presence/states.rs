@@ -107,7 +107,7 @@ fn detached(clause: &str) -> &str {
 
 // Revocation is scoped to an adjacent observation. A reference to some
 // other object or person is not evidence against that observation.
-fn withdraws(words: &[&str]) -> bool {
+pub(super) fn withdraws(words: &[&str]) -> bool {
     let deictic = |w: &str| matches!(w, "it" | "this" | "that");
     // Restrict manner modifiers to the embedded act. A matrix negation
     // ("I was not joking") must never become a withdrawal.
@@ -135,7 +135,7 @@ fn withdraws(words: &[&str]) -> bool {
 // Discourse scope is separate from emotional polarity. A preceding
 // instruction or attribution can govern the next sentence even after a
 // full stop. In the experiment, decline to bind until the next user turn.
-fn introduces_other_frame(words: &[&str]) -> bool {
+pub(super) fn introduces_other_frame(words: &[&str]) -> bool {
     let words = words.strip_prefix(&["please"]).unwrap_or(words);
     let words = words.strip_prefix(&["now"]).unwrap_or(words);
     let presentation = matches!(

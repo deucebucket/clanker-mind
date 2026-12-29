@@ -2,6 +2,18 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #89 #62 · Learning which attribute a predicate reports
+
+Two reviewed pairs about a boat and a parrot supply evidence that “is named” assigns a name. Require distinct teaching subjects and unanimous labels. A subsequent vote with the same source ID for that predicate replaces its old label. The in-memory school holds words and source IDs. The loader assigns IDs by line within one snapshot. Visitor examples cannot teach the rule. A frozen conversation holds an individual subject, attribute and single value. The existing answer path may return that word. No stored wording or added reply templates. Neither learned mappings nor bindings survive this trial.
+
+The baseline used the same fixed subject search and two frozen copies. For 36 name questions per copy there were zero exact one-word answers. Two lessons raised this to 36, comprising 12 immediate, 12 after a two-turn detour and 12 after correcting both animal names. Each of the other 180 turns per copy matched byte for byte. All 18 color swaps per copy still failed to get both assignments right even by the weaker target-without-rival criterion. Only the declared construction was taught. The two lesson subjects and values are disjoint from the evaluation subjects and values.
+
+The first implementation failed six indirect withdrawals on each copy. On missing evidence the ordinary search could invent a name. The revised experiment reuses the existing discourse withdrawal check on the adjacent binding, rejects an external frame, and withholds free guesses when a recognized attribute question lacks a fact. An unanswered question is a miss wherever an answer was warranted. Ordinary direct facts still have their existing behavior. The test does not certify mixed histories with legacy facts, extended values, quotation scope across turns, or other grammatical forms.
+
+On each copy, 72 more conversations used six new subjects and values. Exact retrieval held in 18 cases covering a fresh subject, asking twice, and a competing name. All 42 unsupported controls now produced silence, including the six indirect withdrawals. Twelve useful answers were also lost. Each mention of the same subject suspends the old value even in a harmless description, and “is called” has no teaching evidence. All six of each failed. Total silence was 54 of 72. These probes informed the revision. Future claims require unseen wording, independent subjects and paired corrections. No live change.
+
+Reproduce with the release frozen_chat example and experimental-presence. Set CLANKER_SEARCH_STAGES=1. Run tools/check_bound_values.py BINARY BANK ENGINE BASE then set CLANKER_ATTRIBUTE_LESSONS=tools/attribute_lessons.tsv and repeat with a new prefix SCHOOL. Run the same tool with --compare BASE SCHOOL. With lessons enabled run tools/check_attribute_transfer.py BINARY BANK ENGINE TRANSFER. Reports count single-word answers separately from mentions. 98 release tests passed across memory, presence and state scope. Strict Clippy passed.
+
 ### 29 Dec · #13 #87 · Recombining familiar pairs in actual replies
 
 Checked all 188 selected replies per frozen bank from the two role experiments with tools/check_recombination.py TRAINING_AUDIT BANK ROLES.out TRANSFER.out. Split on terminal punctuation, colon and semicolon and normalized case and apostrophes. Count a turn once if any segment contains a triple with zero settled observations while every adjacent pair in that segment has at least two. Both bank checksums held.

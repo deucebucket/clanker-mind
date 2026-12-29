@@ -10,6 +10,8 @@ mod thread_roles;
 pub use ownership::OwnershipGuard;
 mod states;
 pub use states::{Inquiry, ReportGuard, StateReport};
+mod attributes;
+pub use attributes::Attributes;
 mod forms;
 pub use forms::PastForms;
 mod roles;
@@ -111,6 +113,7 @@ impl DreamBank {
 /// The mutable word evidence of exactly one active conversation.
 #[derive(Default)]
 pub struct Local {
+    attributes: Option<attributes::Bindings>,
     pub(super) reports: states::Reports,
     frozen: bool,
     thread_roles: Option<thread_roles::ThreadRoles>,
@@ -195,6 +198,9 @@ impl Local {
         }
     }
     pub(super) fn learn(&mut self, text: &str, feeling: Vadugwi, base: &Weights) {
+        if let Some(bindings) = &mut self.attributes {
+            bindings.observe(text);
+        }
         if let Some(roles) = &mut self.thread_roles {
             roles.observe(text, base);
         }
