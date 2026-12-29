@@ -23,6 +23,7 @@ pub(in crate::store) struct Reports {
     prefer: bool,
     turn: u64,
     last: Option<StateReport>,
+    last_quoted: bool,
     pub answer: Option<StateReport>,
 }
 
@@ -176,13 +177,15 @@ impl Reports {
             self.clause(&raw, reading, base, closed);
             return;
         }
-        let Some(visible) = scope::outside(text) else {
+        let Some((visible, quotes)) = scope::scan(text) else {
             return;
         };
         let raw = visible.to_lowercase();
+        let mut quotes = quotes.into_iter();
         // Preserve source order and the one turn number. A final question
         // cannot erase an earlier statement. A later withdrawal can.
-        for sentence in raw.split_inclusive(['.', '!', '?']) {
+        for sentence in raw.split_inclusive(['.', '!', '?', ';']) {
+            let sentence = sentence.trim_end_matches(';');
             let sentence = sentence.trim();
             if sentence.is_empty() {
                 continue;
@@ -191,9 +194,39 @@ impl Reports {
                 .trim_end_matches(['.', '!', '?', ':'])
                 .split_whitespace()
                 .collect::<Vec<_>>();
-            if !sentence.contains(scope::OBJECT)
-                && (introduces_other_frame(&frame) || scope::attributed(&frame))
+            let objects = sentence.matches(scope::OBJECT).count();
+            if objects > 0 {
+                let mut spans = quotes.by_ref().take(objects);
+                let quoted = spans.next();
+                spans.for_each(drop);
+                if objects == 1 && closed && scope::self_attribution(sentence) {
+                    if let Some(quoted) = quoted {
+                        let quoted = quoted.trim().replace('’', "'").to_lowercase();
+                        if !quoted.ends_with('?')
+                            && !quoted
+                                .trim_end_matches(['.', '!', ','])
+                                .contains(['.', '!', '?', ';', ':'])
+                        {
+                            self.observe_clause(
+                                quoted.trim_end_matches(','),
+                                reading,
+                                base,
+                                true,
+                                true,
+                            );
+                        }
+                    }
+                }
+                continue;
+            }
+            if self.last_quoted
+                && scope::disowns_quote(&frame)
+                && self.last.as_ref().is_some_and(|r| r.turn + 1 >= self.turn)
             {
+                self.last = None;
+                continue;
+            }
+            if introduces_other_frame(&frame) || scope::attributed(&frame) {
                 return;
             }
             let sentence = detached(sentence);
@@ -276,6 +309,17 @@ impl Reports {
     }
 
     fn clause(&mut self, raw: &str, reading: &Reading, base: &Weights, closed: bool) {
+        self.observe_clause(raw, reading, base, closed, false);
+    }
+
+    fn observe_clause(
+        &mut self,
+        raw: &str,
+        reading: &Reading,
+        base: &Weights,
+        closed: bool,
+        quoted: bool,
+    ) {
         if raw.ends_with('?') {
             return;
         }
@@ -358,6 +402,7 @@ impl Reports {
         {
             return;
         }
+        self.last_quoted = quoted;
         self.last = Some(StateReport {
             turn: self.turn,
             predicate: word.into(),

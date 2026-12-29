@@ -3,21 +3,26 @@
 //! blocks joining words on opposite sides and never enters the word bank.
 pub(super) const OBJECT: char = '\u{fffc}';
 
-pub(super) fn outside(text: &str) -> Option<String> {
+pub(super) fn scan(text: &str) -> Option<(String, Vec<&str>)> {
+    let mut quotes = Vec::new();
+    let mut start = 0;
     if text.contains(OBJECT) {
         return None;
     }
     let mut visible = String::new();
     let mut stack = Vec::new();
-    let mut chars = text.chars().peekable();
+    let mut chars = text.char_indices().peekable();
     let mut prev = ' ';
     let mut terminal = false;
-    while let Some(c) = chars.next() {
+    while let Some((at, c)) = chars.next() {
         let apostrophe = matches!(c, '\'' | '’')
             && prev.is_alphanumeric()
-            && chars.peek().is_some_and(|ch| ch.is_alphanumeric());
+            && chars.peek().is_some_and(|(_, ch)| ch.is_alphanumeric());
         if !apostrophe && stack.last() == Some(&c) {
             stack.pop();
+            if stack.is_empty() {
+                quotes.push(&text[start..at]);
+            }
             if stack.is_empty() && terminal {
                 visible.push('.');
             }
@@ -32,6 +37,7 @@ pub(super) fn outside(text: &str) -> Option<String> {
         } else if matches!(c, '"' | '“' | '‘' | '«') || (c == '\'' && !prev.is_alphanumeric())
         {
             if stack.is_empty() {
+                start = at + c.len_utf8();
                 visible.push(OBJECT);
             }
             terminal = false;
@@ -50,7 +56,52 @@ pub(super) fn outside(text: &str) -> Option<String> {
         }
         prev = c;
     }
-    stack.is_empty().then_some(visible)
+    stack.is_empty().then_some((visible, quotes))
+}
+
+// A quoted first person can be the participant only if the outer
+// speech act independently identifies that participant. Do not infer an
+// owner from proximity or from the pronoun inside the quotation.
+pub(super) fn self_attribution(sentence: &str) -> bool {
+    let Some((left, right)) = sentence.split_once(OBJECT) else {
+        return false;
+    };
+    let clean = |c: char| c.is_whitespace() || matches!(c, ',' | '.' | ':' | '!');
+    let (left, right) = (left.trim_matches(clean), right.trim_matches(clean));
+    let speaker = match (left, right) {
+        ("", s) | (s, "") => s,
+        _ => return false,
+    };
+    let words = speaker.split_whitespace().collect::<Vec<_>>();
+    matches!(
+        words.as_slice(),
+        ["i", "said" | "replied" | "reported" | "answered" | "wrote"]
+            | ["i", "told" | "texted", "him" | "her" | "them" | "you"]
+            | ["i", "told" | "texted", "the" | "my" | "our" | "a", _]
+    )
+}
+
+pub(super) fn disowns_quote(words: &[&str]) -> bool {
+    matches!(words, ["that" | "this" | "it", "is" | "was", ..])
+        && words.iter().any(|w| {
+            matches!(
+                *w,
+                "fiction"
+                    | "play"
+                    | "script"
+                    | "quotation"
+                    | "quote"
+                    | "novel"
+                    | "story"
+                    | "line"
+                    | "rehearsal"
+            )
+        })
+}
+
+#[cfg(test)]
+fn outside(text: &str) -> Option<String> {
+    scan(text).map(|(v, _)| v)
 }
 
 pub(super) fn attributed(words: &[&str]) -> bool {
