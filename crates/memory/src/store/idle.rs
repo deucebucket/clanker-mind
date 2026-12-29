@@ -196,6 +196,25 @@ impl MemoryStore {
         crate::Inquiry::new(&self.all.voice, &self.fresh.voice)
     }
 
+    /// Replay the deployed scoring rule on a supplied route without learning.
+    pub fn idle_winner(&self, path: &[String], tick: u64) -> Vec<String> {
+        self.all
+            .voice
+            .reflect_grounded(path, tick, &self.fresh.voice)
+    }
+
+    /// Token table length including reserved slots, for sampling controls.
+    pub fn idle_slots(&self) -> usize {
+        self.all.voice.idle_slots()
+    }
+
+    /// Change only the span used for sampling, holding the evidence fixed.
+    pub fn span_control(&self, path: &[String], tick: u64, slots: usize) -> Vec<String> {
+        self.all
+            .voice
+            .reflect_span(path, tick, &self.fresh.voice, slots)
+    }
+
     /// Unranked development probes for the idle voice. Each pair contains
     /// the full sampled walk and the prefix selected by the learned ending.
     pub fn idle_probes(&self, path: &[String], tick: u64) -> [(Vec<String>, Vec<String>); 3] {

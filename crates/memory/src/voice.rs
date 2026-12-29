@@ -697,10 +697,20 @@ impl Voice {
     pub(crate) fn reflect_grounded(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
         // The same path can support different continuations. Compare three
         // bounded walks by the evidence for each full prefix and its end.
+        self.reflect_span(path, tick, fresh, self.words.len())
+    }
+
+    pub(crate) fn reflect_span(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: usize,
+    ) -> Vec<String> {
         let mut best = Vec::new();
         let mut best_score = f64::NEG_INFINITY;
         for salt in [0, 0x517c_c1b7_2722_0a95, 0x99b4_4da3_0739_aa53] {
-            let mut words = self.idle_walk(path, tick ^ salt, fresh);
+            let mut words = self.idle_walk_span(path, tick ^ salt, fresh, slots);
             let score = self.finish_idle(&mut words, fresh);
             if best.is_empty() || score > best_score {
                 best = words;
@@ -711,6 +721,20 @@ impl Voice {
     }
 
     pub(crate) fn idle_walk(&self, path: &[String], tick: u64, fresh: &Self) -> Vec<String> {
+        self.idle_walk_span(path, tick, fresh, self.words.len())
+    }
+
+    pub(crate) fn idle_slots(&self) -> usize {
+        self.words.len()
+    }
+
+    pub(crate) fn idle_walk_span(
+        &self,
+        path: &[String],
+        tick: u64,
+        fresh: &Self,
+        slots: usize,
+    ) -> Vec<String> {
         let mut path_tokens: Vec<Token> = path
             .iter()
             .rev()
@@ -740,7 +764,7 @@ impl Voice {
                 let Some(followers) = self.one.get(&last) else {
                     break;
                 };
-                let span = self.words.len().saturating_sub(FIRST_WORD as usize).max(1) as u64;
+                let span = slots.saturating_sub(FIRST_WORD as usize).max(1) as u64;
                 let start = FIRST_WORD + ((state ^ u64::from(last)) % span) as Token;
                 let mut weights: BTreeMap<Token, u64> = BTreeMap::new();
                 let pair = if context.len() > 1 {
