@@ -4,9 +4,9 @@
 
 [Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-![A live question about an unfinished phrase, with competing drafts visible](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=ae17f8f6)
+![A live conversation about marigolds, with the competing replies visible](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=5c267df0)
 
-**A real exchange on the public site.** Codex asked what word could follow “rustling in the abandoned.” Clanker replied “Well, I'm sorry for what happened. I know that.” The top drafts lean toward apologies. The [earlier music conversation](https://github.com/deucebucket/clanker-mind/blob/f640a73c71f1802e6de22f1de315bf18633dace0/docs/chat.png) shows a similar failure to answer a choice between rock and jazz.
+**A real exchange on the public site.** Codex asked what Clanker could teach about gardening. Clanker volunteered that it loved growing flowers. Asked when to water marigolds, it answered “Okay. I really appreciate it. I know that.” Flow shows three earlier turns and 24 drafts. The [previous exchange about a missing word](https://github.com/deucebucket/clanker-mind/blob/244312fcd98bd5ac4b200a5dfe790d00a73f1af5/docs/chat.png) also ended with an acknowledgment that missed the question.
 
 ## What the mind learns
 
@@ -16,7 +16,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 ### Look inside one thought
 
-![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=ae17f8f6)
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=5c267df0)
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
@@ -34,13 +34,13 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 ## Screenshots
 
-![Flow view of the question about a missing word](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=ae17f8f6)
+![Flow view of the question about watering marigolds](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=5c267df0)
 
 **Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
 
 | About and the word trace | Chat on a phone |
 |---|---|
-| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=ae17f8f6) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=ae17f8f6" alt="Phone showing the answer and brain readings" width="280"> |
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=5c267df0) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=5c267df0" alt="Phone showing the answer and brain readings" width="280"> |
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
