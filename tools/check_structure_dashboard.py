@@ -20,6 +20,7 @@ def check(url):
                     page.locator('#structure').wait_for()
                     page.get_by_text('Did Clanker use the new reading?').click()
                     assert '18 of 36' in page.locator('#tests').inner_text()
+                    assert "3 of 42" in page.locator("#tests").inner_text()
                     evidence = page.locator('#perspective + p + .checks').inner_text()
                     assert all(s in evidence for s in ['103 → 164','41 of 44','328 of 328','0 of 72'])
                     page.locator('#perspective').evaluate('el=>el.scrollIntoView()')
