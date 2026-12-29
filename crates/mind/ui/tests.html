@@ -298,6 +298,31 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="profile-recall">Whose name is it? <small class="below">29 Dec · isolated memory test</small></h3>
+    <p>Suppose two people named Robin each mention a different teacher. Can Clanker remember both teachers without renaming either Robin?</p>
+    <div class="checks">
+      <div><b>96</b>Separate synthetic profiles sharing one display name</div>
+      <div><b>576</b>Relationships stored across those profiles</div>
+      <div><b>96</b>Names corrected before the second reload</div>
+      <div><b>1,728</b>Correct relationship lookups across three reloads</div>
+    </div>
+    <details><summary>What happened to the speaker’s name?</summary>
+      <p>Each profile kept its own name. Other profiles and the mind itself could not claim those relationships. A denial, an incomplete value and a question failed to overwrite the corrections. We checked recent writes and the consolidated store.</p>
+      <p>This checks direct fact lookup with explicit possessives. An older parser could put a related person’s name in the speaker’s record. Improved parsing only helps new statements. It cannot tell which older names were misfiled without separate evidence. <a href="https://github.com/deucebucket/clanker-mind/issues/69">Relationship memory</a></p>
+    </details>
+    <h3 id="choice-review">Does feedback help Clanker choose? <small class="below">29 Dec · offline</small></h3>
+    <p>We gave both options equal priority during word search. More replies mentioned a choice. Asked to actually pick one on unfamiliar follow-ups, Clanker still struggled.</p>
+    <div class="checks">
+      <div><b>1 → 22</b>Replies naming an option in 144 familiar follow-ups on the larger copy</div>
+      <div><b>0 → 4</b>Replies naming an option on the smaller copy</div>
+      <div><b>0 of 64</b>Clear single choices on new follow-ups across both copies</div>
+      <div><b>60 and 55</b>Winners changed by three reviews on 184 held-out conversations per copy</div>
+    </div>
+    <details><summary>What did the three reviews teach?</summary>
+      <p>We ran 304 conversations per copy. In a separate review of 220 conversations per copy, six topics stayed out of scoring. Codex compared three pairs of real drafts on the larger copy. The learner kept differences in eight features, including whether a draft asked a question or spoke about itself. It never saw the option names. The smaller copy received only the learned numbers.</p>
+      <p>Both copies changed many answers without gaining any one-word selections. Longer decisions can work too. One reply chose soup in a complete sentence. The larger copy’s score for emotional fit fell by 0.566 in total across 32 unfamiliar follow-ups. No winner repeated an entire input turn. Removing all three reviews restored the original choices.</p>
+      <p>Changing one review shifted the results substantially. These ratings do not train the live mind. <a href="https://github.com/deucebucket/clanker-mind/issues/145">Review design and limitations</a></p>
+    </details>
     <h3 id="choice-recall">Where did the two choices go? <small class="below">29 Dec · offline</small></h3>
     <p>Suppose you mention tea and coffee, then ask “Which of the two would you choose?” Clanker needs to recover the options, put them into drafts and pick an answer. We checked each step separately.</p>
     <div class="checks">

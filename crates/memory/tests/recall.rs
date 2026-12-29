@@ -264,3 +264,79 @@ fn a_shared_name_does_not_transfer_attributes_between_owners_or_roles() {
         &MemoryStore::open(Path::new(env!("CARGO_TARGET_TMPDIR")).join("relations.words")).unwrap(),
     );
 }
+
+/// Same display names, different private identities. Check both the recent
+/// sidecar and the consolidated store after a later correction.
+#[test]
+fn related_names_do_not_replace_the_speaker_across_restarts() {
+    let mut store = open("related-names");
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("related-names.words");
+    let names = ["Robin", "Alex", "Casey", "Ash", "Taylor", "Morgan"];
+    let relations = ["friend", "neighbor", "sister", "teacher", "dog", "rabbit"];
+    let say = |store: &mut MemoryStore, who: &str, text: &str| {
+        let calm = Vadugwi::NEUTRAL;
+        store
+            .hear(who, None, None, text, &calm.into(), calm)
+            .unwrap();
+    };
+    store.exclude_chat_examples();
+    for i in 0..96 {
+        let who = format!("Robin#{i}");
+        store.introduce(&who, "Robin");
+        for (j, role) in relations.iter().enumerate() {
+            let mark = if (i + j) % 2 == 0 { "'" } else { "’" };
+            let value = names[(i + j) % names.len()];
+            say(
+                &mut store,
+                &who,
+                &format!("I enjoy music. My {role}{mark}s name is {value}."),
+            );
+        }
+    }
+    for pass in 0..3 {
+        drop(store);
+        store = MemoryStore::open(&path).unwrap();
+        store.exclude_chat_examples();
+        store.flush_each_write(false);
+        for i in 0..96 {
+            let who = format!("Robin#{i}");
+            assert_eq!(store.fact(&who, "name"), Some("Robin"));
+            assert_eq!(
+                store.fill(&who, "Who am I?").unwrap().text,
+                "You are Robin."
+            );
+            for (j, role) in relations.iter().enumerate() {
+                let corrected = i % relations.len() == j;
+                let delta = usize::from(pass > 0 && corrected);
+                let value = names[(i + j + delta) % names.len()];
+                let q = format!("What is my {role}’s name?");
+                assert_eq!(
+                    store.fill(&who, &q).unwrap().text,
+                    format!("Your {role}'s name is {value}.")
+                );
+                assert!(store
+                    .fill(&who, &format!("What is your {role}'s name?"))
+                    .is_none());
+                assert!(store.fill("Robin#unseen", &q).is_none());
+                if pass == 0 && corrected {
+                    let replacement = names[(i + j + 1) % names.len()];
+                    say(
+                        &mut store,
+                        &who,
+                        &format!("My {role}'s name is {replacement}."),
+                    );
+                    say(
+                        &mut store,
+                        &who,
+                        &format!("My {role}'s name is not {value}."),
+                    );
+                    say(&mut store, &who, &format!("My {role}'s name is the."));
+                    say(&mut store, &who, &format!("Is my {role}'s name {value}?"));
+                }
+            }
+        }
+        if pass == 1 {
+            store.settle().unwrap();
+        }
+    }
+}
