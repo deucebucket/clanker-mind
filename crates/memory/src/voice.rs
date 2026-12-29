@@ -26,6 +26,21 @@ use crate::tone::Tone;
 use crate::web::is_small;
 
 type Token = u32;
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+type RankedSource = (Token, f64, Vec<(Token, f64)>);
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+type CueEvidence<'a> = ((Token, Token), f64, &'a BTreeMap<Token, u32>, f64);
+#[cfg(all(
+    feature = "experimental-seed-coverage",
+    not(feature = "experimental-deliberation")
+))]
+type WeightedCue<'a> = ((Token, Token), f64, &'a BTreeMap<Token, u32>);
 /// Before the first word of a sentence read on its own.
 const START: Token = 0;
 /// One token per way a sentence can close: `.`, `?`, `!`.
@@ -487,7 +502,7 @@ struct Gains<'a> {
         feature = "experimental-seed-coverage",
         not(feature = "experimental-deliberation")
     ))]
-    cue_words: Vec<((Token, Token), f64, &'a BTreeMap<Token, u32>)>,
+    cue_words: Vec<WeightedCue<'a>>,
     /// What every answer gains from not having been met with the cues.
     none: f64,
     /// What each gains on top from having been.
@@ -1265,7 +1280,7 @@ impl Voice {
         &'a self,
         moment: &Moment<'_>,
         value: Option<&str>,
-    ) -> Vec<((Token, Token), f64, &'a BTreeMap<Token, u32>, f64)> {
+    ) -> Vec<CueEvidence<'a>> {
         let mut cues = self.cues_of(moment.text, moment.felt, value, true);
         cues.extend(self.cues_before(moment.earlier));
         let earliers = self.cues.get(&ANY_EARLIER).copied().unwrap_or(0);
@@ -2018,7 +2033,7 @@ impl Voice {
             }
         }
 
-        let mut source_rows: Vec<(Token, f64, Vec<(Token, f64)>)> = by_word
+        let mut source_rows: Vec<RankedSource> = by_word
             .into_iter()
             .filter_map(|(source, answers)| {
                 let mut ranked: Vec<_> = answers
@@ -2929,6 +2944,7 @@ mod tests {
             names: &names,
         };
         let gains = Gains::new(&voice, &moment, None);
+        assert!(voice.pick(&gains).len() <= PICKED);
         let balanced = voice.pick_coverage(&gains);
         assert_eq!(balanced, voice.pick_coverage(&gains));
         assert!(!balanced.is_empty() && balanced.len() <= PICKED);
