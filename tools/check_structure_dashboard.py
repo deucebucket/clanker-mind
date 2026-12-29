@@ -31,8 +31,11 @@ def check(url):
                     page.get_by_text("What happened with unfamiliar wording?").click()
                     assert "0 → 24" in page.locator("#speaker-source + p + .checks").inner_text()
                     assert "falsely attributed 40" in page.locator("#tests").inner_text()
+                    page.get_by_text('Do opening words count?').click()
+                    assert '32 recorded starts' in page.locator('#tests').inner_text()
                     for section, label, count in [
                         ('idle-sample', 'Does variety mean better writing?', '911 → 982'),
+                        ('idle-length', 'How did unrelated routes compare?', '447 of 658'),
                         ('source-swaps', 'Where did the reader go wrong?', '60 of 120'),
                     ]:
                         page.get_by_text(label).click()
@@ -96,7 +99,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('idle-sample', 'source-swaps'):
+                    for section in ('idle-sample', 'idle-length', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

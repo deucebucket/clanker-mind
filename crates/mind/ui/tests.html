@@ -248,6 +248,21 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>We compared the first and last 1,000 entries with at least three words and complete three-word counts in a snapshot ending at 10:27:38 a.m. CST on 29 Dec 2026. We counted identical wordings once within each window. Phrases can recur across windows. Cue sources and builds varied.</p>
       <p>A new combination can work well. Even a familiar ending can leave a sentence incomplete. These counts measure repetition and local word order. They cannot establish an improvement in grammar or learning.</p>
     </details>
+    <h3 id="idle-length">Do longer thoughts stay on topic? <small class="below">29 Dec · offline</small></h3>
+    <p>We let Clanker spend more time following word links and choose a learned ending past seven words. On the larger bank, the first and last words of the route appeared together in just two thoughts under either rule.</p>
+    <div class="checks">
+      <div><b>8,000</b>Attempts per rule on each of two banks</div>
+      <div><b>658</b>Longer thoughts on the larger bank</div>
+      <div><b>0 of 658</b>Longer thoughts with both route words</div>
+      <div><b>447 of 658</b>Longer thoughts with a new three-word sequence</div>
+    </div>
+    <details><summary>How did unrelated routes compare?</summary>
+      <p>We used 2,000 paths and four samples per path. Swapping the first cue for one from another route gave five matches on the larger bank. The smaller bank went from three to seven matches with longer search, against six with swapped cues. Word overlap alone cannot establish relevance.</p>
+      <p>None of the 1,834 longer outputs matched a whole run of words in the comparison dialogue or 15 books. Some still trailed off. Median search time on the larger bank rose from 0.43 to 1.39 milliseconds. <a href="https://github.com/deucebucket/clanker-mind/issues/101">See the offline comparison</a></p>
+    </details>
+    <details><summary>Do opening words count?</summary>
+      <p>After 32 readings of the same test sentence, the first word had 32 recorded starts and zero uses toward idle selection. Counting openings alongside interior appearances would bring at least 45 more words on one bank and 27 on the other to the threshold of 20. Other checks still apply. <a href="https://github.com/deucebucket/clanker-mind/issues/111">Follow the counting investigation</a></p>
+    </details>
     <h3 id="source-swaps">Can Clanker tell a memory from a script? <small class="below">29 Dec · offline</small></h3>
     <p>In 30 written test conversations, the revised reader helped Clanker recall a feeling more often. Then we changed who owned the words or whether the speaker still stood by them.</p>
     <div class="checks">
