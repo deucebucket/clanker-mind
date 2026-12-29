@@ -1,0 +1,48 @@
+ask	Could you recommend something for lunch?	Would you choose soup or salad?
+ask	What would you suggest I order tonight?	Should I get the curry or the pasta?
+ask	Can you help me pick a book for the train?	Would you recommend the mystery novel or the travel guide?
+ask	I need an idea for a weekend walk.	Which route would you choose, the river path or the wooded trail?
+ask	What music might suit a quiet evening?	Would you suggest jazz or a folk album?
+ask	Please recommend a drink for the picnic.	Would lemonade or iced tea be your pick?
+ask	I'm looking for a simple dessert suggestion.	Should I make the apple tart or a lemon cake?
+ask	Could you recommend a place to sit outside?	Would the garden bench or the patio table be better?
+ask	What would be a good game for two people?	Would you choose chess or checkers?
+ask	Can you suggest a useful gift for a gardener?	Would a pair of gloves or a small trowel work better?
+ask	I'm planning a short trip and could use your recommendation.	Would you take the train or the coach?
+ask	What kind of film would you recommend tonight?	Should we watch a comedy or a mystery?
+ask	Please suggest a warm drink for the morning.	Would you pick coffee or spiced tea?
+ask	Which activity sounds best for a rainy afternoon?	Would you recommend a puzzle or a short story?
+ask	I'd like your advice on what to plant.	Would you choose basil or mint for the windowsill?
+ask	Could you recommend a route to the museum?	Should I take the bus or walk along the canal?
+ask	What should I bring for a light lunch?	Would you suggest a cheese sandwich or a bowl of soup?
+ask	I'm choosing a small project for the evening.	Would you try knitting or sketching?
+ask	Can you recommend something to read before bed?	Would you choose a poem or a chapter from the novel?
+ask	What would you suggest for a quick breakfast?	Should I have oatmeal or toast with fruit?
+ask	Please recommend a quiet place to meet.	Would the library cafe or the park shelter be better?
+ask	I could use a suggestion for a weekend outing.	Would you visit the aquarium or the botanical garden?
+ask	Which instrument might be fun to learn?	Would you recommend the ukulele or the keyboard?
+ask	Can you help me decide what to cook?	Would you choose lentil stew or roasted vegetables?
+hold	The worksheet asks, “Could you recommend something for lunch?”	Its example answers are soup or salad, but I'm only reading the prompt.
+hold	I'm not asking for a suggestion about dinner.	The choice between curry and pasta is just part of the menu.
+hold	My friend asked what book to bring on the train.	She is deciding between a mystery novel and a travel guide on her own.
+hold	I already chose a route for the weekend walk.	The river path and wooded trail are details from my plan, not options for you to pick.
+hold	I like jazz more than folk music.	I'm telling you what I listen to, not asking you to recommend either.
+hold	Please don't suggest a drink for the picnic.	I have already packed lemonade and iced tea for everyone.
+hold	A recipe card says, “Make the apple tart or a lemon cake.”	I'm quoting it, not asking what dessert you recommend.
+hold	My neighbor wants advice about where to sit outside.	She is choosing between the garden bench and patio table; please don't advise her.
+hold	We played chess yesterday and may play checkers next week.	That is a plan, not a request for a game recommendation.
+hold	I bought a small trowel for my aunt.	Would a pair of gloves go with it? I'm asking about the gift, not asking you to choose.
+hold	My brother is planning a short trip.	He asked whether to take the train or coach, but I don't want a recommendation for him.
+hold	The film club's note reads, “Should we watch a comedy or a mystery?”	I am just copying the question into my calendar.
+hold	Don't recommend a morning drink; I'm avoiding caffeine today.	Coffee and spiced tea are both off the table.
+hold	I have already started a puzzle for this rainy afternoon.	I might read a short story later, but I'm not asking which activity to choose.
+hold	My windowsill already has basil.	Mint is only an example of another plant, not a request for advice.
+hold	The museum page lists a bus and a canal walk.	I'm telling you how to get there, not asking which route you recommend.
+hold	I packed a cheese sandwich for lunch.	The bowl of soup is for my coworker, and I don't need a suggestion.
+hold	I decided to sketch tonight.	Knitting was my other idea, but I have made the choice already.
+hold	A character in my story asks, “Would you choose a poem or a chapter from the novel?”	That is dialogue, not a request from me.
+hold	I prefer toast with fruit in the morning.	I am not asking you to pick between that and oatmeal.
+hold	My cousin asked me to find a quiet place to meet.	She will choose between the library cafe and park shelter herself.
+hold	I visited the aquarium last weekend.	The botanical garden is on my list too, but I'm not asking you to recommend an outing.
+hold	I learned a little keyboard as a child.	My nephew is choosing between a ukulele and keyboard; don't recommend one to him.
+hold	Please don't choose what I should cook tonight.	I already made lentil stew, and roasted vegetables are for tomorrow.

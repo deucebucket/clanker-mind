@@ -282,6 +282,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         if args.get(4).is_some_and(|s| s == "choices") {
+            if args.iter().any(|s| s == "--span-trace") {
+                println!("{:?}", chat.choice_spans().unwrap_or_default());
+                continue;
+            }
             let pair = chat.choice_evidence().unwrap_or(("", "", 0));
             let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
             let pool: Vec<_> = reply

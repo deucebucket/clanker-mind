@@ -1,10 +1,12 @@
 //! Read-only role experiment. Offering two alternatives is neither a fact
 //! about the visitor nor evidence of a preference belonging to the mind.
 use super::states::scope;
+mod framing;
 
 #[derive(Clone, Default)]
 pub(super) struct Choices {
     turn: u64,
+    frame: framing::Frame,
     active: Option<(String, String, u64)>,
     asked: bool,
     carry: bool,
@@ -126,6 +128,7 @@ fn alternatives<'a>(words: &[&'a str]) -> Option<(&'a str, &'a str)> {
 impl Choices {
     pub(super) fn observe(&mut self, text: &str) {
         self.turn += 1;
+        self.frame.observe(text, self.turn);
         self.asked = false;
         let Some((visible, _)) = scope::scan(text) else {
             self.active = None;
@@ -277,6 +280,11 @@ impl super::Local {
         preview.observe(text);
         let (a, b, source) = preview.active?;
         (preview.asked && source < preview.turn).then_some((a, b))
+    }
+
+    /// Current content spans (half-open whitespace indices) and request turn.
+    pub fn choice_spans(&self) -> Option<([usize; 4], u64)> {
+        self.choices.as_ref()?.frame.spans
     }
 
     /// Open alternatives in mention order and the original user turn.

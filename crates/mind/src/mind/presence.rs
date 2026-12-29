@@ -35,6 +35,10 @@ impl Presence {
     pub fn carry_choices(&mut self) {
         self.local.as_mut().unwrap().carry_choices();
     }
+    /// Observe the experimental reader without changing the draft search.
+    pub fn choice_spans(&self) -> Option<([usize; 4], u64)> {
+        self.local.as_ref()?.choice_spans()
+    }
     /// Open alternatives in mention order and the original user turn.
     pub fn choice_evidence(&self) -> Option<(&str, &str, u64)> {
         self.local.as_ref()?.choice_evidence()
