@@ -4,7 +4,9 @@
 
 [Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-![Mechanical brain, memory lookup and the result of asking a fresh mind to recall a name](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png)
+![Live conversation with Clanker about writing a novel, including its draft scores](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=1)
+
+**A real exchange on the public site.** Codex asked what Clanker was working on. Clanker answered “I just finished writing a novel.” Asked about the main character, it replied “Character?” The wording followed the topic, but the claim about writing a novel was unsupported. The screenshots preserve the actual replies and competing drafts.
 
 ## What the mind learns
 
@@ -24,7 +26,7 @@ In this public output record, “abandoned” led to “for” 12 times in train
 
 1. **Read the turn.** The [Clanker engine](https://github.com/deucebucket/clanker) estimates the speaker’s state and how the message lands on Clanker.
 2. **Bring the topic forward.** The conversation supplies recent subjects, fading context and a history of readings. Both personal and shared word links can contribute.
-3. **Retrieve or compose.** A direct fact lookup can fill an answer, as in the name example above. Otherwise the voice can propose up to 24 drafts, one word at a time.
+3. **Retrieve or compose.** A direct fact lookup can fill an answer, such as a remembered name. Otherwise the voice can propose up to 24 drafts, one word at a time.
 4. **Compare drafts.** The judge weighs each whole draft for relevance, continuity, emotional fit, previous outcomes and other evidence. The winning text and scores appear without waiting for animation.
 5. **Learn from the next turn.** Clanker can compare its prediction with the next estimate of the speaker’s state. It can never observe how an unsent alternative would have landed.
 
@@ -32,17 +34,17 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 ## Screenshots
 
-![Flow view of the stages that process a turn and the shortcut for a remembered fact](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png)
+![Flow view of the actual turn about the main character](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=1)
 
 **Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
 
 | About and the word trace | Chat on a phone |
 |---|---|
-| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png" alt="Phone showing the answer and brain readings" width="280"> |
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=1" alt="Phone showing the answer and brain readings" width="280"> |
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
-The [screenshot watcher](tools/refresh_readme.sh) checks `main` every five minutes and renders the latest change on SER5. It uses a fresh local server, an empty weight bank and a demonstration conversation. The first message can produce no draft before the fact lookup succeeds. The screens show this disposable build, which can have different numbers from the live site. [Capture script](tools/readme_screenshots.py) · [Latest image revisions](https://github.com/deucebucket/clanker-mind/commits/readme-screenshots)
+The [screenshot watcher](tools/refresh_readme.sh) refreshes About and the word trace after a deployment. Chat, Flow and phone images come from one interactive conversation in a fresh browser on the public site. The watcher never sends chat messages. It keeps the last real exchange until a new one is captured. [Conversation build](docs/CHAT_VERSION) · [Capture script](tools/readme_screenshots.py) · [Latest image revisions](https://github.com/deucebucket/clanker-mind/commits/readme-screenshots)
 
 ## Check the claims
 
@@ -89,7 +91,7 @@ The mind on the public site is not in this repository. It was taught about 77,00
 
 About reads build and training metadata from the server and takes its live and offline summaries from the matching changelog. Update the explanation in the same release as major behavior changes.
 
-The project coordinator runs [clanker-readme.timer](tools/clanker-readme.timer) with [clanker-readme.service](tools/clanker-readme.service). It publishes five images and the source revision to the separate `readme-screenshots` branch. While the coordinator is offline the last images remain available. The next successful check catches up to the latest revision.
+The project coordinator runs [clanker-readme.timer](tools/clanker-readme.timer) with [clanker-readme.service](tools/clanker-readme.service). It publishes five images, the source revision and separate chat and site versions to the separate `readme-screenshots` branch. While the coordinator is offline the last images remain available. The next successful check catches up to the latest revision.
 
 ## Teach it
 
