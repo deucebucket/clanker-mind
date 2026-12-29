@@ -2,6 +2,16 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #76 · Wall clock compared with accelerated quiet time
+
+SER5, frozen large development copy. The 9,600 three-second steps occupy eight real hours. Run consolidation FULL_WORDS broad.tsv base76-full.tsv 9600 wall and omit wall for acceleration. The real-time binary SHA-256 starts 21f30b0994e15770. The score files matched byte for byte, SHA-256 starting 35bbe7234dfcc983. The follow-up instrumented release adds prompt length and exact trimmed prompt-copy counts without changing the five aggregate comparisons on either bank.
+All five aggregate reports, the baseline and correction count matched between the timed and accelerated runs. The timed result took 28,817.39 seconds including setup and scoring. This checks totals only.
+
+
+Against 5,362 ten-way development questions the larger baseline picked 1,996 recorded replies. Of 3,023 prompts up to twelve words, four had a candidate influenced by dream links. Of 2,339 longer prompts, eight did. No prompt was cut. Dream links changed zero winners. Waking and mixed links each changed a single longer case between distractors, adding four words. Keeping the mind awake throughout changed no winners. Shuffling the mixed endpoints lost one recorded reply. Exact input matches stayed four on full and three on small in every arm. Small had no usable links and picked 1,038 recorded replies.
+
+After evaluation 256 synthetic vote reversals on full reduced and then raised the responsible association without crediting repeated feedback. Four correction tests passed and strict Clippy passed. The trial measures recognition among supplied choices. It cannot establish spontaneous writing, generalization from real corrections or protection against partial copying. Keep learning offline.
+
 ### 29 Dec · #140 · Two different kinds of interruption
 
 We tested an alternative reader for pairs with articles, matching noun heads and changed addressees. A new subject suspends a bare reference. The option names stay available for an explicit reference to the two earlier choices. The change remains confined to the frozen experiment. Nothing teaches the mind a preference.

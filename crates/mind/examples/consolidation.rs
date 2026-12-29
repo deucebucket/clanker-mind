@@ -59,12 +59,18 @@ struct Comparison {
     gained: usize,
     lost: usize,
     words: i64,
+    rows: usize,
+    copies_before: usize,
+    copies_after: usize,
 }
 impl Comparison {
-    fn count(&mut self, base: &[f64], bonus: &[f64], options: &[&str]) {
+    fn count(&mut self, base: &[f64], bonus: &[f64], options: &[&str], prompt: &str) {
         let old = choice(base);
         let next: Vec<_> = base.iter().zip(bonus).map(|(x, y)| x + y).collect();
         let new = choice(&next);
+        self.rows += 1;
+        self.copies_before += usize::from(options[old].trim() == prompt.trim());
+        self.copies_after += usize::from(options[new].trim() == prompt.trim());
         self.acted += usize::from(bonus.iter().any(|x| *x > 0.));
         if old == new {
             return;
@@ -130,6 +136,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("shuffled", &shuffled),
     ];
     let mut counts = banks.map(|_| Comparison::default());
+    let mut by_length: [[Comparison; 5]; 2] = Default::default();
     let set = std::fs::read_to_string(&args[2])?;
     let base = std::fs::read_to_string(&args[3])?;
     assert_eq!(set.lines().count(), base.lines().count());
@@ -145,12 +152,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         baseline += usize::from(choice(&scores) == 0);
         let cue = words(row[3]);
         let options: Vec<_> = row[4..].iter().map(|t| words(t)).collect();
-        for ((_, bank), count) in banks.iter().zip(counts.iter_mut()) {
+        let length = usize::from(row[3].split_whitespace().count() > 12);
+        for (i, ((_, bank), count)) in banks.iter().zip(counts.iter_mut()).enumerate() {
             let bonus: Vec<_> = options
                 .iter()
                 .map(|opt| bank.influence(&bank.matches(&cue, opt)))
                 .collect();
-            count.count(&scores, &bonus, &row[4..]);
+            count.count(&scores, &bonus, &row[4..], row[3]);
+            by_length[length][i].count(&scores, &bonus, &row[4..], row[3]);
         }
     }
     println!(
@@ -168,6 +177,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             c.lost,
             c.words
         );
+    }
+    for ((name, _), [short, long]) in banks
+        .iter()
+        .zip((0..5).map(|i| [&by_length[0][i], &by_length[1][i]]))
+    {
+        for (band, c) in [("up_to_12", short), ("over_12", long)] {
+            println!("{name} {band} rows={} active={} changed={} gains={} losses={} word_delta={} exact_input_before={} exact_input_after={}",
+                c.rows,c.acted,c.changed,c.gained,c.lost,c.words,c.copies_before,c.copies_after);
+        }
     }
     // The correction drill uses controlled labels only, AFTER scoring. Never
     // use a recorded reply as a verdict on the alternatives.
