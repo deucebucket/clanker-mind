@@ -1254,10 +1254,13 @@ function showState(st) {
     $("updated").hidden = running===build.dataset.loaded;
   }
   const mood = st.outlook > 0.2 ? "half full" : st.outlook < -0.2 ? "half empty" : "even", stats = $("stats");
-  for (const [k, v] of [["words", st.words.toLocaleString()], ["people met", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
+  for (const [k, v] of [["words", st.words.toLocaleString()], ["chat profiles", st.known.toLocaleString()], ["replies measured", st.turns.toLocaleString()], ["words it is sure of", st.understood.toLocaleString()], ["outlook", mood]]) {
     let b = stats.querySelector(`[data-of="${k}"]`);
     if (!b) { const s = el("span"); b = el("b"); b.dataset.of = k; s.append(b, " " + k); stats.append(s); if (k === "outlook") s.replaceChildren(k + " ", b); }
-    if(k==="people met") b.nextSibling.textContent=st.known===1?" person met":" people met";
+    if(k==="chat profiles") {
+      b.nextSibling.textContent=st.known===1?" chat profile":" chat profiles";
+      b.parentElement.title="Each name and browser key forms a profile. Tests count too. One person can have several profiles.";
+    }
     if(k==="replies measured") b.nextSibling.textContent=st.turns===1?" reply measured":" replies measured";
     if (b.textContent === v) continue;
     if (b.textContent) { b.classList.add("new"); setTimeout(() => b.classList.remove("new"), 900); }
