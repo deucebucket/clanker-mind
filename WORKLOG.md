@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #85 #122 · From a reported observation to a linked place
+
+Frozen trial b181e47 in #82 uses four supervised alignments between a witnessed action and a direct report, plus four between a place reference and an explicit place. It requires two different actions per cue and agreement on the person referenced. This covers two first-person observation forms and inside/outside shifts across adjacent complete clauses. The location is a working interpretation of a visitor report. It is never verified as a shared fact.
+
+Run tools/check_ordinary_reports.py BINARY BANK clanker --ordinary-reports --report-details --scope-questions --paragraph-reports --observation, then add --observations. In the 108 histories at 836f37b both copies went from 0/36 to 36/36 supported replies and matching source turns. They proposed no role on the 72 other requests per copy. Those include imagination, negation, conditional clauses, withdrawal, an unresolved reference and third-party testimony outside this experiment. Forms and names recur. These are controlled checks. All 136 release memory tests and strict Clippy passed.
+
+The original first message in #194 now supported both answers on both frozen copies if the first question was asked directly. The full conversation still failed. The friendly comment immediately preceding the question prevented recognition of that question and the subsequent abbreviated request.
+
 ### 29 Dec · #85 #89 #122 · One turn, several direct reports
 
 At e576584 in draft #82, the frozen reader can inspect a whole paragraph before committing any of its direct reports. A quoted, conditional, disputed, clipped or otherwise unsupported sentence can disqualify the entire new batch. Distinct accounts on the same turn now carry their own binding through a follow-up and a subsequent expression of doubt. The index does not store sentences. Conservatively rejecting an entire message can lose valid information and can leave an older record untouched.
