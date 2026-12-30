@@ -172,8 +172,34 @@ def paragraphs():
         ]:
             yield i,kind,a,b,story+[ask],target,int(bool(target))
 
+def observation():
+    """Distinguish a speaker's firsthand report from imagination and hearsay."""
+    for i,row in enumerate((ROOT/'ordinary_reports.tsv').read_text().splitlines()):
+        a,past,base,b=row.split('\t')
+        q=f"Who {past} the {b} inside the hall?"
+        r="How about outside the hall?"
+        side=f"the {a} {base} the {b} inside the hall."
+        other=f"Outside, the tailor {past} the same {b}."
+        opener=['I watched','I saw'][i%2]
+        direct=f"{opener} {side}"
+        story=f"{direct} {other}"
+        for kind,start,ask,target in [
+            ('observed',[direct],q,a),
+            ('paired',[story],q,a),
+            ('linked',[story,q],r,'tailor'),
+            ('third_party',[f"The manager watched {side}"],q,None),
+            ('imagination',[f"I imagined {side}"],q,None),
+            ('negative',[f"I did not see {side}"],q,None),
+            ('conditional',[f"If I saw {side}"],q,None),
+            ('retracted',[story+' I made that up.'],q,None),
+            ('unresolved',[direct+f" Outside, the tailor {past} the same farmer."],q,None),
+        ]:
+            if kind=='unresolved' and b=='farmer':
+                raise ValueError('Ambiguous test')
+            yield i,kind,a,b,start+[ask],target,int(bool(target))
+
 def main(binary,bank,engine,*flags):
-    panels={'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
+    panels={'--observation':(observation,108),'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
             '--followups':(followups,120),'--contrasts':(contrasts,60),
             '--disambiguate':(disambiguate,24),'--details':(details,42),
             '--repairs':(repairs,108),'--transfer':(transfer,30)}
@@ -183,7 +209,7 @@ def main(binary,bank,engine,*flags):
     flags=[f for f in flags if f not in panels]
     rows=list(panel())
     assert len(rows)==count
-    track=panel in (cases,repairs,contrasts,followups,paragraphs)
+    track=panel in (cases,repairs,contrasts,followups,paragraphs,observation)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
