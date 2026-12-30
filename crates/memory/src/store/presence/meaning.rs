@@ -166,7 +166,7 @@ impl Meanings {
         };
         text.trim_end().ends_with('.')
             && !text.contains('?')
-            && !lessons.competes(school, text, &event.action)
+            && !lessons.competes(school, text, &event.action, self.commitment.as_ref())
             && !tokenize(text).any(|w| evidence.contains(&w) || self.accepted.contains_key(&w))
     }
 

@@ -84,6 +84,12 @@ impl School {
             .is_some_and(|v| v[0] >= 2 && v[1] == 0)
     }
 
+    // Even without a shift marker a learned event head is a competing
+    // referent. This affects deixis only, never the reviewed source.
+    pub(super) fn event_head(&self, w: &str) -> bool {
+        self.supports(Use::Event, w)
+    }
+
     fn disputes_clause(&self, ws: &[&str], action: &str, forms: &event::School) -> bool {
         if states::disputes_event(ws) {
             return true;
@@ -366,6 +372,51 @@ mod tests {
                     .0,
                 "actor"
             );
+        }
+    }
+
+    #[test]
+    fn subjects_and_degree_modifiers_preserve_focus_but_competing_events_do_not() {
+        let mut inputs = Vec::new();
+        for subject in ["The flowers", "My keys", "The old curtains", "Our boots"] {
+            for predicate in [
+                "are wet",
+                "were too cold",
+                "are still very loud",
+                "will dry soon",
+            ] {
+                inputs.push((format!("{subject} {predicate}."), true));
+            }
+            for predicate in [
+                "are moved by the guard",
+                "were at a second ceremony",
+                "will appear at the next public meeting",
+            ] {
+                inputs.push((format!("{subject} {predicate}."), false));
+            }
+        }
+        for (text, keep) in inputs {
+            let mut l = local();
+            l.meanings
+                .as_mut()
+                .unwrap()
+                .observe("A morla means that the singer guided the teacher.");
+            assert!(l.review_meaning("morla", 1, 1, true));
+            l.meanings.as_mut().unwrap().observe(&text);
+            assert_eq!(
+                l.reviewed_argument("Who was guided in that event?")
+                    .is_some(),
+                keep,
+                "{text}"
+            );
+            assert_eq!(
+                l.reviewed_argument("Who was guided in the morla event?")
+                    .unwrap()
+                    .0,
+                "teacher",
+                "{text}"
+            );
+            assert_eq!(l.challenged_source("morla"), None, "{text}");
         }
     }
 

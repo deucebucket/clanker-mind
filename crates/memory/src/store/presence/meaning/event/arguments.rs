@@ -161,22 +161,76 @@ impl Arguments {
     }
 
     // Do not keep a conversational pointer across a competing event.
-    pub(in super::super) fn competes(&self, school: &School, text: &str, action: &str) -> bool {
+    pub(in super::super) fn competes(
+        &self,
+        school: &School,
+        text: &str,
+        action: &str,
+        source: Option<&commitment::School>,
+    ) -> bool {
         let ws = words(text);
-        // A short suffix is weak evidence of a new predicate after a
-        // copula. Retain the link through a plain description, unless
-        // another event, attribution or competing reference appears.
-        ws.iter().enumerate().any(|(i, w)| {
-            let description =
-                i > 0 && matches!(ws[i - 1].as_str(), "is" | "are" | "was" | "were" | "been");
-            self.classifiers.contains_key(w)
-                || school.corresponds(action, w)
+        // Before an auxiliary, a plural subject may look just like a
+        // finite verb. Require a marked noun phrase, without crossing
+        // a predicate or a conjunction. Never suppress a learned event
+        // head, an explicit role change, or a passive with an agent.
+        let marked = |w: &str| {
+            closed(w) == Some(Part::Marker)
                 || matches!(
-                    w.as_str(),
-                    "this" | "that" | "another" | "different" | "other"
+                    w,
+                    "my" | "your" | "our" | "his" | "her" | "their" | "another"
                 )
-                || (nominal(w) && school.finite(w) && !description)
-        })
+        };
+        let mut in_phrase = false;
+        let mut description = false;
+        for (i, w) in ws.iter().enumerate() {
+            if self.classifiers.contains_key(w) || source.is_some_and(|s| s.event_head(w)) {
+                return true;
+            }
+            let prev = i.checked_sub(1).map(|j| ws[j].as_str());
+            let next = ws.get(i + 1).map(String::as_str);
+            let modifier = matches!(
+                w.as_str(),
+                "this" | "that" | "another" | "different" | "other"
+            );
+            let noun = in_phrase
+                && next.is_some_and(|n| {
+                    closed(n) == Some(Part::Helper) || (closed(n) == Some(Part::Link) && n != "by")
+                });
+            let qualified = source.is_some()
+                && next.is_some_and(nominal)
+                && (marked(w) || in_phrase)
+                && ws.get(i + 2).map_or(in_phrase, |after| {
+                    matches!(closed(after), Some(Part::Helper | Part::Link))
+                });
+            if modifier && !qualified {
+                return true;
+            }
+            if school.corresponds(action, w)
+                && !(source.is_some()
+                    && in_phrase
+                    && next.is_none()
+                    && prev.is_some_and(|v| matches!(v, "another" | "other" | "different")))
+            {
+                return true;
+            }
+            if nominal(w) && school.finite(w) {
+                let copula = matches!(prev, Some("is" | "are" | "was" | "were" | "been"));
+                if !(copula || source.is_some() && (noun || description))
+                    || (source.is_some() && next == Some("by"))
+                {
+                    return true;
+                }
+            }
+            in_phrase = marked(w) || (in_phrase && nominal(w));
+            description = matches!(w.as_str(), "is" | "are" | "was" | "were" | "been")
+                || (description
+                    && (w.ends_with("ly")
+                        || matches!(
+                            w.as_str(),
+                            "too" | "very" | "quite" | "still" | "rather" | "so"
+                        )));
+        }
+        false
     }
 
     pub(in super::super) fn project<'a>(
