@@ -18,7 +18,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 [Tracking a new meaning](https://clanker.deucebucket.com/tests#new-meanings) follows invented words from conversation into the voice. With local learning on, both test copies recalled a key word on every named request. None of the 954 drafts across named and indirect requests included the marked words. The experiment also exposed a risk of learning meanings the speaker rejected.
 
-[Who helped the violinist?](https://clanker.deucebucket.com/tests#ordinary-reports) separates a successful lookup from the reply that actually won. The offline reader handles short statements and still misses longer conversational reports.
+[Who helped the violinist?](https://clanker.deucebucket.com/tests#ordinary-reports) separates a successful lookup from the reply that actually won. In the [two-report trial](https://clanker.deucebucket.com/tests#which-pilot), the offline reader uses descriptions, times and places to separate similar events. Both copies still missed all four longer reports and six paraphrases.
 
 [Can Clanker follow an event across interruptions?](https://clanker.deucebucket.com/tests#event-return) compares immediate answers, two harmless asides, a competing event and an explicit return to the earlier report on two offline copies.
 
