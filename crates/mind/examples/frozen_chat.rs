@@ -136,6 +136,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return chat;
         }
         chat.freeze_weights();
+        if args.iter().any(|s| s == "--answer-parts") {
+            chat.compete_answers();
+        }
         if args.iter().any(|arg| arg == "--answered") {
             chat.track_answers();
         }
@@ -230,6 +233,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         if read_only && args.get(4).is_some_and(|s| s == "act-probe") {
+            if let Some(line) = text.strip_prefix("part\t") {
+                println!(
+                    "{:?}",
+                    exchange
+                        .complete_answer(m.memory(), line)
+                        .unwrap_or_default()
+                );
+                continue;
+            }
             let (side, line) = text.split_once('\t').ok_or("missing side")?;
             let mut repeat = 0.;
             let roles = match side {

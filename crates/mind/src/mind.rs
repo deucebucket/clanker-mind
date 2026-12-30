@@ -590,6 +590,30 @@ impl<R: Reader> Mind<R> {
         if self.store.tracking_answers() {
             exchange.hear(&self.store, text);
         }
+        #[cfg(feature = "experimental-presence")]
+        if filled.is_none() && self.store.competing_answers() {
+            let mut existing = drafts
+                .iter()
+                .map(|d| d.text.to_lowercase())
+                .collect::<BTreeSet<_>>();
+            let answers = drafts
+                .iter()
+                .filter_map(|draft| exchange.complete_answer(&self.store, &draft.text))
+                .filter(|a| existing.insert(a.to_lowercase()))
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            let count = drafts.len();
+            for answer in answers {
+                if let Some(fit) = self.store.answer_fit(&cue, &recalled, &answer) {
+                    drafts.push(self.weighed(cue.state, &cue, fit, answer)?);
+                }
+            }
+            if drafts.len() != count {
+                for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
+                    draft.agrees = agrees;
+                }
+            }
+        }
         if filled.is_none() {
             for draft in &mut drafts {
                 draft.repeats = lately.get(&draft.text).copied().unwrap_or(0.0);

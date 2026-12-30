@@ -119,6 +119,7 @@ pub struct Local {
     pub(super) reports: states::Reports,
     frozen: bool,
     answered_questions: bool,
+    answer_parts: bool,
     thread_roles: Option<thread_roles::ThreadRoles>,
     choices: Option<choice::Choices>,
     ownership: bool,
@@ -137,6 +138,11 @@ impl Local {
     pub fn track_answers(&mut self) {
         assert!(self.frozen);
         self.answered_questions = true;
+    }
+    /// Permit independently complete generated answers to compete in the frozen trial.
+    pub fn compete_answers(&mut self) {
+        self.track_answers();
+        self.answer_parts = true;
     }
     /// The visitor alone supplies these decaying word weights.
     pub fn track_subject(&mut self) {
@@ -327,6 +333,19 @@ impl MemoryStore {
     #[doc(hidden)]
     pub fn weights_frozen(&self) -> bool {
         self.local.as_ref().is_some_and(|local| local.frozen)
+    }
+    /// Recalculate proposal fit only for an opt-in, frozen answer trial.
+    pub fn answer_fit(&self, cue: &Cue<'_>, recalled: &[Recalled], text: &str) -> Option<f64> {
+        if !self.competing_answers() {
+            return None;
+        }
+        let pull = self.pull(cue, recalled);
+        let moment = self.moment(cue, &pull);
+        self.all.voice.report_fit(&moment, text)
+    }
+    /// Whether this frozen chat can compare an answer on its own.
+    pub fn competing_answers(&self) -> bool {
+        self.tracking_answers() && self.local.as_ref().is_some_and(|l| l.answer_parts)
     }
     /// Whether the frozen answered-question experiment is enabled.
     #[doc(hidden)]

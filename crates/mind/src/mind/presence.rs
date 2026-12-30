@@ -23,6 +23,10 @@ impl Presence {
     pub fn track_answers(&mut self) {
         self.local.as_mut().unwrap().track_answers();
     }
+    /// Rescore complete, independently generated answers without redundant follow-ups.
+    pub fn compete_answers(&mut self) {
+        self.local.as_mut().unwrap().compete_answers();
+    }
     /// Source turns for this conversation only.
     pub fn answer_sources(&self) -> [u64; 3] {
         self.last

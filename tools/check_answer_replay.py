@@ -26,7 +26,8 @@ def histories():
             yield kind,[opener,reply,last]
 
 
-def run(binary,bank,engine):
+def run(binary,bank,engine,*flags):
+    parts="--answer-parts" in flags
     rows=list(histories())
     assert len(rows)==len({tuple(t) for _,t in rows})==48
     before=snapshot(Path(bank))
@@ -35,7 +36,7 @@ def run(binary,bank,engine):
             input='\n\n'.join('\n'.join(t) for _,t in rows)+'\n',text=True,capture_output=True,check=True,timeout=1200)
         assert before==snapshot(Path(bank))
         return iter(r.stdout.splitlines())
-    old,new=replay(),replay('--answered')
+    old,new=(replay('--answered'),replay('--answer-parts')) if parts else (replay(),replay('--answered'))
     counts=defaultdict(Counter)
     for kind,turns in rows:
         same=True
@@ -51,10 +52,22 @@ def run(binary,bank,engine):
             c.update(n=1,changed=left[0]!=right[0],copied=right[0] in turns,answered=bool(right[2][2]),
                      old_open='?' in left[0],new_open='?' in right[0],pending=bool(right[2][0]))
             if same:
-                assert len(left[1])==len(right[1])
+                if parts:
+                    extra=right[1][len(left[1]):]
+                    assert len(left[1])<=len(right[1])
+                    for candidate,_,_ in extra:
+                        assert candidate.endswith(('.','!')) and not candidate.endswith('...')
+                        assert any(d[0].startswith(candidate+' ') and dict(d[2])['repeats']<0 for d in left[1])
+                    c.update(extra=len(extra),won=any(d[0]==right[0] for d in extra))
+                else:
+                    assert len(left[1])==len(right[1])
                 touched=set()
                 for (a,v,x),(b,w,y) in zip(left[1],right[1]):
-                    assert a==b and all(i==j or i[0]==j[0]=='repeats' for i,j in zip(x,y))
+                    assert a==b
+                    if parts:
+                        assert all(i==j or i[0]==j[0]=='agrees' for i,j in zip(x,y))
+                        continue
+                    assert all(i==j or i[0]==j[0]=='repeats' for i,j in zip(x,y))
                     assert w<=v+1e-8
                     if w<v-1e-8:
                         touched.add(a)

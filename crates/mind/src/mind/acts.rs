@@ -295,6 +295,31 @@ impl Exchange {
         self.check_in_context = context;
         duplicate
     }
+    /// A separately closed answer already generated before a redundant
+    /// question. Never cut inside a sentence or add a word or an ending.
+    pub fn complete_answer<'a>(&self, bank: &MemoryStore, text: &'a str) -> Option<&'a str> {
+        if self.incoming.is_none() || self.repeat(bank, text) == 0. {
+            return None;
+        }
+        let roles = parts(bank, text, true);
+        let (tail, body) = roles.split_last()?;
+        if !matches!(tail.function, Function::CheckIn | Function::Reciprocal)
+            || !body.iter().any(|part| part.function == Function::State)
+            || body.iter().any(|part| {
+                !matches!(
+                    part.function,
+                    Function::Greeting | Function::Acknowledgment | Function::State
+                )
+            })
+        {
+            return None;
+        }
+        let prefix = text[..tail.span.start].trim_end();
+        if !prefix.ends_with(['.', '!']) || prefix.ends_with("...") {
+            return None;
+        }
+        Some(prefix)
+    }
     /// Return the freshness of a prior answer without changing any state.
     pub fn repeat(&self, bank: &MemoryStore, text: &str) -> f64 {
         let mut preview = *self;
