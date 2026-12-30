@@ -1,0 +1,24 @@
+An old teacher thanked the quiet nurse.	The young teacher thanked the local guide.	Who did the old teacher thank?	nurse	1
+An old teacher thanked the quiet nurse.	The young teacher thanked the local guide.	Who did the young teacher thank?	guide	2
+An old teacher thanked the quiet nurse.	The young teacher thanked the local guide.	Who did the teacher thank?	-	0
+An old teacher thanked the quiet nurse.	The young teacher thanked the local guide.	Who did the quiet teacher thank?	-	0
+The gardener helped the new pilot.	The baker helped the young pilot.	Who helped the new pilot?	gardener	1
+The gardener helped the new pilot.	The baker helped the young pilot.	Who helped the young pilot?	baker	2
+The gardener helped the new pilot.	The baker helped the young pilot.	Who helped the pilot?	-	0
+The gardener helped the new pilot.	The baker helped the young pilot.	Who helped the old pilot?	-	0
+The baker was greeted by the driver after work.	The baker was greeted by the cook before work.	Who greeted the baker after work?	driver	1
+The baker was greeted by the driver after work.	The baker was greeted by the cook before work.	Who greeted the baker before work?	cook	2
+The baker was greeted by the driver after work.	The baker was greeted by the cook before work.	Who greeted the baker?	-	0
+The baker was greeted by the driver after work.	The baker was greeted by the cook before work.	Who greeted the baker after breakfast?	-	0
+The nurse welcomed the chef outside the cafe.	The nurse welcomed the waiter inside the cafe.	Who did the nurse welcome outside the cafe?	chef	1
+The nurse welcomed the chef outside the cafe.	The nurse welcomed the waiter inside the cafe.	Who did the nurse welcome inside the cafe?	waiter	2
+The nurse welcomed the chef outside the cafe.	The nurse welcomed the waiter inside the cafe.	Who did the nurse welcome?	-	0
+The nurse welcomed the chef outside the cafe.	The nurse welcomed the waiter inside the cafe.	Who did the nurse welcome inside the hotel?	-	0
+The actor helped the young singer.	The actor did not help the young singer.	Who helped the young singer?	-	0
+The actor helped the young singer.	The actor did not help the old singer.	Who helped the young singer?	actor	1
+The director thanked the nurse at the theater.	The director did not thank the nurse at the theater.	Who thanked the nurse?	-	0
+The director thanked the nurse at the theater.	The director did not thank the nurse at the park.	Who thanked the nurse?	director	1
+The painter was assisted by the driver after lunch.	The painter was not assisted by the driver after lunch.	Who assisted the painter?	-	0
+The painter was assisted by the driver after lunch.	The painter was not assisted by the driver before lunch.	Who assisted the painter?	driver	1
+The baker warned the tired host.	The baker never warned the tired host.	Who warned the host?	-	0
+The baker warned the tired host.	The baker never warned the busy host.	Who warned the host?	baker	1

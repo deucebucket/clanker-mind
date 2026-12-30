@@ -77,14 +77,27 @@ def details():
         assert bool(target)==(kind not in ('unsafe','mismatch'))
         yield i,kind,None,None,[report,q],target,int(bool(target))
 
+def disambiguate():
+    rows=(ROOT/'ordinary_disambiguation.tsv').read_text().splitlines()
+    assert len(rows)==len(set(rows))==24
+    for i,line in enumerate(rows):
+        first,second,q,answer,n=line.split('\t')
+        target=answer if answer!='-' else None
+        assert bool(target)==bool(int(n))
+        assert not target or target in words([first,second][int(n)-1])
+        kind=(['first','second','ambiguous','mismatch'][i%4] if i<16 else
+              ['withdraw','other_denial'][i%2])
+        yield i,kind,None,None,[first,second,q],target,int(n)
+
 def main(binary,bank,engine,*flags):
     extra='--repairs' in flags
     fresh='--transfer' in flags
     detail='--details' in flags
-    assert sum((extra,fresh,detail))<=1
-    flags=[f for f in flags if f not in ('--repairs','--transfer','--details')]
-    rows=list(details() if detail else transfer() if fresh else repairs() if extra else cases())
-    assert len(rows)==(42 if detail else 30 if fresh else 108 if extra else 132)
+    multi='--disambiguate' in flags
+    assert sum((extra,fresh,detail,multi))<=1
+    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate')]
+    rows=list(disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
+    assert len(rows)==(24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
@@ -113,11 +126,11 @@ def main(binary,bank,engine,*flags):
         assert (arg in pool and votes>=2 and source) if arg else (source==votes==0)
         ok=bool(arg and arg==target and source==turn)
         counts[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),exact=said.lower()==target,
-            stray=bool(not (fresh or detail) and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
+            stray=bool(not (fresh or detail or multi) and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
         print(i,kind,arg or '-',source,repr(said))
     assert next(out,None) is None
     for kind,c in counts.items():
-        if fresh or detail:
+        if fresh or detail or multi:
             del c["stray"]
         print(kind,dict(c))
 if __name__=='__main__':
