@@ -98,14 +98,17 @@ def returns():
             yield label,kind,people,answer,1 if answer else 0,start+extra+[ask]
 
 
-def commitments(transfer=False, detours=False):
+def commitments(transfer=False, detours=False, scope=False):
     """Separate changing the subject from changing the status of a claim."""
     reports = (ROOT/'event_references.tsv').read_text().splitlines()
     rows = (ROOT/('event_commitment_transfer.tsv' if transfer else 'event_commitments.tsv')).read_text().splitlines()
-    if detours:
+    if scope:
+        rows = (ROOT/'event_shift_scope.tsv').read_text().splitlines()
+        assert [line.split('\t')[0] for line in rows] == ['shift']*12 + ['retain']*12
+    elif detours:
         rows = (ROOT/'event_detours.tsv').read_text().splitlines()
         assert [line.split('\t')[0] for line in rows] == ['retain']*12 + ['shift']*12
-    assert len(rows) == len(set(rows)) == (24 if detours else 32)
+    assert len(rows) == len(set(rows)) == (24 if detours or scope else 32)
     for i,row in enumerate(rows):
         kind, aside = row.split('\t')
         assert aside.endswith('.') and kind in ('uncertain','shift','retain','unrelated')
@@ -129,9 +132,11 @@ def commitments(transfer=False, detours=False):
 def main(binary,bank,engine,*options):
     inspect_questions = '--inquiry' in options or '--source-school' in options
     options = [o for o in options if o!='--inquiry']
-    panels = set(options).intersection({'--returns', '--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
+    panels = set(options).intersection({'--shift-scope', '--returns', '--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
-    if '--returns' in panels:
+    if '--shift-scope' in panels:
+        rows=list(commitments(scope=True))
+    elif '--returns' in panels:
         rows=list(returns())
     elif '--detours' in panels:
         rows=list(commitments(detours=True))
