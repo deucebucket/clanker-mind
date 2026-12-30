@@ -13,9 +13,9 @@ from check_scope_bridge import snapshot
 ROOT = Path(__file__).parent
 
 
-def probes():
-    rows = (ROOT/"event_argument_holdout.tsv").read_text().splitlines()
-    assert len(rows)==24
+def probes(transfer=False):
+    rows = (ROOT/("argument_transfer.tsv" if transfer else "event_argument_holdout.tsv")).read_text().splitlines()
+    assert len(rows)==(20 if transfer else 24)
     seen=set()
     for row in rows:
         term,statement,a,b,left,right,other=row.split("\t")
@@ -28,15 +28,16 @@ def probes():
             yield term,kind,target,{a,b},[intro,f"@review\t{term}\t1\t1\ttrue",q]
 
 
-def main(binary,bank,engine,mode):
+def main(binary,bank,engine,mode,*flags):
     assert mode in ("base","raw","weighted")
     env=dict(os.environ,CLANKER_EVENT_FORMS=str(ROOT/"event_forms.tsv"),
              CLANKER_NAMING_CONTRASTS=str(ROOT/"naming_contrasts.tsv"))
     env.pop("CLANKER_ARGUMENT_FORMS",None)
     if mode!="base":
         env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
+    transfer="--transfer" in flags
     flags=["--weight-argument"] if mode=="weighted" else []
-    rows=list(probes())
+    rows=list(probes(transfer))
     data="\n\n".join("\n".join(turns) for *_,turns in rows)
     before=snapshot(Path(bank))
     assert before
