@@ -115,6 +115,40 @@ impl Decision {
             Self::default()
         };
     }
+    fn projects(&mut self, rest: &[&str], turn: u64) -> Option<()> {
+        let at = rest.iter().position(|w| *w == "or")?;
+        let left = project(&rest[..at])?;
+        let right = project(&rest[at + 1..])?;
+        if left.head == right.head {
+            return None;
+        }
+        *self = Self {
+            offer: Some(Offer {
+                left,
+                right,
+                item: None,
+                turn,
+            }),
+            project: true,
+            ..Self::default()
+        };
+        Some(())
+    }
+    fn require(&mut self, action: &[&str], items: &[&str], repair: bool, turn: u64) -> Option<()> {
+        let key = project(action)?;
+        let pair = self.offer.as_ref()?;
+        if key != pair.left && key != pair.right {
+            return None;
+        }
+        let needs = self.needs.entry(key).or_default();
+        if repair {
+            needs.clear()
+        }
+        for f in materials(items)? {
+            needs.insert(f, turn);
+        }
+        Some(())
+    }
     fn parse(&mut self, text: &str, turn: u64) -> Option<()> {
         let (visible, quoted) = scope::scan(text)?;
         if !quoted.is_empty() || crate::boundary(text) != crate::Boundary::Closed {
@@ -138,7 +172,10 @@ impl Decision {
                 if clauses.peek().is_some() {
                     return None;
                 }
-                if let Some((lead, tail)) = body.split_once(',') {
+                let words = body.split_whitespace().collect::<Vec<_>>();
+                if let ["should" | "can" | "could", "we", rest @ ..] = words.as_slice() {
+                    self.projects(rest, turn)?;
+                } else if let Some((lead, tail)) = body.split_once(',') {
                     if !ask(&lead.split_whitespace().collect::<Vec<_>>()) {
                         return None;
                     }
@@ -149,7 +186,6 @@ impl Decision {
                         turn,
                     )?);
                 } else {
-                    let words = body.split_whitespace().collect::<Vec<_>>();
                     let current = self.offer.as_ref()?;
                     let revisit = match words.as_slice() {
                         ["which", "project" | "activity", "would" | "could", "you", v]
@@ -220,51 +256,42 @@ impl Decision {
             let ws = body.split_whitespace().collect::<Vec<_>>();
             match ws.as_slice() {
                 ["we", "could" | "can", rest @ ..] if !repair => {
-                    let at = rest.iter().position(|w| *w == "or")?;
-                    let left = project(&rest[..at])?;
-                    let right = project(&rest[at + 1..])?;
-                    if left.head == right.head {
-                        return None;
-                    }
-                    *self = Self {
-                        offer: Some(Offer {
-                            left,
-                            right,
-                            item: None,
-                            turn,
-                        }),
-                        project: true,
-                        ..Self::default()
-                    };
+                    self.projects(rest, turn)?;
                 }
                 ["to", rest @ ..] if self.project => {
                     let at = rest.windows(2).position(|v| v == ["we", "need"])?;
-                    let key = project(&rest[..at])?;
-                    let pair = self.offer.as_ref()?;
-                    if key != pair.left && key != pair.right {
-                        return None;
-                    }
-                    let needs = self.needs.entry(key).or_default();
-                    if repair {
-                        needs.clear()
-                    }
-                    for f in materials(&rest[at + 2..])? {
-                        needs.insert(f, turn);
-                    }
+                    self.require(&rest[..at], &rest[at + 2..], repair, turn)?;
+                }
+                ["we", "need", rest @ ..] if self.project => {
+                    let at = rest.iter().position(|w| *w == "to")?;
+                    self.require(&rest[at + 1..], &rest[..at], repair, turn)?;
+                }
+                ["we've", "got", rest @ ..]
+                | ["we", "are", "out", "of", rest @ ..]
+                | ["we're", "out", "of", rest @ ..]
+                    if self.project =>
+                {
+                    self.inventory(Owner::Group, rest, ws[0] == "we've", repair, turn)?;
                 }
                 ["i'm", "planning", "a" | "an", desc @ ..]
                     if !repair
-                        && clauses
-                            .peek()
-                            .is_some_and(|s| s.trim().starts_with("we could "))
+                        && clauses.peek().is_some_and(|s| {
+                            matches!(
+                                s.split_whitespace().take(2).collect::<Vec<_>>().as_slice(),
+                                ["we", "could" | "can"]
+                            )
+                        })
                         && !desc.is_empty()
                         && desc.iter().all(|w| content(w)) => {}
                 ["i", "just", "checked", "the", desc @ ..]
                     if self.project
                         && !repair
-                        && clauses
-                            .peek()
-                            .is_some_and(|s| s.trim().starts_with("we've got "))
+                        && clauses.peek().is_some_and(|s| {
+                            matches!(
+                                s.split_whitespace().take(2).collect::<Vec<_>>().as_slice(),
+                                ["we've", "got"] | ["we", "have"]
+                            )
+                        })
                         && !desc.is_empty()
                         && desc.iter().all(|w| content(w)) => {}
 
@@ -623,5 +650,48 @@ mod tests {
         d.advance("Keep that private. Which project would you choose?", 7);
         assert!(d.gaps().is_empty());
         assert_eq!(d.proof(), None);
+    }
+
+    #[test]
+    fn project_roles_survive_changes_in_clause_order_but_not_uncertainty() {
+        for offer in [
+            "Could we sew flags or paint bowls?",
+            "We can sew flags or paint bowls.",
+            "Should we sew flags or paint bowls?",
+        ] {
+            for rules in [
+                "We need cloth to sew flags. To paint bowls we need ink and brushes.",
+                "To sew flags we need cloth. We need ink and brushes to paint bowls.",
+            ] {
+                for (stock, ok) in [
+                    ("We've got brushes and ink. We are out of cloth.", true),
+                    ("We're out of cloth. We have brushes and ink.", true),
+                    ("We're out of cloth. I have brushes and ink.", false),
+                    ("We're out of cloth. We've got brushes.", false),
+                    ("We're out of cloth. We may have brushes and ink.", false),
+                    (
+                        "We're out of cloth. We've got brushes and ink. We have cloth.",
+                        false,
+                    ),
+                    (
+                        "We're out of cloth. We've got brushes and ink. Forget that.",
+                        false,
+                    ),
+                ] {
+                    let mut d = Decision::default();
+                    for (i, line) in [offer, rules, stock, "Which activity would you choose?"]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        d.advance(line, i as u64 + 1);
+                    }
+                    assert_eq!(
+                        d.proof(),
+                        ok.then_some(("bowls", 1, vec![2, 3, 2, 3, 2, 3])),
+                        "{offer} {rules} {stock}"
+                    );
+                }
+            }
+        }
     }
 }
