@@ -153,6 +153,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if args.get(4).is_some_and(|s| s == "choices") {
             chat.track_choices();
+            if args.iter().any(|a| a == "--requirements") {
+                chat.track_requirements();
+            }
             if args.iter().skip(5).any(|f| f == "--carry-options") {
                 chat.carry_choices();
             }
@@ -435,7 +438,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .iter()
                 .map(|d| (&d.text, d.worth(), d.contributions()))
                 .collect();
-            println!("{pair:?}\t{said:?}\t{pool:?}");
+            if args.iter().any(|a| a == "--requirements") {
+                let proof = chat.choice_proof().unwrap_or_default();
+                println!("{pair:?}\t{said:?}\t{pool:?}\t{proof:?}");
+            } else {
+                println!("{pair:?}\t{said:?}\t{pool:?}");
+            }
             continue;
         }
         if args.get(4).is_some_and(|s| s == "perspective") {

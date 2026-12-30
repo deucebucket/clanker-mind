@@ -54,7 +54,12 @@ def main(binary,weights,engine,*flags):
                 assert len(parts)==14 and abs(score-sum(v for _,v in parts))<1e-7
         selection,source,proof=trace[0] if trace else ('',0,[])
         if selection:
-            assert source and len(proof)==4 and all(0<t<=len(turns) for t in proof)
+            expected_offer = 2 if kind == 'follow' else 3
+            evidence = {'follow':3,'revision':4}.get(kind,2)
+            assert source == expected_offer and pair == (*options, source)
+            assert list(proof) == [1,evidence,1,evidence]
+        elif trace:
+            assert source == 0 and not any(proof)
         names=lambda s:set(re.findall('[a-z]+',s.lower()))&set(options)
         counts[kind].update(n=1,pair=pair[:2]==options,supported=bool(target and selection==target),
             incorrect=bool(selection and selection!=target),available=any(target==d[0].lower() for d in pool),

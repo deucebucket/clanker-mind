@@ -133,6 +133,14 @@ impl Presence {
     pub fn track_choices(&mut self) {
         self.local.as_mut().unwrap().track_choices();
     }
+    /// Enable source-backed option comparison in frozen chat.
+    pub fn track_requirements(&mut self) {
+        self.local.as_mut().unwrap().track_requirements();
+    }
+    /// Inspect the support for a provisional option.
+    pub fn choice_proof(&self) -> Option<(&str, u64, [u64; 4])> {
+        self.local.as_ref()?.choice_proof()
+    }
     /// Feed resolved earlier alternatives to the existing word pull in a frozen trial.
     pub fn carry_choices(&mut self) {
         self.local.as_mut().unwrap().carry_choices();

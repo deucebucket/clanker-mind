@@ -672,6 +672,9 @@ impl MemoryStore {
     /// Credit a verified local binding by the information of its action,
     /// discounted by the number of distinct structural observations.
     pub fn argument_proposal(&self, question: &str) -> Option<(String, f64, Option<f64>)> {
+        if let Some(option) = self.requirement_proposal(question) {
+            return Some(option);
+        }
         let m = self.local.as_ref()?.meanings.as_ref()?;
         let (word, _, votes, action) = m
             .project_argument(question)

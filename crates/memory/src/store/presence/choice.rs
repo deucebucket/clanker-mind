@@ -2,11 +2,13 @@
 //! about the visitor nor evidence of a preference belonging to the mind.
 use super::states::scope;
 mod framing;
+mod requirements;
 
 #[derive(Clone, Default)]
 pub(super) struct Choices {
     turn: u64,
     frame: framing::Frame,
+    decision: Option<requirements::Decision>,
     active: Option<(String, String, u64)>,
     asked: bool,
     carry: bool,
@@ -129,6 +131,9 @@ impl Choices {
     pub(super) fn observe(&mut self, text: &str) {
         self.turn += 1;
         self.frame.observe(text, self.turn);
+        if let Some(d) = &mut self.decision {
+            d.advance(text, self.turn);
+        }
         self.asked = false;
         let Some((visible, _)) = scope::scan(text) else {
             self.active = None;
@@ -266,6 +271,18 @@ impl super::Local {
             self.choices.get_or_insert_with(Choices::default);
         }
     }
+    /// Enable a speaker-local comparison only in the frozen trial.
+    pub fn track_requirements(&mut self) {
+        self.track_choices();
+        if let Some(c) = &mut self.choices {
+            c.decision.get_or_insert_with(Default::default);
+        }
+    }
+    /// Offer turn followed by left requirement, left availability,
+    /// right requirement and right availability turns.
+    pub fn choice_proof(&self) -> Option<(&str, u64, [u64; 4])> {
+        self.choices.as_ref()?.decision.as_ref()?.proof()
+    }
     /// In the frozen comparison, give referenced options the same pull
     /// as if the speaker had just named them. No target gets preference.
     pub fn carry_choices(&mut self) {
@@ -278,6 +295,10 @@ impl super::Local {
     pub(in crate::store) fn prior_options(&self, text: &str) -> Option<(String, String)> {
         let mut preview = self.choices.as_ref().filter(|c| c.carry)?.clone();
         preview.observe(text);
+        if let Some(d) = &preview.decision {
+            let (a, b, source) = d.pair()?;
+            return (source < preview.turn).then(|| (a.to_string(), b.to_string()));
+        }
         let (a, b, source) = preview.active?;
         (preview.asked && source < preview.turn).then_some((a, b))
     }
@@ -290,8 +311,24 @@ impl super::Local {
     /// Open alternatives in mention order and the original user turn.
     pub fn choice_evidence(&self) -> Option<(&str, &str, u64)> {
         let state = self.choices.as_ref()?;
+        if let Some(d) = &state.decision {
+            return d.pair();
+        }
         let (a, b, turn) = state.active.as_ref()?;
         state.asked.then_some((a, b, *turn))
+    }
+}
+
+impl super::MemoryStore {
+    pub(super) fn requirement_proposal(&self, text: &str) -> Option<(String, f64, Option<f64>)> {
+        let state = self.local.as_ref()?.choices.as_ref()?;
+        let mut d = state.decision.clone()?;
+        d.advance(text, state.turn + 1);
+        let (word, _, _) = d.proof()?;
+        // Project one supported head with the existing lexical information.
+        // A choice does not teach a personal preference.
+        let support = self.action_information(word)?;
+        Some((word.into(), support, None))
     }
 }
 
