@@ -88,6 +88,8 @@ A follow-up read-only check found **zero topic links in the smaller copy** and 3
 
 Explain how you would distinguish graph coverage, scoring scale, candidate quality, a disconnected signal, genuine beneficial continuity, and harmful interference. The same coffee prompt across eight backgrounds is one family. Never report 25/88 as a pollution estimate. Give a numerical definition for net harm, help, uncertainty and cases where the right answer was never available. Include a positive control that must move the score if the machinery works.
 
+A [real public conversation](https://github.com/deucebucket/clanker-mind/pull/209) on build cf7d5c99 exposed a different failure. The test visitor mentioned a conversation about coffee. Two turns later it asked what the conversation was about. The first recalled word was coffee, linked through conversation at strength 0.5374. Zero of 21 drafts contained the word coffee. The winner was “That was really scary!” Contrast this with the unfinished check-in where a complete answer was already in the pool. Show how to distinguish failed recall, failed transfer from recall to candidate generation, and a ranking failure. A cue appearing in the web does not establish the relation being asked about.
+
 A second measurement trap concerns identity. The site counts name-plus-browser profiles. Automated chats and fresh test browsers can dramatically inflate apparent social experience. Explain how to partition testing, trusted teaching, unknown visitor interactions and independent human review without fingerprinting people, merging by display name or assuming every new key is a new human. Include a protocol that avoids teaching on evaluation traffic.
 
 ## Work through concrete cases
