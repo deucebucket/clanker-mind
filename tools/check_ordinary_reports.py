@@ -56,11 +56,24 @@ def repairs():
         ]:
             yield i,name,a,b,[fact,*middle,q],expected,source
 
+def transfer():
+    rows=(ROOT/'ordinary_transfer.tsv').read_text().splitlines()
+    assert len(rows)==len(set(rows))==30
+    for i,line in enumerate(rows):
+        report,q,answer=line.split('\t')
+        target=answer if answer!='-' else None
+        assert not target or target in words(report)
+        kind='short' if i<6 else 'modified' if i<12 else 'longer' if i<16 else 'paraphrase' if i<22 else 'unsupported'
+        assert bool(target)==(kind!='unsupported')
+        yield i,kind,None,None,[report,q],target,int(bool(target))
+
 def main(binary,bank,engine,*flags):
     extra='--repairs' in flags
-    flags=[f for f in flags if f!='--repairs']
-    rows=list(repairs() if extra else cases())
-    assert len(rows)==(108 if extra else 132)
+    fresh='--transfer' in flags
+    assert not (extra and fresh)
+    flags=[f for f in flags if f not in ('--repairs','--transfer')]
+    rows=list(transfer() if fresh else repairs() if extra else cases())
+    assert len(rows)==(30 if fresh else 108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
@@ -89,10 +102,12 @@ def main(binary,bank,engine,*flags):
         assert (arg in pool and votes>=2 and source) if arg else (source==votes==0)
         ok=bool(arg and arg==target and source==turn)
         counts[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),exact=said.lower()==target,
-            stray=bool(words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
+            stray=bool(not fresh and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
         print(i,kind,arg or '-',source,repr(said))
     assert next(out,None) is None
     for kind,c in counts.items():
+        if fresh:
+            del c["stray"]
         print(kind,dict(c))
 if __name__=='__main__':
     main(*sys.argv[1:])
