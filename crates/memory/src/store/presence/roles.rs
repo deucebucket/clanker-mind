@@ -318,16 +318,30 @@ impl Roles {
                 self.recent.insert(k, v);
             }
         }
+        if p.question && self.ordinary.is_some() {
+            // A successful follow-up still points to the same witness.
+            if let Some((_, turn, _, _)) = self.ordinary_answer(text) {
+                self.focus = self
+                    .recent
+                    .iter()
+                    .chain(&self.older)
+                    .find_map(|(key, set)| {
+                        set.iter()
+                            .find(|(_, n)| **n == turn)
+                            .map(|(id, _)| (key.clone(), id.clone()))
+                    });
+            }
+        }
         if p.question || crate::boundary(text) != crate::Boundary::Closed {
             return;
         }
         let single = sentences(text.trim()).count() == 1;
-        if let Some(focus) = previous.filter(|(key, _)| {
+        if let Some(focus) = previous.as_ref().filter(|(key, _)| {
             (single && qualifies_previous(text, &p))
                 || (self.ordinary.is_some()
                     && meanings.is_some_and(|m| m.disputes_report(text, &key.0)))
         }) {
-            self.suspend(focus);
+            self.suspend(focus.clone());
             return;
         }
         for sentence in sentences(text) {
@@ -339,6 +353,23 @@ impl Roles {
             let body = repair.map_or(sentence, |(_, body)| body.trim());
             let p = tag(body, &base.kinds);
             if p.question {
+                continue;
+            }
+            if let Some((key, actor)) = self.ordinary.as_ref().and_then(|s| s.denial(body)) {
+                if single {
+                    let removed = self
+                        .recent
+                        .get(&key)
+                        .or_else(|| self.older.get(&key))
+                        .into_iter()
+                        .flat_map(|w| w.keys())
+                        .filter(|(a, _)| a == &actor)
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    for id in removed {
+                        self.suspend((key.clone(), id));
+                    }
+                }
                 continue;
             }
             if denied(&p) {
@@ -355,6 +386,16 @@ impl Roles {
             };
             if let Some((key, name, when)) = observed {
                 let actor = (name, when.clone());
+                if repair.is_some() && self.ordinary.is_some() {
+                    if let Some((old, prior)) = &previous {
+                        if old.0 == key.0
+                            && old.1 != key.1
+                            && (prior.0 == actor.0 || (old.1 == actor.0 && prior.0 == key.1))
+                        {
+                            self.suspend((old.clone(), prior.clone()));
+                        }
+                    }
+                }
                 if single {
                     self.focus = Some((key.clone(), actor.clone()));
                 }

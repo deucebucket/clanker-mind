@@ -92,6 +92,29 @@ fn relations(text: &str) -> BTreeSet<Relation> {
     result
 }
 
+// Reuse the event school's validation of all five complete clauses.
+pub(super) fn aligned_past(data: &str) -> Option<BTreeMap<String, String>> {
+    let mut school = event::School::default();
+    let mut pairs = BTreeMap::new();
+    for line in data.lines() {
+        if !school.learn(line) {
+            return None;
+        }
+        let columns: Vec<_> = line.split('\t').collect();
+        if let [_, past, _, _, emphatic] = columns.as_slice() {
+            let earlier = event::words(past).get(1)?.clone();
+            let base = event::words(emphatic).get(2)?.clone();
+            if pairs
+                .insert(base, earlier.clone())
+                .is_some_and(|old| old != earlier)
+            {
+                return None;
+            }
+        }
+    }
+    Some(pairs)
+}
+
 // The review signal is explicit. Even so, suppress ambiguous surfaces
 // rather than strip punctuation or a negation and expose stale evidence.
 fn single_affirmative(text: &str) -> bool {

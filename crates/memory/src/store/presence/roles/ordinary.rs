@@ -76,43 +76,32 @@ impl School {
         }
         Some(((action.clone(), object.clone()), actor.clone(), when))
     }
+    pub(super) fn denial(&self, text: &str) -> Option<(Key, String)> {
+        let ws = tokens(text, '.')?;
+        let (actor, past, object) = match ws.as_slice() {
+            [m, a, did, not, base, n, b]
+                if article(m) && article(n) && did == "did" && not == "not" =>
+            {
+                (a, self.past.get(base)?, b)
+            }
+            [m, a, never, past, n, b] if article(m) && article(n) && never == "never" => {
+                (a, past, b)
+            }
+            [m, b, was, not, past, by, n, a]
+                if article(m) && article(n) && was == "was" && not == "not" && by == "by" =>
+            {
+                (a, past, b)
+            }
+            _ => return None,
+        };
+        Some(((past.clone(), object.clone()), actor.clone()))
+    }
+
     fn learn(forms: &str, questions: &str) -> Option<Self> {
-        let mut result = Self::default();
-        for row in forms.lines() {
-            let parts: Vec<_> = row.split('\t').collect();
-            let [_, past, _, passive, emphatic] = parts.as_slice() else {
-                return None;
-            };
-            let (p, d, e) = (
-                tokens(past, '.')?,
-                tokens(passive, '.')?,
-                tokens(emphatic, '.')?,
-            );
-            let ([a, v, b], [other, was, done, by, agent], [actor, did, base, obj]) =
-                (p.as_slice(), d.as_slice(), e.as_slice())
-            else {
-                return None;
-            };
-            if (a, b) != (agent, other)
-                || (a, b) != (actor, obj)
-                || a == b
-                || was != "was"
-                || by != "by"
-                || did != "did"
-                || v != done
-                || closed(base).is_some()
-                || closed(v).is_some()
-            {
-                return None;
-            }
-            if result
-                .past
-                .insert(base.clone(), v.clone())
-                .is_some_and(|prior| prior != *v)
-            {
-                return None;
-            }
-        }
+        let mut result = Self {
+            past: meaning::aligned_past(forms)?,
+            ..Self::default()
+        };
         for line in questions.lines() {
             let parts: Vec<_> = line.split('\t').collect();
             let [fact, left, right] = parts.as_slice() else {
@@ -183,5 +172,106 @@ impl Local {
     pub fn ordinary_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
         let (word, turn, votes, _) = self.roles.ordinary_answer(question)?;
         Some((word, turn, votes))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const FORMS: &str = include_str!("../../../../../../tools/event_forms.tsv");
+    const SUPPORT: &str = include_str!("../../../../../../tools/action_support.tsv");
+    const LESSONS: &str = include_str!("../../../../../../tools/ordinary_questions.tsv");
+    const COMMIT: &str = include_str!("../../../../../../tools/source_word_pairs.tsv");
+    fn learner() -> Local {
+        let mut l = Local::default();
+        l.enable_roles();
+        assert!(!l.ordinary_reports(SUPPORT, LESSONS));
+        l.freeze_weights();
+        assert!(l.event_school(FORMS));
+        l.follow_reviewed_events();
+        assert!(l.commitment_school(COMMIT));
+        assert!(l.ordinary_reports(&format!("{}\n{}", FORMS.trim(), SUPPORT), LESSONS));
+        l
+    }
+    fn hear(l: &mut Local, s: &str) {
+        l.roles.commit(s, &Weights::default(), l.meanings.as_ref());
+    }
+    #[test]
+    fn both_directions_require_a_unique_user_source() {
+        for verb in ["helped", "greeted", "called", "questioned"] {
+            let mut l = learner();
+            let q = format!("Who {verb} the teacher?");
+            let fact = format!("The baker {verb} the teacher.");
+            hear(&mut l, &fact);
+            assert_eq!(l.ordinary_argument(&q), Some(("baker", 1, 4)));
+            assert_eq!(l.reviewed_argument(&q), None);
+            assert!(!l.ordinary_reports(SUPPORT, LESSONS));
+            assert_eq!(learner().ordinary_argument(&q), None);
+            hear(&mut l, &format!("The chef {verb} the teacher."));
+            assert_eq!(l.ordinary_argument(&q), None);
+            hear(&mut l, &format!("Actually, the pilot {verb} the teacher."));
+            assert_eq!(l.ordinary_argument(&q), Some(("pilot", 3, 4)));
+            for _ in 0..6 {
+                hear(&mut l, "The coffee is warm.")
+            }
+            assert!(!l.roles.older.is_empty());
+            assert_eq!(l.ordinary_argument(&q), Some(("pilot", 3, 4)));
+        }
+    }
+    #[test]
+    fn denial_and_doubt_cross_voice_but_do_not_erase_other_speakers() {
+        for report in [
+            "The baker helped the teacher.",
+            "The teacher was helped by the baker.",
+        ] {
+            for change in [
+                "The baker did not help the teacher.",
+                "The teacher was not helped by the baker.",
+                "The baker never helped the teacher.",
+                "I may have reversed the roles.",
+            ] {
+                let mut l = learner();
+                hear(&mut l, report);
+                let ask = "Who did the baker help?";
+                assert_eq!(l.ordinary_argument(ask), Some(("teacher", 1, 4)));
+                hear(&mut l, ask);
+                hear(&mut l, change);
+                assert_eq!(l.ordinary_argument(ask), None, "{report} {change}");
+                assert_eq!(l.ordinary_argument("Who helped the teacher?"), None);
+                hear(&mut l, report);
+                assert_eq!(l.ordinary_argument(ask), Some(("teacher", 4, 4)));
+            }
+        }
+    }
+    #[test]
+    fn no_evidence_from_quoted_guessed_incomplete_or_duplicate_lessons() {
+        let mut l = learner();
+        for text in [
+            "The baker helped the teacher",
+            "The baker helped the teacher?",
+            "The baker might have helped the teacher.",
+            "The baker helped the teacher. I was joking.",
+            "She said the baker helped the teacher.",
+            "The baker helped the teacher and the painter.",
+            "“The baker helped the teacher.”",
+            "The baker helped the teacher...",
+        ] {
+            hear(&mut l, text);
+            assert_eq!(
+                l.ordinary_argument("Who helped the teacher?"),
+                None,
+                "{text}"
+            );
+        }
+        let repeated = format!("{}\n", LESSONS.lines().next().unwrap()).repeat(4);
+        let mut l = learner();
+        assert!(l.ordinary_reports(SUPPORT, &repeated));
+        hear(&mut l, "The baker guided the teacher.");
+        assert_eq!(l.ordinary_argument("Who guided the teacher?"), None);
+        assert!(School::learn(
+            SUPPORT,
+            &LESSONS.replace("Who guided the guest?", "Who guided the painter?")
+        )
+        .is_none());
     }
 }

@@ -62,6 +62,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let meaning_trace = args.iter().any(|s| s == "--meaning-trace");
     let review = args.iter().any(|s| s == "--review-terms");
+    if args.iter().any(|s| s == "--ordinary-reports")
+        && (!review || args.get(4).is_some_and(|s| s == "volatile-baseline"))
+    {
+        return Err("ordinary reports require a frozen role trial".into());
+    }
     let naming = std::env::var_os("CLANKER_NAMING_CONTRASTS")
         .map(std::fs::read_to_string)
         .transpose()?
