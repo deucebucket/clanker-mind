@@ -199,6 +199,23 @@ impl Meanings {
         self.pending_roles.clear();
         self.pending_event = None;
         let eligible = single_affirmative(text);
+        if let Some(label) = self.focused.as_ref() {
+            // A single unattributed statement may suspend the earlier source.
+            // Never treat a question, quotation or embedded clause as a review.
+            if text.trim_end().ends_with(['.', '!'])
+                && sentences(text.trim()).count() == 1
+                && !text.contains(['?', '"', '“', '”', '‘', '’', ':', ';', ',', '\n'])
+            {
+                let tokens = event::words(text);
+                let terms: Vec<_> = tokens.iter().map(String::as_str).collect();
+                if states::disputes_event(&terms) {
+                    self.accepted.remove(label);
+                    self.roles.remove(label);
+                    self.events.remove(label);
+                    self.focused = None;
+                }
+            }
+        }
         if self.focused.is_some() && !self.keep_focus(text, eligible) {
             self.focused = None;
         }

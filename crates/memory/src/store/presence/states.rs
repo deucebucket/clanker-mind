@@ -171,6 +171,58 @@ pub(super) fn introduces_other_frame(words: &[&str]) -> bool {
         )
 }
 
+// A reviewed event can be repudiated without repeating its local name.
+// Keep this recognition separate from the speaker's emotional state.
+pub(super) fn disputes_event(words: &[&str]) -> bool {
+    if withdraws(words)
+        || matches!(
+            revision::effect(words, true),
+            Some(
+                revision::Effect::Withdraw
+                    | revision::Effect::Uncertain
+                    | revision::Effect::ExternalSource
+            )
+        )
+    {
+        return true;
+    }
+    let report = |object: &[&str]| {
+        matches!(
+            object,
+            ["this" | "that" | "it"]
+                | [
+                    "that" | "this" | "my" | "the",
+                    "report" | "account" | "story" | "statement" | "claim"
+                ]
+                | [
+                    "that" | "this" | "my" | "the",
+                    "whole" | "entire" | "last",
+                    "report" | "account" | "story" | "statement" | "claim"
+                ]
+        )
+    };
+    match words {
+        ["i", "made", object @ .., "up"]
+        | ["i", "made", "up", object @ ..]
+        | ["i", "invented" | "fabricated" | "retract" | "withdraw", object @ ..]
+        | ["i", "take" | "took", object @ .., "back"]
+        | ["i", "take" | "took", "back", object @ ..]
+        | ["forget" | "ignore" | "disregard", object @ ..] => report(object),
+        ["that" | "it" | "this", "was" | "is", rest @ ..] => {
+            let source = match rest {
+                ["only" | "just" | "merely", tail @ ..] => tail,
+                _ => rest,
+            };
+            matches!(
+                source,
+                ["a", "dream" | "fantasy" | "joke" | "lie"] | ["made", "up"]
+            )
+        }
+        ["that" | "it" | "this", "never", "happened"] => true,
+        _ => false,
+    }
+}
+
 fn casts_doubt(words: &[&str]) -> bool {
     let rest = words.strip_prefix(&["or"]).unwrap_or(words);
     let rest = rest

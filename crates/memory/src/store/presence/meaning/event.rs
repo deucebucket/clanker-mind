@@ -15,7 +15,7 @@ pub(super) struct School {
     modifiers: BTreeMap<String, BTreeSet<String>>,
 }
 
-fn words(s: &str) -> Vec<String> {
+pub(super) fn words(s: &str) -> Vec<String> {
     s.split(|c: char| !c.is_alphabetic() && c != '\'')
         .filter(|w| !w.is_empty())
         .map(str::to_lowercase)

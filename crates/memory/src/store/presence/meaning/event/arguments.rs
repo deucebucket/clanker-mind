@@ -162,10 +162,20 @@ impl Arguments {
 
     // Do not keep a conversational pointer across a competing event.
     pub(in super::super) fn competes(&self, school: &School, text: &str, action: &str) -> bool {
-        words(text).iter().any(|w| {
+        let ws = words(text);
+        // A short suffix is weak evidence of a new predicate after a
+        // copula. Retain the link through a plain description, unless
+        // another event, attribution or competing reference appears.
+        ws.iter().enumerate().any(|(i, w)| {
+            let description =
+                i > 0 && matches!(ws[i - 1].as_str(), "is" | "are" | "was" | "were" | "been");
             self.classifiers.contains_key(w)
                 || school.corresponds(action, w)
-                || (nominal(w) && school.finite(w))
+                || matches!(
+                    w.as_str(),
+                    "this" | "that" | "another" | "different" | "other"
+                )
+                || (nominal(w) && school.finite(w) && !description)
         })
     }
 
@@ -220,6 +230,85 @@ mod tests {
     fn introduce(l: &mut Local, s: &str, turn: u64) {
         l.meanings.as_mut().unwrap().observe(s);
         assert!(l.review_meaning("pelva", turn, turn, true));
+    }
+
+    #[test]
+    fn repudiation_suspends_named_and_indirect_answers_without_touching_another_chat() {
+        let old = "A pelva means that the guard greeted the singer.";
+        let direct = "Who was greeted in the pelva event?";
+        let indirect = "Who was greeted in that event?";
+        let mut other = local();
+        other.follow_reviewed_events();
+        introduce(&mut other, old, 1);
+        for action in [
+            "made that whole account up",
+            "invented this claim",
+            "take my last report back",
+            "withdraw that statement",
+            "fabricated the story",
+        ] {
+            for subject in ["I", "She", "They"] {
+                let mut l = local();
+                l.follow_reviewed_events();
+                introduce(&mut l, old, 1);
+                l.meanings
+                    .as_mut()
+                    .unwrap()
+                    .observe(&format!("{subject} {action}."));
+                assert_eq!(
+                    l.reviewed_argument(direct).is_none(),
+                    subject == "I",
+                    "{subject} {action}"
+                );
+                if subject == "I" {
+                    assert_eq!(l.reviewed_argument(indirect), None);
+                    assert!(!l.review_meaning("pelva", 1, 2, true));
+                    introduce(
+                        &mut l,
+                        "A pelva means that the singer greeted the guard.",
+                        3,
+                    );
+                    assert_eq!(l.reviewed_argument(indirect).unwrap().0, "guard");
+                }
+            }
+        }
+        for rejection in [
+            "I was joking.",
+            "That was a dream.",
+            "It was only a joke.",
+            "That never happened.",
+            "I take that back.",
+            "I made it up.",
+            "That was false.",
+        ] {
+            let mut l = local();
+            l.follow_reviewed_events();
+            introduce(&mut l, old, 1);
+            l.meanings.as_mut().unwrap().observe(rejection);
+            assert_eq!(l.reviewed_argument(direct), None, "{rejection}");
+            assert_eq!(l.reviewed_argument(indirect), None, "{rejection}");
+        }
+        for unrelated in [
+            "It was not a dream.",
+            "I did not make that up.",
+            "I take the book back.",
+            "I made that bed up.",
+            "She said I made it up.",
+            "Did I make it up?",
+            "“I made it up.”",
+            "If I made it up, would you mind?",
+        ] {
+            let mut l = local();
+            l.follow_reviewed_events();
+            introduce(&mut l, old, 1);
+            l.meanings.as_mut().unwrap().observe(unrelated);
+            assert_eq!(
+                l.reviewed_argument(direct).unwrap().0,
+                "singer",
+                "{unrelated}"
+            );
+        }
+        assert_eq!(other.reviewed_argument(indirect).unwrap().0, "singer");
     }
 
     #[test]
