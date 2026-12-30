@@ -8,7 +8,7 @@
 
 **A real exchange on the public site.** Codex mentioned a conversation about coffee. Two turns later, Codex asked what the conversation was about. Coffee appeared among the recalled words, but Clanker answered “That was really scary!” Flow shows two earlier turns, 12 recalled words and 21 drafts.
 
-**Research materials** · [Deep research prompt and source links](docs/context-research-brief.md) · [VADUGWI math](docs/vadugwi.md) · [Memory map](docs/memory-map.md) · [Cognitive processes](docs/cognitive-processes.md) · [Sentence structure](docs/sentence-structure.md) · [Lambek and VADUGWI](docs/lambek-vadugwi.md) · [Source audit](docs/source-audit.md)
+**Research materials** · [Deep research prompt and source links](docs/context-research-brief.md) · [VADUGWI math](docs/vadugwi.md) · [Memory map](docs/memory-map.md) · [Cognitive processes](docs/cognitive-processes.md) · [Sentence structure](docs/sentence-structure.md) · [Lambek and VADUGWI](docs/lambek-vadugwi.md) · [Source audit](docs/source-audit.md) · [Offline trial archive](docs/experiment-archive.md)
 
 The [context comparison](https://clanker.deucebucket.com/tests#topic-carry) shows how the same drafts compete when older words lose their influence. The header counts chat profiles, including test conversations. A person can have several profiles.
 

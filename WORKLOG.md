@@ -2,6 +2,10 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 30 Dec · #213 · Recovering offline tests
+
+The [archive](docs/experiment-archive.md) indexes seven published trial revisions. Fetching only the archive tags into an empty repository recovered all seven expected commits and the earlier research source at 4b33314. Git integrity checks passed. Branch cleanup now has a documented check for uncovered work. The running mind is unchanged.
+
 ### 30 Dec · #2 #65 · How much old context can influence a choice?
 
 At b77c448, tools/check_topic_carry.py BINARY BANK clanker compared both speakers’ topic words, only visitor topic words with the same elapsed decay, and only the newest visitor line. It recomputed just the topic term on identical generated candidates with all other terms fixed. The original score had to match exactly. There were 32 five-turn conversations per frozen copy across eight topics. Counting the shared prefixes once gives 88 decisions, including eight opening controls.
