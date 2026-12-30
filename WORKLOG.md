@@ -2,6 +2,22 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 30 Dec · #2 #65 · How much old context can influence a choice?
+
+At b77c448, tools/check_topic_carry.py BINARY BANK clanker compared both speakers’ topic words, only visitor topic words with the same elapsed decay, and only the newest visitor line. It recomputed just the topic term on identical generated candidates with all other terms fixed. The original score had to match exactly. There were 32 five-turn conversations per frozen copy across eight topics. Counting the shared prefixes once gives 88 decisions, including eight opening controls.
+
+On the larger copy 777 of 2,033 active word entries across decisions came only from the mind’s replies. Removing that contribution changed 1,624 of 1,813 draft scores and 10 of 88 winners. Removing all older topic words changed 25 winners, including eight of 16 turns in the switch condition and zero of 16 in the contrast condition. On the smaller copy 345 of 1,601 entries came only from the mind, yet removing those words changed zero draft scores out of 1,829. Neither intervention changed any winner there. Check the coverage of the learned topic graph before interpreting that null result.
+
+These are influence counts. They cannot establish a pollution percentage. The current-only comparison still retained the previous reply cue, smoothed affect, word recall and generated pool. On a repeated coffee follow-up it promoted a topically specific answer with an ungrounded personal claim. Removing context does not guarantee a true answer. No independent quality labels or deployment.
+
+### 30 Dec · #50 #203 · A complete answer was available
+
+At bf4893f, tools/audit_answer_pool.py BINARY BANK clanker ran 72 three-turn histories per frozen copy. The audit checks the exact winner and all 14 terms. It asks separately whether the experimental reader would count each candidate as settling the final request if presented alone. This is a mechanical check, not a quality or truth judgment.
+
+On the smaller bank all 48 comma histories produced the same unfinished winner, “Well, I’m doing.” The highest scoring recognized answer that lost was “Thanks, I’m feeling good.” in every case. All 1,104 drafts were generated, with 48 pools containing a recognized answer and zero recognized winners. On the other 24 histories all pools also contained one and only eight won. On the larger bank the corresponding figures were 47/48 and 20/24. Even recognized winners can include unsupported claims about bodily sensations. Avoid giving any first-person claim a bonus simply because it would close an open request.
+
+The recognition checks on the earlier 100 comparison lines after adding degree, time and coordinated descriptions reached 36/50 and 38/50 answers with zero false bindings among 50 controls per copy. The next comparison isolates the topic contribution to the score. No public scoring change.
+
 ### 30 Dec · #204 · What does the comma connect?
 
 At 97a0325 the isolated exchange reads the byte gap between parts. It keeps sentence membership, distinguishes an introduction, aside, contrast, addition, alternative and list, and leaves other continuations unspecified. A numeric separator between digits does not break the number. The label is a grammatical hypothesis. It does not prove the meaning of a clause. The reader uses those links to withhold state evidence from a choice. A detached opener can precede a short answer. Nothing is written back to the bank.
