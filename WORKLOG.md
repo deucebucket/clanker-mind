@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #173 · A single label in the draft pool
+
+The independent panel at 48677c3 produced seven correct labels per copy from 24 requests with overlapping clues. None of the 24 distant paraphrases succeeded. An actor and location test found all 28 reversed cases failed on each copy. These results describe the isolated experiment before additional role checks.
+
+### 29 Dec · #176 · Interactive decision replay
+
+The dashboard publishes the 105 fixed-draft comparisons per copy from draft #82 at 5624214. The two copies each replayed 72 questions. Removing the weakest join and agreement changed 62 and 51 winners respectively. The correct label replaced the original winner 9 and 2 times. The report changes no judge or shared weights.
+
 ### 29 Dec · #173 · Following a new word into speech
 
 The dashboard reports the isolated tests in #82 at 6b6317a. All 192 final replies matched the runs without instrumentation. Local updates improved recall for named terms but also brought up unsupported meanings. The independent endorsement trial admitted 8 of 18 unsupported definitions. No experimental voice, memory or ranking code ships with this report.
