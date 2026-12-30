@@ -43,6 +43,10 @@ impl Presence {
     pub fn focus_topic(&mut self) {
         self.local.as_mut().unwrap().focus_topic();
     }
+    /// Keep the fixed seed budget while including a bound topic.
+    pub fn reserve_topic(&mut self) {
+        self.local.as_mut().unwrap().reserve_topic();
+    }
     /// Inspect a supported request without treating the question as evidence.
     pub fn prior_topic(&self, text: &str) -> Option<(&str, u64)> {
         self.local.as_ref()?.prior_topic(text)

@@ -141,6 +141,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if args.iter().any(|s| s == "--topic-focus") {
                 chat.focus_topic();
             }
+            if args.iter().any(|s| s == "--reserve-topic") {
+                chat.reserve_topic();
+            }
         }
         if args.iter().any(|s| s == "--answer-parts") {
             chat.compete_answers();

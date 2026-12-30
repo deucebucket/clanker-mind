@@ -2,8 +2,8 @@
 mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{
-    AffectFrame, AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard,
-    PastForms, PredicateSchool, ReportGuard, RoleReceipt, StateReport, Suspension,
+    AffectFrame, AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local,
+    OwnershipGuard, PastForms, PredicateSchool, ReportGuard, RoleReceipt, StateReport, Suspension,
 };
 mod projection;
 pub use projection::{WebEdge, WebView};
@@ -973,12 +973,10 @@ impl MemoryStore {
             .filter(|_| std::env::var_os("CLANKER_FOCUS_OPTIONS").is_some())
             .map(|(a, b)| [a.as_str(), b.as_str()]);
         #[cfg(feature = "experimental-presence")]
-        let topic = self
-            .local
-            .as_ref()
-            .filter(|l| l.focus_topic)
-            .and_then(|l| l.prior_topic(cue.text))
-            .map(|(word, _)| word);
+        let topic = self.local.as_ref().filter(|l| l.focus_topic).and_then(|l| {
+            l.prior_topic(cue.text)
+                .map(|(word, _)| (word, l.reserve_topic))
+        });
         #[cfg(feature = "experimental-presence")]
         let mut out = match (
             focus,

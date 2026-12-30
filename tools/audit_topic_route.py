@@ -62,7 +62,7 @@ def run(binary,bank,engine,*flags):
                  wrong=has(said,other),copied=said in turns)
         for i,label in enumerate(['known','used','gain','seed','closed']):
             c[label]+=bool(evidence.get(value,0)&(1<<i))
-        print('decision',kind,value,evidence.get(value),repr(said),[d[0] for d in pool if has(d[0],value)][:3])
+        print('decision',kind,value,evidence.get(value),repr(said),[d[0] for d in pool if has(d[0],value)])
     assert next(outputs,None) is None and next(stages,None) is None and next(bindings,None) is None
     for kind,c in counts.items():
         print('total',kind,dict(c))

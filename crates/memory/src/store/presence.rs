@@ -127,6 +127,7 @@ pub struct Local {
     answer_parts: bool,
     topics: Option<topics::Topics>,
     pub(super) focus_topic: bool,
+    pub(super) reserve_topic: bool,
     thread_roles: Option<thread_roles::ThreadRoles>,
     choices: Option<choice::Choices>,
     ownership: bool,

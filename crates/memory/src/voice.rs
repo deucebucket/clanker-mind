@@ -2607,7 +2607,7 @@ impl Voice {
         limit: usize,
         _focus: Option<[&str; 2]>,
         _work: Option<usize>,
-        _topic: Option<&str>,
+        _topic: Option<(&str, bool)>,
     ) -> Vec<(f64, String)> {
         struct Path<'a> {
             tokens: Vec<Token>,
@@ -2646,14 +2646,19 @@ impl Voice {
         #[cfg(feature = "experimental-presence")]
         let mut picked = self.option_focus(&gains, _focus);
         // A resolved request can direct attention but cannot supply an
-        // answer. Keep the other seeds and every learned transition.
+        // answer. Compare expansion with a fixed budget using the same evidence.
         #[cfg(feature = "experimental-presence")]
-        if let Some(&id) = _topic.and_then(|w| self.ids.get(w)) {
+        if let Some((&id, reserve)) =
+            _topic.and_then(|(w, reserve)| self.ids.get(w).map(|id| (id, reserve)))
+        {
             if self.tells(id) && gains.pulls(id) && self.used[id as usize] > 0 {
                 let strongest = picked.iter().map(|p| p.1).fold(0., f64::max);
                 if strongest > 0. {
                     picked.retain(|p| p.0 != id);
                     picked.insert(0, (id, strongest));
+                    if reserve {
+                        picked.truncate(PICKED);
+                    }
                 }
             }
         }

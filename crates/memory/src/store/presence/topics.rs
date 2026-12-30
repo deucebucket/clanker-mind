@@ -180,6 +180,11 @@ impl Local {
         assert!(self.frozen && self.topics.is_some());
         self.focus_topic = true;
     }
+    /// Use an existing seed slot instead of expanding the search.
+    pub fn reserve_topic(&mut self) {
+        self.focus_topic();
+        self.reserve_topic = true;
+    }
     /// Return an observed topic and the visitor turn it came from.
     pub fn prior_topic(&self, text: &str) -> Option<(&str, u64)> {
         self.topics.as_ref()?.requested(text)
