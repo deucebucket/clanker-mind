@@ -5,12 +5,19 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Default)]
 pub(super) struct Decision {
-    needs: BTreeMap<String, BTreeMap<String, u64>>,
+    needs: BTreeMap<OptionRole, BTreeMap<String, u64>>,
+    owner: Option<Owner>,
     stock: BTreeMap<String, BTreeMap<bool, u64>>,
     offer: Option<Offer>,
     pub(super) asked: bool,
 }
-#[derive(Clone)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Owner {
+    Speaker,
+    Group,
+    Setting,
+}
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct OptionRole {
     verb: Option<String>,
     head: String,
@@ -128,9 +135,11 @@ impl Decision {
                 .map_or((false, body), |rest| (true, rest));
             let ws = body.split_whitespace().collect::<Vec<_>>();
             match ws.as_slice() {
-                [name, "requires" | "needs", rest @ ..] if content(name) => {
-                    let feature = feature(rest)?;
-                    let needs = self.needs.entry(name.to_string()).or_default();
+                [_, "requires" | "needs", ..] | [_, _, _, "requires" | "needs", ..] => {
+                    let at = ws.iter().position(|w| matches!(*w, "requires" | "needs"))?;
+                    let key = option(&ws[..at])?;
+                    let feature = feature(&ws[at + 1..])?;
+                    let needs = self.needs.entry(key).or_default();
                     if repair {
                         needs.clear()
                     }
@@ -139,6 +148,17 @@ impl Decision {
                 ["we" | "i", "have", rest @ ..]
                 | ["there's", rest @ ..]
                 | ["there", "is", rest @ ..] => {
+                    // Possession and general availability are distinct.
+                    // Never fill gaps in one inventory with another's facts.
+                    let owner = match ws[0] {
+                        "i" => Owner::Speaker,
+                        "we" => Owner::Group,
+                        _ => Owner::Setting,
+                    };
+                    if self.owner.is_some_and(|old| old != owner) {
+                        return None;
+                    }
+                    self.owner = Some(owner);
                     let (yes, rest) = rest
                         .strip_prefix(&["no"])
                         .map_or((true, rest), |rest| (false, rest));
@@ -172,10 +192,7 @@ impl Decision {
     }
     fn status(&self, role: &OptionRole) -> Option<(bool, u64, u64)> {
         // Missing evidence is not evidence that something is absent.
-        if role.verb.is_some() {
-            return None;
-        }
-        let needs = self.needs.get(&role.head)?;
+        let needs = self.needs.get(role)?;
         if needs.len() != 1 {
             return None;
         }
@@ -192,7 +209,13 @@ impl Decision {
         let o = self.offer.as_ref()?;
         let (a, i, j) = self.status(&o.left)?;
         let (b, k, l) = self.status(&o.right)?;
-        (a != b).then_some((if a { left } else { right }, source, [i, j, k, l]))
+        // A bare noun would lose the action of a compound winner.
+        let winner = if a { &o.left } else { &o.right };
+        (a != b && winner.verb.is_none()).then_some((
+            if a { left } else { right },
+            source,
+            [i, j, k, l],
+        ))
     }
 }
 
@@ -274,5 +297,50 @@ mod tests {
         assert_eq!(d.proof(), None);
         d.advance("Does that change what you'd use the basket for?", 4);
         assert_eq!(d.pair(), None);
+    }
+
+    #[test]
+    fn separate_owners_never_jointly_prove_a_choice() {
+        for (have, other) in [
+            ("I have clay.", "We have no thread."),
+            ("We have clay.", "There is no thread."),
+            ("There is clay.", "I have no thread."),
+        ] {
+            for reverse in [false, true] {
+                let mut d = Decision::default();
+                d.advance("Pottery needs clay. Weaving needs thread.", 1);
+                let pair = if reverse {
+                    [other, have]
+                } else {
+                    [have, other]
+                };
+                for (i, row) in pair.iter().enumerate() {
+                    d.advance(row, 2 + i as u64)
+                }
+                d.advance("Which would you choose, pottery or weaving?", 4);
+                assert_eq!(d.proof(), None);
+            }
+        }
+    }
+    #[test]
+    fn activity_is_part_of_the_requirement_identity() {
+        for (verb, expected) in [("Writing", true), ("Mailing", false), ("Reading", false)] {
+            let mut d = Decision::default();
+            d.advance(
+                &format!("{verb} a letter requires paper. Drawing requires chalk."),
+                1,
+            );
+            d.advance("I have chalk. I have no paper.", 2);
+            d.advance(
+                "I'm considering writing a letter or drawing. Which would you pick?",
+                3,
+            );
+            assert_eq!(d.proof().is_some(), expected);
+            d.advance(
+                "Actually, I have paper. Actually, I have no chalk. Does that change your choice?",
+                4,
+            );
+            assert_eq!(d.proof(), None);
+        }
     }
 }
