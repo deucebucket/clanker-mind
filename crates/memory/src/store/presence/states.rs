@@ -223,6 +223,16 @@ pub(super) fn disputes_event(words: &[&str]) -> bool {
     }
 }
 
+pub(super) fn topic_permission(words: &[&str], question: bool) -> Option<(String, bool)> {
+    revision::discussion_target(words, question, |object, allow| {
+        let head = match object {
+            ["my" | "the" | "that", head] | [head] => head,
+            _ => return None,
+        };
+        Some(((*head).to_owned(), allow))
+    })
+}
+
 fn casts_doubt(words: &[&str]) -> bool {
     let rest = words.strip_prefix(&["or"]).unwrap_or(words);
     let rest = rest

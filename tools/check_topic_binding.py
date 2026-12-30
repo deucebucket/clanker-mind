@@ -22,6 +22,21 @@ def histories():
             yield [report, other, ask], ('',0)
             yield [report, other, f'Actually, the {head} was about {v}.', ask], (v,3)
             yield [report, f'What was that {head} I mentioned about?'], (v,1)
+            for withdrawal in ['I was joking.', 'I take that back.', 'Forget that.', 'That was a quote.',
+                               f'The {head} was not about {v}.', f'My {head} wasn’t about {v}.']:
+                yield [report,withdrawal,ask], ('',0)
+            yield [report, f'The {head} was not about rivers.',ask], (v,1)
+            yield [report,'I watched a video about clouds.', 'I take that back.',ask],(v,1)
+            yield [f'Here is an example. {report}',ask], ('',0)
+            yield [f'{report} I made that up.',ask], ('',0)
+            yield [report,'I was not joking.',ask], (v,1)
+            stop=f"Don't ask me about the {head}."
+            yield [report,stop,ask], ('',0)
+            yield [stop,report,ask], ('',0)
+            yield [report, f"I don't want to discuss {v}.",ask], ('',0)
+            yield [report, "I don't want to discuss that.",ask], ('',0)
+            yield [report,stop,f'I want to discuss the {head}.',ask], (v,1)
+            yield [report,"I don't want to discuss the video.",ask], (v,1)
             for change in ['How are you?', 'What was the video about?', 'What was your book about?',
                            f'Was the {head} about {v}?', f'What if the {head} was about something else?']:
                 yield [report,change], ('',0)
@@ -35,7 +50,7 @@ def histories():
 
 def run(binary,bank,engine):
     cases=list(histories())
-    assert len(cases)==len({tuple(t) for t,_ in cases})==1056
+    assert len(cases)==len({tuple(t) for t,_ in cases})==1872
     before=snapshot(Path(bank))
     batch=''.join('\n'.join(t)+'\n\n' for t,_ in cases)
     p=subprocess.run([binary,bank,engine,'roles','answer-trial','--topic-binding','--read-only'],

@@ -5,6 +5,7 @@ use super::{states::scope, *};
 #[derive(Default)]
 pub(super) struct Topics {
     turn: u64,
+    withheld: BTreeSet<String>,
     // Ambiguous keys stay suspended until an explicit correction.
     by_head: BTreeMap<String, Option<(String, u64)>>,
 }
@@ -27,16 +28,64 @@ impl Topics {
     pub(super) fn observe(&mut self, text: &str) {
         self.turn += 1;
         let Some(visible) = plain(text) else { return };
+        // A quote frame or hypothesis can govern the next sentence.
+        // Suspended claims are not automatically restored on a later turn.
+        let mut framed = false;
         for line in sentences(&visible) {
             let line = line.trim();
-            if !line.ends_with(['.', '!']) {
-                continue;
-            }
             let words = line
-                .trim_end_matches(['.', '!'])
+                .trim_end_matches(['.', '!', '?'])
                 .split_whitespace()
                 .map(|w| w.trim_end_matches(','))
                 .collect::<Vec<_>>();
+            let retracts = super::states::disputes_event(&words);
+            if !retracts && super::states::introduces_other_frame(&words) {
+                framed = true;
+            }
+            if framed {
+                continue;
+            }
+            if let Some((name, allow)) =
+                super::states::topic_permission(&words, line.ends_with('?'))
+            {
+                if matches!(name.as_str(), "this" | "it" | "that") {
+                    for (head, value) in &self.by_head {
+                        if !allow && value.as_ref().is_some_and(|(_, n)| self.turn - n <= 1) {
+                            self.withheld.insert(head.clone());
+                        }
+                    }
+                } else if allow {
+                    self.withheld.remove(&name);
+                } else {
+                    self.withheld.insert(name);
+                }
+                continue;
+            }
+            if !line.ends_with(['.', '!']) {
+                continue;
+            }
+            if retracts {
+                // A deictic withdrawal attaches only to the current or
+                // immediately preceding source. Never search through the
+                // remaining keys for another answer to the same question.
+                for value in self.by_head.values_mut() {
+                    if value.as_ref().is_some_and(|(_, n)| self.turn - n <= 1) {
+                        *value = None;
+                    }
+                }
+                continue;
+            }
+            if let ["the" | "my" | "that", head, "is" | "was", "not", "about", value]
+            | ["the" | "my" | "that", head, "isn't" | "wasn't", "about", value] =
+                words.as_slice()
+            {
+                if let Some(current) = self.by_head.get_mut(*head) {
+                    if current.as_ref().is_some_and(|(topic, _)| topic == value) {
+                        *current = None;
+                    }
+                }
+                continue;
+            }
             let Some((last, prefix)) = words.split_last() else {
                 continue;
             };
@@ -113,6 +162,9 @@ impl Topics {
             return None;
         }
         let (word, turn) = self.by_head.get(*head)?.as_ref()?;
+        if self.withheld.contains(*head) || self.withheld.contains(word) {
+            return None;
+        }
         Some((word, *turn))
     }
 }
