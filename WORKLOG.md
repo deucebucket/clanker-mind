@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #85 #89 #122 · One turn, several direct reports
+
+At e576584 in draft #82, the frozen reader can inspect a whole paragraph before committing any of its direct reports. A quoted, conditional, disputed, clipped or otherwise unsupported sentence can disqualify the entire new batch. Distinct accounts on the same turn now carry their own binding through a follow-up and a subsequent expression of doubt. The index does not store sentences. Conservatively rejecting an entire message can lose valid information and can leave an older record untouched.
+
+Run tools/check_ordinary_reports.py BINARY BANK clanker --ordinary-reports --report-details --scope-questions --paragraphs, then add --paragraph-reports. The panel at 409ee67 measured 144 histories per copy. Both frozen copies went from zero to 60/60 exact supported replies with the right source turn. Neither made a role proposal across 84 unsupported requests. All 135 release memory tests and strict Clippy passed. These cases reuse a hall, a tailor and twelve actions. Perfect results on these patterns overstate what the reader can handle.
+
+The public chapel conversation in #194 still failed on both copies. Two simplified claims about a poet and organist in a single turn did yield both answers after the change. With two separate turns, they already worked. A visitor describing what they personally saw, a place left implicit in the second sentence and a question following an aside are further challenges.
+
 ### 29 Dec · #122 #89 · What did the short follow-up refer to?
 
 The real public exchange in #192 missed both greetings. In the offline experiment at 98799af the smaller copy now chose photographer from turn one, drummer from turn two for “How about after lunch?”, then photographer again for “What about before lunch?”. It still fabricated an impression when asked whether the singer enjoyed the meetings. A later “How about after lunch?” no longer proposed a person but drew “I went home.” No ground truth about feelings follows from remembering the meeting.
