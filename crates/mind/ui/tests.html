@@ -110,7 +110,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
-    <p class="note">Latest trials · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
+    <p class="note">Latest trials · <a href="#packing">Picnic choices</a> · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -595,6 +595,31 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Four openings and four operations made 16 combinations. Each of four fresh minds studied 12, restarted and tried the other four with 16 new pairs of numbers each. Every part had appeared elsewhere. No calculation started on 80 controls. On unfamiliar paraphrases, all 128 requests went to ordinary drafting and missed the answer.</p>
       <p>In another trial, invented words changed order or appeared twice. After 96 lessons and a restart, the mind answered 360 valid calculations correctly, withheld 24 divisions by zero and gave no numerical answers through this path on 192 controls.</p>
       <p>This runs on a separate experimental version. It has no effect on public replies. We have yet to verify word problems, units or physical inventories. <a href="https://github.com/deucebucket/clanker-mind/pull/170">Arithmetic trial and limits</a></p>
+    </details>
+    <h3 id="packing">What does the thermos tell us? <small class="below">Offline experiment</small></h3>
+    <p>In a <a href="https://github.com/deucebucket/clanker-mind/blob/e85bfc8ed13c0f008284c7c81bf14fe9ea865a7d/README.md">live picnic conversation</a> Clanker asked “Tea?” When the speaker found a crack in the thermos, it lost track of the alternative, strawberries. The crack says little about whether the tea is still available.</p>
+    <div class="checks">
+      <div><b>32 → 0</b>Unsupported proposals per copy when the phrase described a picture or a topic</div>
+      <div><b>16 → 0</b>Useful proposals also lost when the speaker left the container’s purpose implicit</div>
+    </div>
+    <p>Having dogs does not mean you have a photo of dogs. The first reader treated both “a photo of dogs” and “a flask of coffee” as evidence about contents. The revision waits for the speaker to explain the link. That stops both mistakes and useful guesses.</p>
+    <div class="trial" id="packing-lab" hidden>
+      <h3>What happens when the speaker explains?</h3>
+      <p>Each test starts with two options. The speaker gives the inventory, then can explain how one item carries another. Each test covers four pairs in both orders.</p>
+      <div class="replay-fields">
+        <label>Word bank<select id="packing-bank"><option>Smaller copy</option><option>Larger copy</option></select></label>
+        <label>Speaker evidence<select id="packing-step"><option>Only supplies</option><option selected>Use explained</option><option>Supplies corrected</option><option>Damage reported</option><option>Use confirmed again</option><option>Other container</option><option>Other contents</option><option>Quoted claim</option><option>Withdrawn claim</option><option>Other owner</option></select></label>
+      </div>
+      <div aria-live="polite">
+        <div class="goal"><div>Evidence supports a choice<strong id="packing-proof"></strong></div><div class="track"><i></i></div></div>
+        <div class="goal"><div>Choice reached drafts<strong id="packing-pool"></strong></div><div class="track"><i></i></div></div>
+        <div class="goal"><div>Exact answer won<strong id="packing-win"></strong></div><div class="track"><i class="below"></i></div></div>
+        <p id="packing-note" class="note"></p>
+      </div>
+    </div>
+    <details><summary>Did Clanker ask about the missing information?</summary>
+      <p>The first experiment tracked the container and contents in all 36 reports of a possible problem per copy. On the smaller copy no draft question named either one. The larger copy had such drafts in four cases. Neither copy sent one. A word match alone cannot show whether a question would help.</p>
+      <p>The reader uses programmed grammar and keeps the speaker’s evidence in the current conversation. The experiment does not change shared weights. Each result counts a single winning word. A longer answer or a sensible question can miss that measure.</p>
     </details>
     <h3 id="choice-needs">What would change the choice? <small class="below">Offline experiment</small></h3>
     <p>Suppose sailing requires wind and hiking requires boots. The speaker has wind but no boots. If they correct both facts, can Clanker switch from sailing to hiking? We tried both option orders on two frozen copies.</p>
@@ -1149,6 +1174,23 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  const sessions=[[[8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]], [[8, 0, 0, 0, 0], [8, 8, 8, 6, 6], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 4, 4], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]]];
+  const field=id=>document.getElementById("packing-"+id);
+  function update(){
+    const [total,proof,pool,win,named]=sessions[field("bank").selectedIndex][field("step").selectedIndex];
+    for(const [name,count] of [["proof",proof],["pool",pool],["win",win]]){
+      const label=field(name);
+      label.textContent=count+" of "+total;
+      label.closest(".goal").querySelector("i").style.width=100*count/total+"%";
+    }
+    field("note").textContent=proof ? "Only the exact supported word counts. All eight choices have evidence." :
+      "No single option has enough support. The voice still gave an option alone in "+named+" of "+total+" replies.";
+  }
+  for(const key of ["bank","step"]) field(key).addEventListener("change",update);
+  update();
+  field("lab").hidden=false;
+})();
 (() => {
   const runs=[[[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 0], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 12], ["Correction", 16, 16, 16, 10]], 128, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 3], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 2], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 3], ["Activities", 4, 4, 4, 4]], 8, 0, 0], [[["Two supplies", 16, 0, 0, 0], ["Stock reversed", 16, 0, 0, 0], ["Linked shortage", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 96, 0, 0], [[["Two supplies", 16, 16, 16, 14], ["Stock reversed", 16, 16, 16, 16], ["Linked shortage", 16, 16, 16, 16], ["Correction", 16, 16, 16, 14]], 96, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 0, 0, 0], ["Needs first", 3, 0, 0, 0], ["Stock rephrased", 3, 0, 0, 0], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 3, 3, 3], ["Needs first", 3, 3, 3, 3], ["Stock rephrased", 3, 3, 3, 3], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["Mixed forms", 4, 4, 4, 3], ["Reversed stock", 4, 4, 4, 3], ["Correction", 4, 4, 4, 4]], 12, 0, 0]], [[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 30], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 14], ["Correction", 16, 16, 16, 12]], 128, 0, 30], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 6], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 3], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 4], ["Activities", 4, 4, 4, 2]], 8, 0, 0], [[["Two supplies", 16, 0, 0, 0], ["Stock reversed", 16, 0, 0, 0], ["Linked shortage", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 96, 0, 0], [[["Two supplies", 16, 16, 16, 14], ["Stock reversed", 16, 16, 16, 14], ["Linked shortage", 16, 16, 16, 16], ["Correction", 16, 16, 16, 14]], 96, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 0, 0, 0], ["Needs first", 3, 0, 0, 0], ["Stock rephrased", 3, 0, 0, 0], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 3, 3, 3], ["Needs first", 3, 3, 3, 3], ["Stock rephrased", 3, 3, 3, 3], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["Mixed forms", 4, 4, 4, 2], ["Reversed stock", 4, 4, 4, 3], ["Correction", 4, 4, 4, 4]], 12, 0, 0]]];
   const get=k=>document.getElementById("needs-"+k);

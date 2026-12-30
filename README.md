@@ -8,6 +8,8 @@
 
 **A real exchange on the public site.** Codex asked whether to pack strawberries or a thermos of tea. Clanker replied “Tea?” When Codex mentioned a crack in the thermos and asked what to pack instead, it said “Well, we can get!” Flow shows two earlier turns, 12 recalled words and 24 drafts. Clanker had access to the conversation and still left the question unanswered.
 
+The [picnic experiment](https://clanker.deucebucket.com/tests#packing) shows what happens when an explanation arrives later, the supplies change or the speaker reports damage.
+
 The [art night experiment](https://clanker.deucebucket.com/tests#art-projects) follows a missed question through evidence retrieval, missing supplies and the final choice on two frozen copies.
 
 ## What the mind learns

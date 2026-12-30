@@ -50,6 +50,7 @@ def check(url):
                         ('score-replay', 'How did we replay the decision?', '22 of 24'),
                         ('new-meanings', 'Where did the meaning get lost?', '0 of 954'),
                         ('operand-order', 'How new were those combinations?', '0 of 128'),
+                        ('packing', 'Did Clanker ask about the missing information?', '32 → 0'),
                         ('choice-needs', 'Why did the right option lose?', '64 requests'),
                         ('choice-votes', 'Why did a question beat an answer?', '6 → 5'),
                         ('question-scope', 'Did Clanker need to learn the name first?', '4 → 49'),
@@ -79,6 +80,18 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    for bank,rows in enumerate([[[8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]], [[8, 0, 0, 0, 0], [8, 8, 8, 6, 6], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 4, 4], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]]]):
+                        page.select_option('#packing-bank',index=bank)
+                        for idx,(total,proof,pool,win,named) in enumerate(rows):
+                            page.select_option('#packing-step',index=idx)
+                            for name,num in [('proof',proof),('pool',pool),('win',win)]:
+                                assert page.inner_text('#packing-'+name)==f'{num} of {total}'
+                            if not proof:
+                                assert f'{named} of {total} replies' in page.inner_text('#packing-note')
+                            assert page.locator('#packing-lab').evaluate('el=>[el,...el.querySelectorAll("div,p,label")].every(e=>e.scrollWidth<=e.clientWidth+1)')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.select_option('#packing-step',index=1)
+                        page.locator('#packing-lab').screenshot(path=f'packinglab{width}.png')
                     for j,(total,pair,proof,said,controls,wrong,mentions) in enumerate([(64, 32, 0, 0, 128, 0, 0), (64, 64, 64, 50, 128, 0, 0), (13, 11, 6, 6, 11, 3, 3), (13, 11, 7, 7, 11, 0, 0), (13, 11, 9, 8, 11, 0, 0), (8, 8, 0, 0, 8, 0, 0), (8, 8, 8, 7, 8, 0, 0), (64, 0, 0, 0, 96, 0, 0), (64, 64, 64, 60, 96, 0, 0), (15, 6, 6, 6, 9, 0, 0), (15, 15, 15, 15, 9, 0, 0), (12, 12, 12, 10, 12, 0, 0), (64, 32, 0, 0, 128, 0, 30), (64, 64, 64, 54, 128, 0, 30), (13, 11, 6, 6, 11, 3, 6), (13, 11, 7, 7, 11, 0, 4), (13, 11, 9, 9, 11, 0, 4), (8, 8, 0, 0, 8, 0, 0), (8, 8, 8, 6, 8, 0, 0), (64, 0, 0, 0, 96, 0, 0), (64, 64, 64, 58, 96, 0, 0), (15, 6, 6, 6, 9, 0, 0), (15, 15, 15, 15, 9, 0, 0), (12, 12, 12, 9, 12, 0, 0)]):
                         page.select_option('#needs-bank',index=j//12)
                         page.select_option('#needs-run',index=j%12)
@@ -312,7 +325,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('art-projects', 'choice-needs', 'chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('packing', 'art-projects', 'choice-needs', 'chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
