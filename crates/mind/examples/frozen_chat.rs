@@ -199,6 +199,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.iter().any(|s| s == "--scope-questions") {
             assert!(chat.scope_questions(include_str!("../../../tools/scope_questions.tsv")));
         }
+        if args.iter().any(|s| s == "--paragraph-reports") {
+            assert!(chat.paragraph_reports());
+        }
         chat
     };
     let mut chat = fresh(&m);

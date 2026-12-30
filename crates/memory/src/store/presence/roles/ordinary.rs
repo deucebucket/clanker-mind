@@ -274,6 +274,13 @@ impl School {
     }
 }
 
+struct Match<'a> {
+    word: &'a str,
+    key: &'a Key,
+    binding: &'a Binding,
+    turn: u64,
+    votes: usize,
+}
 impl Roles {
     fn resolve_request(&self, text: &str) -> Option<Request> {
         let school = self.ordinary.as_ref()?;
@@ -301,6 +308,14 @@ impl Roles {
         &self,
         question: &str,
     ) -> Option<(&str, u64, usize, &str)> {
+        let m = self.ordinary_match(question)?;
+        Some((m.word, m.turn, m.votes, &m.key.0))
+    }
+    pub(super) fn ordinary_focus(&self, text: &str) -> Option<Focus> {
+        let m = self.ordinary_match(text)?;
+        Some((m.key.clone(), m.binding.clone()))
+    }
+    fn ordinary_match(&self, question: &str) -> Option<Match<'_>> {
         let school = self.ordinary.as_ref()?;
         let q = self.resolve_request(question)?;
         let counts = school.votes.get(&q.form)?;
@@ -310,11 +325,11 @@ impl Roles {
             _ => return None,
         };
         let mut answer = None;
-        for ((verb, object), witnesses) in self.recent.iter().chain(&self.older) {
+        for (key @ (verb, object), witnesses) in self.recent.iter().chain(&self.older) {
             if *verb != q.action {
                 continue;
             }
-            for ((actor, time, detail), turn) in witnesses {
+            for (binding @ (actor, time, detail), turn) in witnesses {
                 let descriptions = if want_actor {
                     &detail.object
                 } else {
@@ -332,7 +347,13 @@ impl Roles {
                     if detail.uncertain || answer.is_some() {
                         return None;
                     }
-                    answer = Some((unknown.as_str(), *turn, n, verb.as_str()));
+                    answer = Some(Match {
+                        word: unknown,
+                        key,
+                        binding,
+                        turn: *turn,
+                        votes: n,
+                    });
                 }
             }
         }
@@ -364,6 +385,14 @@ impl Local {
             return false;
         }
         school.links = links;
+        true
+    }
+    /// Enable all-or-nothing parsing of a set of direct visitor reports.
+    pub fn paragraph_reports(&mut self) -> bool {
+        if self.roles.turn != 0 || !self.frozen || self.roles.ordinary.is_none() {
+            return false;
+        }
+        self.roles.paragraphs = true;
         true
     }
     /// Compare an abbreviated question to its full reading. Only a
@@ -649,6 +678,54 @@ mod tests {
             hear(&mut l, "The concert started late.");
             assert_eq!(l.ordinary_argument(short), None);
             assert!(!l.scope_questions(shifts));
+        }
+    }
+    #[test]
+    fn only_complete_sets_of_direct_reports_enter_memory() {
+        let first = "The teacher greeted the nurse inside the hall.";
+        let second = "The baker greeted the nurse outside the hall.";
+        let third = "The poet invited the teacher.";
+        let q = "Who greeted the nurse inside the hall?";
+        let r = "Who greeted the nurse outside the hall?";
+        for invalid in [
+            "If so, we can go.",
+            "I made that up.",
+            "The baker did not greet the nurse.",
+            "The teacher might have helped the dancer.",
+            "The baker helped the",
+            "“The gardener thanked the singer.”",
+        ] {
+            for text in [
+                format!("{first} {second} {invalid}"),
+                format!("{invalid} {second} {first}"),
+                format!("{second} {invalid} {first}"),
+            ] {
+                let mut l = detailed();
+                assert!(l.paragraph_reports());
+                hear(&mut l, &text);
+                assert!(l.roles.recent.is_empty(), "{text}");
+                assert!(l.roles.older.is_empty());
+            }
+        }
+        for text in [
+            format!("{first} {second} {third}"),
+            format!("{third} {second} {first}"),
+        ] {
+            let mut l = detailed();
+            assert!(l.paragraph_reports());
+            hear(&mut l, &text);
+            assert!(!l.paragraph_reports());
+            assert_eq!(l.ordinary_argument(q), Some(("teacher", 1, 4)));
+            assert_eq!(l.ordinary_argument(r), Some(("baker", 1, 4)));
+            assert_eq!(l.ordinary_argument("Who greeted the nurse?"), None);
+            hear(&mut l, r);
+            hear(&mut l, "I may have reversed the roles.");
+            assert_eq!(l.ordinary_argument(r), None);
+            assert_eq!(l.ordinary_argument(q), Some(("teacher", 1, 4)));
+            assert_eq!(
+                l.ordinary_argument("Who invited the teacher?"),
+                Some(("poet", 1, 4))
+            );
         }
     }
 }

@@ -32,6 +32,7 @@ pub(super) struct Roles {
     pub enabled: bool,
     ordinary: Option<ordinary::School>,
     question: Option<ordinary::Request>,
+    paragraphs: bool,
     pub(super) forms: PastForms,
     turn: u64,
     touched: BTreeMap<Key, u64>,
@@ -336,18 +337,8 @@ impl Roles {
             }
         }
         if p.question && self.ordinary.is_some() {
-            // A successful follow-up still points to the same witness.
-            if let Some((_, turn, _, _)) = self.ordinary_answer(text) {
-                self.focus = self
-                    .recent
-                    .iter()
-                    .chain(&self.older)
-                    .find_map(|(key, set)| {
-                        set.iter()
-                            .find(|(_, n)| **n == turn)
-                            .map(|(id, _)| (key.clone(), id.clone()))
-                    });
-            }
+            // Multiple witnesses can now originate on a single turn.
+            self.focus = self.ordinary_focus(text);
         }
         // Retain only a successful scoped question's slots. Any other
         // turn cuts the chain, including an unresolved reference.
@@ -362,6 +353,30 @@ impl Roles {
                     && meanings.is_some_and(|m| m.disputes_report(text, &key.0)))
         }) {
             self.suspend(focus.clone());
+            return;
+        }
+        if !single && self.paragraphs {
+            // Parse the entire message before mutating anything. A
+            // quotation, reversal, condition or unsupported sentence
+            // can change how an earlier sentence should be interpreted.
+            let Some(school) = self.ordinary.as_ref() else {
+                return;
+            };
+            let mut batch = Vec::new();
+            for sentence in sentences(text.trim()) {
+                let sentence = sentence.trim();
+                let Some((key, name, when, details)) = school.report(sentence, base) else {
+                    return;
+                };
+                let parsed = tag(sentence, &base.kinds);
+                if parsed.question || denied(&parsed) || details.uncertain {
+                    return;
+                }
+                batch.push((key, (name, when, details)));
+            }
+            for (key, actor) in batch {
+                self.record_report(key, actor, false);
+            }
             return;
         }
         for sentence in sentences(text) {
@@ -428,26 +443,29 @@ impl Roles {
                 if single {
                     self.focus = Some((key.clone(), actor.clone()));
                 }
-                self.settle(&key, &actor, replace);
-                self.touched.insert(key.clone(), self.turn);
-                let prior = self.older.remove(&key).unwrap_or_default();
-                let active = self.recent.entry(key.clone()).or_insert(prior);
-                if replace {
-                    let affected = |n: &Binding| n.1 == when && n.2 == actor.2;
-                    for name in active.keys().filter(|n| affected(n) && **n != actor) {
-                        self.retired
-                            .entry(key.clone())
-                            .or_default()
-                            .insert(name.clone(), self.turn);
-                    }
-                    active.retain(|n, _| !affected(n));
-                }
-                if let Some(old) = self.retired.get_mut(&key) {
-                    old.remove(&actor);
-                }
-                active.insert(actor, self.turn);
+                self.record_report(key, actor, replace);
             }
         }
+    }
+    fn record_report(&mut self, key: Key, actor: Binding, replace: bool) {
+        self.settle(&key, &actor, replace);
+        self.touched.insert(key.clone(), self.turn);
+        let prior = self.older.remove(&key).unwrap_or_default();
+        let active = self.recent.entry(key.clone()).or_insert(prior);
+        if replace {
+            let affected = |n: &Binding| n.1 == actor.1 && n.2 == actor.2;
+            for name in active.keys().filter(|n| affected(n) && **n != actor) {
+                self.retired
+                    .entry(key.clone())
+                    .or_default()
+                    .insert(name.clone(), self.turn);
+            }
+            active.retain(|n, _| !affected(n));
+        }
+        if let Some(old) = self.retired.get_mut(&key) {
+            old.remove(&actor);
+        }
+        active.insert(actor, self.turn);
     }
 }
 impl Local {

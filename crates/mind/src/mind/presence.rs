@@ -75,6 +75,10 @@ impl Presence {
             .as_mut()
             .is_some_and(|l| l.report_details(rotations))
     }
+    /// Enable whole paragraphs in the frozen report experiment.
+    pub fn paragraph_reports(&mut self) -> bool {
+        self.local.as_mut().is_some_and(|l| l.paragraph_reports())
+    }
     /// Learn scope changes in frozen question trials.
     pub fn scope_questions(&mut self, examples: &str) -> bool {
         self.local
