@@ -227,6 +227,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut chat = fresh(&m);
     let mut exchange = clanker_mind::acts::Exchange::default();
     eprintln!("settled={} ties={:?}", m.memory().len(), m.memory().ties());
+    if read_only && args.get(4).is_some_and(|s| s == "topic-support") {
+        println!("links {}", m.memory().talk_ties());
+        for line in io::stdin().lock().lines() {
+            let mut subject = clanker_memory::Subject::default();
+            subject.hear(&line?);
+            println!(
+                "{} {}",
+                subject.held().len(),
+                m.memory().talk_about(&subject).len()
+            );
+        }
+        return Ok(());
+    }
     for line in io::stdin().lock().lines() {
         let text = line?;
         if text.is_empty() {
