@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 from check_scope_bridge import snapshot
 
@@ -59,19 +60,25 @@ def transfer(holdout, finals):
 
 
 def main(binary, bank, engine, *flags):
+    expanded = "--extra-lessons" in flags
     holdout = "--holdout" in flags
     finals = "--finals" in flags
     independent = "--transfer" in flags or holdout or finals
-    flags = [flag for flag in flags if flag not in ("--transfer", "--holdout", "--finals")]
+    flags = [flag for flag in flags if flag not in ("--transfer", "--holdout", "--finals", "--extra-lessons")]
     rows = list(transfer(holdout, finals) if independent else probes())
     data = "\n\n".join("\n".join(turns) for *_, turns in rows)
     before = snapshot(Path(bank))
     assert before
     path = Path(__file__).with_name("naming_contrasts.tsv")
-    result = subprocess.run([binary, bank, engine, "roles", "volatile-baseline",
-                             "--review-terms", "--naming-trace", "--name-slot", *flags],
-                            input=data+"\n", text=True, capture_output=True, check=True,
-                            env=dict(os.environ, CLANKER_NAMING_CONTRASTS=str(path)), timeout=900)
+    with tempfile.TemporaryDirectory() as tmp:
+        if expanded:
+            training = path.read_text().strip()+"\n"+path.with_name("event_requests.tsv").read_text()
+            path = Path(tmp)/"lessons.tsv"
+            path.write_text(training)
+        result = subprocess.run([binary, bank, engine, "roles", "volatile-baseline",
+                                 "--review-terms", "--naming-trace", "--name-slot", *flags],
+                                input=data+"\n", text=True, capture_output=True, check=True,
+                                env=dict(os.environ, CLANKER_NAMING_CONTRASTS=str(path)), timeout=900)
     assert snapshot(Path(bank)) == before
     reviewed = result.stderr.count("reviewed true")
     print("approved", reviewed, "out of", len(rows))

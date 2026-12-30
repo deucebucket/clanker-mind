@@ -39,6 +39,10 @@ impl Presence {
     pub fn event_school(&mut self, lessons: &str) -> bool {
         self.local.as_mut().unwrap().event_school(lessons)
     }
+    /// Compare relative heads learned from reviewed naming requests.
+    pub fn check_event_target(&mut self) -> bool {
+        self.local.as_mut().unwrap().check_event_target()
+    }
     /// Compare different requests about the same subject in an offline trial.
     pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
         self.local

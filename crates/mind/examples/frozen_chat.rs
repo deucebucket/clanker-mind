@@ -86,6 +86,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(lessons) = &events {
                 assert!(chat.event_school(lessons), "invalid event forms");
             }
+            if args.iter().any(|s| s == "--check-event-target") {
+                assert!(chat.check_event_target(), "event school required");
+            }
             for (i, line) in naming.lines().enumerate() {
                 let (a, b) = line.split_once('\t').expect("missing contrast");
                 assert!(chat.naming_lesson(i as u64, a, b), "lesson {}", i + 1);

@@ -27,6 +27,12 @@ def run(binary, bank, engine):
                     ("timing", f"What time was it when {event}?"),
                     ("person", f"What is the name of the witness who reported that {event}?"),
                     ("location", f"What do you call the place where {event}?"),
+                    ("venue", f"What is the name of the building in which {event}?"),
+                    ("observer", f"What do you call the observer who noticed that {event}?"),
+                    ("record", f"What is the name of the photograph showing that {event}?"),
+                    ("indirect", f"What is the name of the witness to the following incident? {event.capitalize()}."),
+                    ("explicit", f"What do you call the event where {event}?"),
+                    ("unseen", f"What do you call the occurrence in which {event}?"),
                 ]:
                     rows.append((panel,kind,label,intro,review,alternative))
     data = "\n\n".join("\n".join(r[3:]) for r in rows)+"\n"
@@ -35,14 +41,15 @@ def run(binary, bank, engine):
     lessons=(ROOT/"naming_contrasts.tsv").read_text().strip()+"\n"
     extra=(ROOT/"event_requests.tsv").read_text()
     assert len(extra.splitlines())==32
-    for name, training in [("existing",lessons),("expanded",lessons+extra)]:
+    for name, training in [("existing",lessons),("expanded",lessons+extra),("target",lessons+extra)]:
+        flags = ["--check-event-target"] if name=="target" else []
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"contrasts.tsv"
             path.write_text(training)
             env=dict(os.environ, CLANKER_NAMING_CONTRASTS=str(path),
                      CLANKER_EVENT_FORMS=str(ROOT/"event_forms.tsv"))
             result=subprocess.run([binary,bank,engine,"roles","volatile-baseline","--review-terms",
-                                   "--naming-trace","--read-only"], input=data, env=env,
+                                   "--naming-trace","--read-only",*flags], input=data, env=env,
                                   text=True,capture_output=True,timeout=900,check=True)
         assert snapshot(Path(bank))==before
         assert result.stderr.count("reviewed true")==len(rows)

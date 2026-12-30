@@ -6,6 +6,7 @@ mod event;
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
     school: Option<event::School>,
+    targets: Option<event::Targets>,
     pending_event: Option<Option<event::Event>>,
     events: BTreeMap<String, Option<event::Event>>,
     check_direction: bool,
@@ -271,6 +272,9 @@ impl Meanings {
                 .cloned()
                 .collect(),
         );
+        if let Some(targets) = self.targets.as_mut() {
+            targets.learn(id, naming, other);
+        }
         self.naming.insert(id, delta);
         true
     }
@@ -339,7 +343,9 @@ impl Meanings {
                     // vocabulary makes the request ambiguous. Exact overlap
                     // remains the only count passed to the ordinary judge.
                     let event = event.as_ref()?;
-                    if !event.supports(question, self.school.as_ref()?) {
+                    if self.targets.as_ref().is_some_and(|t| !t.allows(question))
+                        || !event.supports(question, self.school.as_ref()?)
+                    {
                         return None;
                     }
                     // A supported change of inflection can account for the
@@ -414,6 +420,17 @@ impl Local {
         }
         self.check_name_direction();
         self.meanings.as_mut().unwrap().school = Some(school);
+        true
+    }
+    /// Start before the first reviewed contrast to keep source votes aligned.
+    pub fn check_event_target(&mut self) -> bool {
+        let Some(m) = self.meanings.as_mut() else {
+            return false;
+        };
+        if m.school.is_none() || !m.naming.is_empty() {
+            return false;
+        }
+        m.targets = Some(event::Targets::default());
         true
     }
     /// Inspect the same projection before the turn commits.

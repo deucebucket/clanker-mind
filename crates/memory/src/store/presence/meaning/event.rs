@@ -113,6 +113,49 @@ impl School {
     }
 }
 
+// In a question containing a relative clause, the modified head can be
+// the thing being named. Matching an event inside that clause is not
+// enough. Keep one vote per reviewed contrast, replace it on correction.
+#[derive(Default)]
+pub(super) struct Targets(BTreeMap<u64, (Option<String>, Option<String>)>);
+
+fn relative_head(text: &str) -> Option<String> {
+    let tokens = words(text);
+    for (i, word) in tokens.iter().enumerate().skip(1) {
+        if !matches!(
+            word.as_str(),
+            "who" | "whose" | "whom" | "where" | "when" | "which" | "that"
+        ) {
+            continue;
+        }
+        let mut prefix = &tokens[..i];
+        if prefix.last().is_some_and(|w| closed(w) == Some(Part::Link)) {
+            prefix = &prefix[..prefix.len() - 1];
+        }
+        if let Some(head) = prefix.last().filter(|w| closed(w).is_none()) {
+            return Some(head.clone());
+        }
+    }
+    None
+}
+
+impl Targets {
+    pub(super) fn learn(&mut self, id: u64, yes: &str, no: &str) {
+        self.0.insert(id, (relative_head(yes), relative_head(no)));
+    }
+    pub(super) fn allows(&self, question: &str) -> bool {
+        let Some(target) = relative_head(question) else {
+            return true;
+        };
+        let mut votes = 0;
+        for (yes, no) in self.0.values() {
+            votes +=
+                i32::from(yes.as_ref() == Some(&target)) - i32::from(no.as_ref() == Some(&target));
+        }
+        votes > 0
+    }
+}
+
 #[derive(Clone)]
 pub(super) struct Event {
     actors: BTreeSet<String>,
@@ -307,6 +350,37 @@ mod tests {
     use super::*;
 
     const SCHOOL: &str = include_str!("../../../../../../tools/event_forms.tsv");
+
+    #[test]
+    fn relative_targets_are_reviewed_and_correctable() {
+        let mut t = Targets::default();
+        let yes = "What do you call the ritual where gardeners trade fruit?";
+        let no = "What do you call the person who watched gardeners trade fruit?";
+        let q = "What is the name of the ritual in which two bakers exchange bread?";
+        assert!(!t.allows(q));
+        for _ in 0..10 {
+            t.learn(1, yes, no);
+        }
+        assert!(t.allows(q));
+        for w in ["name", "person", "photograph", "witness", "bakery", "place"] {
+            assert!(!t.allows(&format!(
+                "What do you call the {w} that the bakers discussed?"
+            )));
+        }
+        t.learn(2, no, yes);
+        assert!(!t.allows(q));
+        t.learn(2, yes, no);
+        assert!(t.allows(q));
+        t.learn(1, no, yes);
+        assert!(!t.allows(q));
+        assert!(t.allows("What do you call two bakers trading bread?"));
+        let mut local = Local::default();
+        assert!(!local.check_event_target());
+        assert!(local.event_school(SCHOOL));
+        assert!(local.check_event_target());
+        assert!(local.naming_lesson(1, yes, no));
+        assert!(!local.check_event_target());
+    }
 
     #[test]
     fn distinct_actions_required_and_invalid_lessons_are_atomic() {
