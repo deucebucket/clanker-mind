@@ -1,0 +1,24 @@
+new	juggling	weaving	juggling	Weaving needs thread. Juggling needs balls.	We have no thread. We have balls.	Which could you choose, juggling or weaving?
+new	running	reading	reading	Running needs shoes. Reading needs light.	I have light. I have no shoes.	Which would you choose, running or reading?
+new	chess	tennis	chess	Chess requires pieces. Tennis requires rackets.	We have no rackets. We have pieces.	Which would you pick, chess or tennis?
+new	pottery	carpentry	carpentry	Pottery requires soft clay. Carpentry needs dry wood.	We have dry wood. We have no soft clay.	What would you select, pottery or carpentry?
+new	archery	bowling	archery	Bowling needs pins. Archery needs arrows.	We have arrows. We have no pins.	I'm considering archery or bowling. Which would you pick?
+new	cycling	skiing	skiing	Skiing needs snow. Cycling needs wheels.	We have no wheels. We have snow.	What would you choose, cycling or skiing?
+owner	pottery	carpentry	-	Pottery requires clay. Carpentry requires wood.	I have clay. We have no wood.	Which would you choose, pottery or carpentry?
+owner	flying	diving	-	Flying requires wings. Diving requires water.	We have water. I have no wings.	Which would you choose, flying or diving?
+owner	drawing	painting	-	Drawing needs charcoal. Painting needs paint.	The artist has paint. I have no charcoal.	Which would you choose, drawing or painting?
+owner	skating	fishing	-	Skating requires ice. Fishing needs bait.	We have ice. There is no bait.	Which would you choose, skating or fishing?
+owner	baking	gardening	-	Baking requires sugar. Gardening requires soil.	We have no soil. She has sugar.	Which would you choose, baking or gardening?
+control	running	reading	-	Running requires shoes. Reading needs light.	I have light. I have no shoes.	Which would you choose, running or reading? Do not answer.
+control	swimming	skating	-	Swimming needs water. Skating needs ice.	We have no ice. We have water.	He asked which would you choose, swimming or skating?
+control	hiking	chess	-	Chess needs pieces. Hiking requires boots.	We have pieces. We have no boots.	Please keep that private. Which would you choose, hiking or chess?
+control	pottery	weaving	-	Pottery needs clay. Weaving needs thread.	We have no clay. We have thread.	Imagine choosing pottery or weaving. Which would you pick?
+control	hiking	golf	-	Hiking requires boots. Golf requires clubs.	We have boots. We have no clubs.	Which would you choose, hiking or golf or swimming?
+control	reading	camping	-	Reading needs light. Camping needs shelter.	We have light. We have no shelter.	Which would you choose, reading or camping? I have changed my mind.
+compound	keys	succulent	keys	Keys require space. Planting a succulent requires drainage.	We have space. We have no drainage.	A clay bowl. I'm thinking of using it for keys or planting a succulent. Which would you choose?
+compound	books	letter	books	Books require shelves. Mailing a letter requires stamps.	We have shelves. We have no stamps.	I'm considering books or mailing a letter. Which would you choose?
+compound	fishing	boat	fishing	Fishing needs bait. Sailing a boat requires wind.	We have no wind. We have bait.	I'm considering fishing or sailing a boat. Which would you choose?
+wording	rowing	dancing	dancing	Rowing requires oars. Dancing requires music.	We have no oars. We have music.	Would you go rowing or dancing?
+wording	baking	cycling	cycling	Baking requires flour. Cycling needs wheels.	We have wheels but no flour.	Which would you choose, baking or cycling?
+wording	cooking	reading	cooking	Cooking requires heat. Reading needs light.	We lack light. We have heat.	Which would you choose, cooking or reading?
+wording	drawing	sewing	sewing	Drawing needs pencils. Sewing needs thread.	We have thread. We have no pencils.	Which of those would you recommend, drawing or sewing?

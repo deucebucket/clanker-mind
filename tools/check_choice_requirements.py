@@ -35,9 +35,20 @@ def cases():
             ]:
                 yield kind,turns,(left,right),target
 
+def transfer():
+    rows=Path(__file__).with_name('requirement_transfer.tsv').read_text().splitlines()
+    assert len(rows)==len(set(rows))==24
+    for row in rows:
+        kind,a,b,target,*turns=row.split('\t')
+        assert target in (a,b,'-') and len(turns)==3
+        assert all(s.endswith(('?','.')) for s in turns)
+        yield kind,turns,(a,b),None if target=='-' else target
+
 def main(binary,weights,engine,*flags):
-    rows=list(cases())
-    assert len(rows)==192
+    fresh='--transfer' in flags
+    flags=[f for f in flags if f!='--transfer']
+    rows=list(transfer() if fresh else cases())
+    assert len(rows)==(24 if fresh else 192)
     before=snapshot(Path(weights))
     data='\n\n'.join('\n'.join(turns) for _,turns,*_ in rows)+'\n'
     p=subprocess.run([binary,weights,engine,'roles','choices','--carry-options',*flags],
