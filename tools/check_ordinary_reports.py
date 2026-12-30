@@ -112,16 +112,41 @@ def contrasts():
         ]:
             yield i,kind,a,b,[*story,ask],target,turn
 
+def followups():
+    """New actions, both directions and loss of the old frame."""
+    for i,row in enumerate((ROOT/'ordinary_reports.tsv').read_text().splitlines()):
+        a,past,base,b=row.split('\t')
+        first=f"The {a} {past} the {b} before lunch."
+        second=f"The cook {past} the {b} after lunch."
+        third=f"The {a} {past} the tailor after lunch."
+        who=f"Who {past} the {b} before lunch?"
+        whom=f"Who did the {a} {base} before lunch?"
+        switch=['How about after lunch?', 'What about after lunch?'][i%2]
+        for kind,story,ask,target,n in [
+            ('actor_shift',[first,second,who],switch,'cook',2),
+            ('recipient_shift',[first,third,whom],switch,'tailor',2),
+            ('return_shift',[first,second,who,switch],"What about before lunch?",a,1),
+            ('no_question',[first,second],switch,None,0),
+            ('changed_subject',[first,second,who,"Do you like the music?"],switch,None,0),
+            ('reset_frame',[first,second,who,""],switch,None,0),
+            ('other_scope',[first,second,who],"How about after breakfast?",None,0),
+            ('competition',[first,second,f"The guard {past} the {b} after lunch.",who],switch,None,0),
+            ('withdrawn',[first,second,f"The cook did not {base} the {b} after lunch.",who],switch,None,0),
+            ('not_a_request',[first,second,who],"Did they eat after lunch?",None,0),
+        ]:
+            yield i,kind,a,b,[*story,ask],target,n
+
 def main(binary,bank,engine,*flags):
     extra='--repairs' in flags
     fresh='--transfer' in flags
     detail='--details' in flags
     multi='--disambiguate' in flags
     contrast='--contrasts' in flags
-    assert sum((extra,fresh,detail,multi,contrast))<=1
-    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate','--contrasts')]
-    rows=list(contrasts() if contrast else disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
-    assert len(rows)==(60 if contrast else 24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
+    follow='--followups' in flags
+    assert sum((extra,fresh,detail,multi,contrast,follow))<=1
+    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate','--contrasts','--followups')]
+    rows=list(followups() if follow else contrasts() if contrast else disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
+    assert len(rows)==(120 if follow else 60 if contrast else 24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
