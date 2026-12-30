@@ -198,8 +198,29 @@ def observation():
                 raise ValueError('Ambiguous test')
             yield i,kind,a,b,start+[ask],target,int(bool(target))
 
+def asides():
+    """Preserve the request across appraisals, refuse unsupported qualifications."""
+    for i,row in enumerate((ROOT/'ordinary_reports.tsv').read_text().splitlines()):
+        a,past,base,b=row.split('\t')
+        q=f"Who {past} the {b} inside the hall?"
+        story=f"I saw the {a} {base} the {b} inside the hall. Outside, the tailor {past} the same {b}."
+        opinion=["It was a friendly moment.","It was a quiet evening.","That was a difficult morning.",
+                 "That was an awkward meeting.","It was a lovely encounter.","That was a pleasant surprise."][i%6]
+        for kind,lead,ask,target in [
+            ('comment',opinion,q,a),
+            ('switch',opinion+' '+q,'How about outside the hall?','tailor'),
+            ('uncertain','I may have reversed the roles.',q,None),
+            ('false','That was an invented story.',q,None),
+            ('fantasy','It was a strange dream.',q,None),
+            ('hedged','It was a possible event.',q,None),
+            ('other_report',f'The teacher {past} the {b} inside the hall.',q,None),
+            ('private','Please do not tell anyone.',q,None),
+        ]:
+            turns=[story,lead,ask] if kind=='switch' else [story,lead+' '+ask]
+            yield i,kind,a,b,turns,target,int(bool(target))
+
 def main(binary,bank,engine,*flags):
-    panels={'--observation':(observation,108),'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
+    panels={'--asides':(asides,96),'--observation':(observation,108),'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
             '--followups':(followups,120),'--contrasts':(contrasts,60),
             '--disambiguate':(disambiguate,24),'--details':(details,42),
             '--repairs':(repairs,108),'--transfer':(transfer,30)}
@@ -209,7 +230,7 @@ def main(binary,bank,engine,*flags):
     flags=[f for f in flags if f not in panels]
     rows=list(panel())
     assert len(rows)==count
-    track=panel in (cases,repairs,contrasts,followups,paragraphs,observation)
+    track=panel in (cases,repairs,contrasts,followups,paragraphs,observation,asides)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
