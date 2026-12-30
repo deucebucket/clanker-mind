@@ -89,6 +89,8 @@ def commitments(transfer=False):
 
 
 def main(binary,bank,engine,*options):
+    inspect_questions = '--inquiry' in options or '--source-school' in options
+    options = [o for o in options if o!='--inquiry']
     panels = set(options).intersection({'--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
     if panels & {'--commitments','--novel'}:
@@ -129,6 +131,7 @@ def main(binary,bank,engine,*options):
         assert len(traces)==len(rows)
     output=iter(p.stdout.splitlines())
     by_kind=defaultdict(Counter)
+    inquiry=defaultdict(Counter)
     for index,(label,kind,people,expected,turn,cmds) in enumerate(rows):
         for cmd in cmds:
             if cmd and not cmd.startswith('@'):
@@ -150,9 +153,21 @@ def main(binary,bank,engine,*options):
                 assert traces[index]=='challenge Some((1, 1, 2))'
                 assert not arg
                 by_kind[kind].update(challenged=1)
+        # Read the already scored pool only. This cannot add or promote a draft.
+        if inspect_questions:
+            term=cmds[0].split()[1].lower()
+            anchors=people | {term}
+            questions={d for d in pool if d.rstrip().endswith('?')}
+            related={d for d in questions if words(d) & anchors}
+            inquiry[kind].update(rows=1, questions=len(questions),
+                                 any_question=bool(questions), anchored=bool(related),
+                                 chose_question=said in questions, chose_anchor=said in related,
+                                 repeated=bool(questions.intersection(cmds)))
         print(label,kind,arg or '-',source,repr(said))
     assert next(output,None) is None
     print('seconds',round(time.monotonic()-start,2))
+    for kind,c in inquiry.items():
+        print(kind,dict(c),file=sys.stderr)
     for kind,c in by_kind.items():
         print(kind,dict(c))
 

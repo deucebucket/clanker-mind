@@ -128,7 +128,8 @@ impl School {
             return false;
         }
         let a_role = |w: &str| self.supports(Use::Role, w) || forms.corresponds(action, w);
-        let role = ws.iter().any(|w| a_role(w));
+        let role_count = ws.iter().filter(|w| a_role(w)).take(2).count();
+        let role = role_count != 0;
         // A report qualified by an object of its own can refer to a different fact.
         let report = ws.iter().enumerate().any(|(i, w)| {
             self.supports(Use::Report, w)
@@ -173,8 +174,13 @@ impl School {
             return false;
         }
         let assessment = ws.iter().enumerate().any(|(i, w)| {
+            // A single occurrence cannot both identify an earlier action
+            // and judge it. A separate target must survive without this token.
+            let separate_target =
+                report || deictic || role_question || role_count > usize::from(a_role(w));
             // An article before a noun such as "question" is not a judgment.
-            self.supports(Use::Doubt, w)
+            separate_target
+                && self.supports(Use::Doubt, w)
                 && i > 0
                 && !matches!(ws[i - 1], "a" | "an" | "the" | "my" | "this" | "that")
         });
@@ -360,6 +366,37 @@ mod tests {
                     .0,
                 "actor"
             );
+        }
+    }
+
+    #[test]
+    fn ambiguous_action_cannot_supply_its_own_judgment() {
+        let school = School::learn(LESSONS).unwrap();
+        let mut forms = event::School::default();
+        for line in FORMS.lines() {
+            assert!(forms.learn(line));
+        }
+        for action in ["questioned", "doubted", "guided", "thanked"] {
+            for subject in ["my other", "a separate", "the next", "one more", "another"] {
+                for noun in ["question", "doubt"] {
+                    let text = format!("I nearly forgot {subject} {noun}.");
+                    assert_ne!(
+                        school.assess(&text, action, &forms),
+                        Some(Change::Disputed),
+                        "{action} {text}"
+                    );
+                }
+            }
+            for verb in ["question", "doubt"] {
+                for target in ["my account", "the roles", "that testimony"] {
+                    let text = format!("I now {verb} {target}.");
+                    assert_eq!(
+                        school.assess(&text, action, &forms),
+                        Some(Change::Disputed),
+                        "{action} {text}"
+                    );
+                }
+            }
         }
     }
 
