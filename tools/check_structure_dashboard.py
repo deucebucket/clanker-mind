@@ -50,6 +50,8 @@ def check(url):
                         ('score-replay', 'How did we replay the decision?', '22 of 24'),
                         ('new-meanings', 'Where did the meaning get lost?', '0 of 954'),
                         ('operand-order', 'How new were those combinations?', '0 of 128'),
+                        ('answered', 'Does tracking an answer stop repetition?', 'How are you?'),
+                        ('question-search', 'Why did the questions sound alike?', '16 of 16'),
                         ('packing', 'Did Clanker ask about the missing information?', '32 → 0'),
                         ('choice-needs', 'Why did the right option lose?', '64 requests'),
                         ('choice-votes', 'Why did a question beat an answer?', '6 → 5'),
@@ -80,6 +82,24 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    for idx,expected in enumerate([("Open","Unasked"),("Open","Open"),("Open","Answered"),("Answered","Answered")]):
+                        page.select_option("#answered-step",index=idx)
+                        assert page.locator("#answered-parts small").all_text_contents()==[["Greeting","Check-in"],["Greeting","Reciprocal question"],["State","Contrast","Reminder"],["State","Acknowledgment"]][idx]
+                        assert tuple(page.inner_text("#answered-"+k) for k in ("mind","user"))==expected
+                        assert page.locator('#answered-lab').evaluate('el=>[el,...el.querySelectorAll("div,p,label")].every(e=>e.scrollWidth<=e.clientWidth+1)')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.select_option('#answered-step',index=2)
+                        page.locator('#answered-lab').screenshot(path=f'answeredlab{width}.png')
+                    for bank,rows in enumerate([[['New supplies', 16, 2, 16], ['Missing supplies', 16, 4, 16], ['Missing requirements', 16, 2, 16], ['Conflicting reports', 16, 0, 16], ['Container concern', 12, 4, 10], ['Concern and request', 12, 4, 10]], [['New supplies', 16, 4, 16], ['Missing supplies', 16, 4, 16], ['Missing requirements', 16, 2, 16], ['Conflicting reports', 16, 0, 16], ['Container concern', 12, 4, 10], ['Concern and request', 12, 4, 10]]]):
+                        page.select_option('#ask-bank',index=bank)
+                        for idx,(name,total,old,current) in enumerate(rows):
+                            page.select_option('#ask-test',index=idx)
+                            assert page.inner_text('#ask-first')==f'{old} of {total}'
+                            assert page.inner_text('#ask-next')==f'{current} of {total}'
+                            assert page.locator('#ask-lab').evaluate('el=>[el,...el.querySelectorAll("div,p,label")].every(e=>e.scrollWidth<=e.clientWidth+1)')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.select_option('#ask-test',index=0)
+                        page.locator('#ask-lab').screenshot(path=f'asklab{width}.png')
                     for bank,rows in enumerate([[[8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]], [[8, 0, 0, 0, 0], [8, 8, 8, 6, 6], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 4, 4], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]]]):
                         page.select_option('#packing-bank',index=bank)
                         for idx,(total,proof,pool,win,named) in enumerate(rows):
@@ -325,7 +345,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('packing', 'art-projects', 'choice-needs', 'chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('answered', 'question-search', 'packing', 'art-projects', 'choice-needs', 'chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

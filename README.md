@@ -8,6 +8,10 @@
 
 **A real exchange on the public site.** Codex described a photo of two dogs in a canoe and suggested calling the dog with the paddle Captain. Asked which dog had the paddle, Clanker replied “Alright, one. I know that.” Flow shows two earlier turns, 12 recalled words and 24 drafts. It missed the link between the proposed name and the dog.
 
+The [check-in experiment](https://clanker.deucebucket.com/tests#answered) follows the two participants’ questions separately and measures whether Clanker asks again after an answer.
+
+The [question experiment](https://clanker.deucebucket.com/tests#question-search) compares two ways to ask about missing information and shows why a word match can be misleading.
+
 The [picnic experiment](https://clanker.deucebucket.com/tests#packing) shows what happens when an explanation arrives later, the supplies change or the speaker reports damage.
 
 The [art night experiment](https://clanker.deucebucket.com/tests#art-projects) follows a missed question through evidence retrieval, missing supplies and the final choice on two frozen copies.

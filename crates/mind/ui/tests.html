@@ -46,6 +46,11 @@ main {max-width:770px}
 #tests .note {color:#b4cacc}
 #tests summary {cursor:pointer;font-size:15px;color:var(--you);padding:8px 0}
 .trial {margin:26px 0;padding:20px 24px;background:#0c242b;border:1px solid #325259;border-radius:15px}
+#answered-parts {display:flex;flex-wrap:wrap;gap:8px}
+#answered-parts div {background:#14343c;border-left:2px solid var(--signal);padding:8px 12px;border-radius:3px 9px 9px 3px;flex:1 0 auto;max-width:100%;overflow-wrap:anywhere}
+#answered-parts small {display:block;font-size:13px}
+#answered-lab select {max-width:100%}
+#answered-lab .checks b {font-size:clamp(16px,4vw,22px)}
 .trial h3:first-child {margin-top:0!important}
 .trial small,.below {color:var(--signal)!important}
 .controls {display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
@@ -110,7 +115,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
-    <p class="note">Latest trials · <a href="#packing">Picnic choices</a> · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
+    <p class="note">Latest trials · <a href="#answered">Answered questions</a> · <a href="#question-search">Asking for help</a> · <a href="#packing">Picnic choices</a> · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -595,6 +600,52 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Four openings and four operations made 16 combinations. Each of four fresh minds studied 12, restarted and tried the other four with 16 new pairs of numbers each. Every part had appeared elsewhere. No calculation started on 80 controls. On unfamiliar paraphrases, all 128 requests went to ordinary drafting and missed the answer.</p>
       <p>In another trial, invented words changed order or appeared twice. After 96 lessons and a restart, the mind answered 360 valid calculations correctly, withheld 24 divisions by zero and gave no numerical answers through this path on 192 controls.</p>
       <p>This runs on a separate experimental version. It has no effect on public replies. We have yet to verify word problems, units or physical inventories. <a href="https://github.com/deucebucket/clanker-mind/pull/170">Arithmetic trial and limits</a></p>
+    </details>
+    <h3 id="answered">Did the greeting answer the question? <small class="below">Offline experiment</small></h3>
+    <p>“Hey, how are you?” contains a greeting and a request. Clanker can return the greeting while the request stays open. The live scorer penalizes a recent reply if the entire wording matches. A different opening can hide a repeated question.</p>
+    <div class="checks">
+      <div><b>Hey</b>Greeting · does not ask for information</div>
+      <div><b>How are you?</b>Question · asks about Clanker’s current state</div>
+    </div>
+    <div class="trial" id="answered-lab" hidden>
+      <label>Controlled test inputs · follow the exchange<select id="answered-step"><option>1 · Greeting and question</option><option>2 · Greeting returned</option><option>3 · Visitor answers</option><option>4 · Clanker answers</option></select></label>
+      <div aria-live="polite">
+        <p id="answered-line"></p>
+        <div id="answered-parts"></div>
+        <div class="checks">
+          <div>About Clanker<b id="answered-mind"></b></div>
+          <div>About the visitor<b id="answered-user"></b></div>
+        </div>
+        <p id="answered-why" class="note"></p>
+      </div>
+    </div>
+    <details><summary>Does tracking an answer stop repetition?</summary>
+      <p>The experiment records the speaker and turn number for each request and answer. A separate test let a complete generated answer compete without a repeated question after it. The scorer recalculated the answer’s own scores. It never cut a sentence in half.</p>
+      <p>On the larger frozen copy, repeated check-ins fell from 12 to 2 across 24 final turns after an answer. Both remaining repeats followed a remark about the weather. On the smaller copy the count stayed at zero, yet 16 requests still appeared open. The 24 comparison turns on each copy kept the same winners.</p>
+      <p>These are controlled check-ins. The reader can miss indirect answers or mistake a new situation for an old one. A different winner can still be vague, incomplete or emotionally misplaced.</p>
+    </details>
+    <h3 id="question-search">Can Clanker ask for what’s missing? <small class="below">Offline search</small></h3>
+    <p>When the conversation was about a jar of honey, the first search found “What is it, honey?” The word matched. Its role changed from food to a way of addressing someone.</p>
+    <div class="checks">
+      <div><b>16 of 16</b>New supply gaps with a candidate question on each copy</div>
+      <div><b>0 of 48</b>New controls that triggered a question search per copy</div>
+    </div>
+    <div class="trial" id="ask-lab" hidden>
+      <div class="replay-fields">
+        <label>Word bank<select id="ask-bank"><option>Smaller copy</option><option>Larger copy</option></select></label>
+        <label>Missing information<select id="ask-test"></select></label>
+      </div>
+      <div aria-live="polite">
+        <div class="goal"><div>Original search<strong id="ask-first"></strong></div><div class="track"><i></i></div></div>
+        <div class="goal"><div>With noun roles<strong id="ask-next"></strong></div><div class="track"><i></i></div></div>
+        <p class="note">Counts show how often the top candidate contained the target words. For a container report, the target is the container. A misleading match can count. Neither search sent its questions to the speaker.</p>
+      </div>
+    </div>
+    <p>The first version of this search also produced “What about bottle?” The comparison above keeps that failure visible. In a later replay the reader required an article supported by the question graph. Both copies preserved it in 44 of 44 cases, with no questions triggered on 56 controls. “What about the bottle?” still leaves the concern vague.</p>
+    <details><summary>Why did the questions sound alike?</summary>
+      <p>Clanker followed learned word links and checked where questions ended. The trial allowed a new noun in a position supported by at least two other nouns. It kept modifiers together, so “blue ink” stayed intact.</p>
+      <p>Every new supply question on both copies began “Do you have any…?” The search favors yes-or-no questions for supplies. Removing that preference left all 24 inventory winners unchanged per copy. The opening had support from 42 distinct nouns in the smaller copy and 52 in the larger. Removing the winning question instead left “Do you have…” first.</p>
+      <p>The fresh set used eight materials in both option orders and 48 controls per copy. The earlier set had 72 gaps and 44 controls. Only the offline search changed. Drafts, winners and word banks stayed the same.</p>
     </details>
     <h3 id="packing">What does the thermos tell us? <small class="below">Offline experiment</small></h3>
     <p>In a <a href="https://github.com/deucebucket/clanker-mind/blob/e85bfc8ed13c0f008284c7c81bf14fe9ea865a7d/README.md">live picnic conversation</a> Clanker asked “Tea?” When the speaker found a crack in the thermos, it lost track of the alternative, strawberries. The crack says little about whether the tea is still available.</p>
@@ -1174,6 +1225,51 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  const steps=[
+    ["Visitor · Hey, how are you?","Open","Unasked","The greeting and the question are separate parts of one turn."],
+    ["Clanker · Hello! How about you?","Open","Open","The reciprocal question introduces a second request. The visitor’s first question is still open."],
+    ["Visitor · I’m fine, but you missed the question.","Open","Answered","The visitor gave a state, then used a contrast to remind Clanker about the open question."],
+    ["Clanker · I’m doing well, thanks.","Answered","Answered","The answer settles the first request. The thanks acknowledges the visitor without asking again."]
+  ];
+  const roles=[
+    [["Hey","Greeting"],["how are you","Check-in"]],
+    [["Hello","Greeting"],["How about you","Reciprocal question"]],
+    [["I’m fine","State"],["but","Contrast"],["you missed the question","Reminder"]],
+    [["I’m doing well","State"],["thanks","Acknowledgment"]]
+  ];
+  const el=id=>document.getElementById("answered-"+id);
+  function showStep(){
+    const index=el("step").selectedIndex;
+    const row=steps[index];
+    el("parts").replaceChildren(...roles[index].map(([part,role])=>{
+      const card=document.createElement("div");
+      const label=document.createElement("small");
+      label.textContent=role;
+      card.append(label,part);
+      return card;
+    }));
+    ["line","mind","user","why"].forEach((id,i)=>{el(id).textContent=row[i];});
+  }
+  el("step").addEventListener("change",showStep);
+  showStep();
+  el("lab").hidden=false;
+})();
+(() => {
+  const trials=[[["New supplies", 16, 2, 16], ["Missing supplies", 16, 4, 16], ["Missing requirements", 16, 2, 16], ["Conflicting reports", 16, 0, 16], ["Container concern", 12, 4, 10], ["Concern and request", 12, 4, 10]], [["New supplies", 16, 4, 16], ["Missing supplies", 16, 4, 16], ["Missing requirements", 16, 2, 16], ["Conflicting reports", 16, 0, 16], ["Container concern", 12, 4, 10], ["Concern and request", 12, 4, 10]]];
+  const el=k=>document.getElementById("ask-"+k);
+  for(const [name] of trials[0]) el("test").add(new Option(name));
+  function render(){
+    const [,n,old,current]=trials[el("bank").selectedIndex][el("test").selectedIndex];
+    for(const [id,count] of [["first",old],["next",current]]){
+      el(id).textContent=count+" of "+n;
+      el(id).closest(".goal").querySelector("i").style.width=100*count/n+"%";
+    }
+  }
+  for(const key of ["bank","test"]) el(key).addEventListener("change",render);
+  render();
+  el("lab").hidden=false;
+})();
 (() => {
   const sessions=[[[8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]], [[8, 0, 0, 0, 0], [8, 8, 8, 6, 6], [8, 8, 8, 8, 8], [8, 0, 0, 0, 0], [8, 8, 8, 4, 4], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0], [8, 0, 0, 0, 0]]];
   const field=id=>document.getElementById("packing-"+id);
