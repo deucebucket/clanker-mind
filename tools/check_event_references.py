@@ -77,11 +77,14 @@ def aside_controls():
                     yield label,stage+'_'+route,people,expected,source,[start,review,*extra,q]
 
 
-def commitments(transfer=False):
+def commitments(transfer=False, detours=False):
     """Separate changing the subject from changing the status of a claim."""
     reports = (ROOT/'event_references.tsv').read_text().splitlines()
     rows = (ROOT/('event_commitment_transfer.tsv' if transfer else 'event_commitments.tsv')).read_text().splitlines()
-    assert len(rows) == 32 and len(set(rows)) == 32
+    if detours:
+        rows = (ROOT/'event_detours.tsv').read_text().splitlines()
+        assert [line.split('\t')[0] for line in rows] == ['retain']*12 + ['shift']*12
+    assert len(rows) == len(set(rows)) == (24 if detours else 32)
     for i,row in enumerate(rows):
         kind, aside = row.split('\t')
         assert aside.endswith('.') and kind in ('uncertain','shift','retain','unrelated')
@@ -105,9 +108,11 @@ def commitments(transfer=False):
 def main(binary,bank,engine,*options):
     inspect_questions = '--inquiry' in options or '--source-school' in options
     options = [o for o in options if o!='--inquiry']
-    panels = set(options).intersection({'--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
+    panels = set(options).intersection({'--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
-    if '--aside-controls' in panels:
+    if '--detours' in panels:
+        rows=list(commitments(detours=True))
+    elif '--aside-controls' in panels:
         rows=list(aside_controls())
         assert len(rows)==64 and len({row[0] for row in rows})==16
     elif panels & {'--commitments','--novel'}:
