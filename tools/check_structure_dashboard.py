@@ -40,6 +40,8 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('name-transfer', 'Does it know who did what?', '0 → 7 of 24'),
+                        ('score-replay', 'How did we replay the decision?', '22 of 24'),
                         ('new-meanings', 'Where did the meaning get lost?', '0 of 954'),
                         ('operand-order', 'How new were those combinations?', '0 of 128'),
                         ('choice-votes', 'Why did a question beat an answer?', '6 → 5'),
@@ -70,6 +72,42 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    matrix = page.evaluate("""() => {
+                        const a = document.querySelector('#drop-first');
+                        const b = document.querySelector('#drop-second');
+                        const results = {};
+                        const set = (el, value) => {
+                            el.value = value;
+                            el.dispatchEvent(new Event('change'));
+                        };
+                        for (const x of a.options) {
+                            set(a, x.value);
+                            for (const y of b.options) {
+                                if (y.disabled !== (x.value===y.value)) throw Error('duplicate');
+                                if (y.disabled) continue;
+                                set(b, y.value);
+                                const key = [x.value,y.value].filter(Boolean).sort().join('+');
+                                const group = document.querySelector('#replay-counts');
+                                const text = group.innerText;
+                                if (results[key] && text!==results[key]) throw Error('order');
+                                if (group.scrollWidth>group.clientWidth+1) throw Error('overflow');
+                                const cells = [...group.querySelectorAll('strong')];
+                                if (cells.length!==2) throw Error('missing copy');
+                                for (const cell of cells) {
+                                    const [changed, recovered] = cell.innerText.match(/[0-9]+/g).map(Number);
+                                    if (!(changed<=72 && recovered<=changed)) throw Error('counts');
+                                }
+                                results[key] = text;
+                            }
+                        }
+                        set(a,'holds');
+                        set(b,'agrees');
+                        return results;
+                    }""")
+                    assert len(matrix)==105
+                    assert '62 changed · 9 recovered' in matrix['agrees+holds']
+                    assert '51 changed · 2 recovered' in matrix['agrees+holds']
+                    assert '33 changed · 1 recovered' in matrix['holds']
                     page.get_by_text('Did longer prompts or repeated words change the result?').click()
                     assert '256 invented corrections' in page.locator('#tests').inner_text()
                     page.locator('#speaker-source').evaluate('el=>el.scrollIntoView()')
@@ -128,7 +166,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

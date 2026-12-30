@@ -68,6 +68,13 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 @media(max-width:580px){.bar{font-size:13px}.bar a{white-space:nowrap}main{padding:22px 15px}h1{font-size:36px}.trial{padding:15px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.controls label:nth-child(2){grid-row:2;grid-column:1/-1}.checks div{padding:12px}.checks b{font-size:20px}#tests h1{font-size:32px}td:last-child{padding-left:8px;white-space:normal;overflow-wrap:anywhere}}
 .bar{flex-wrap:wrap;row-gap:2px}
 @media(max-width:400px){.bar{font-size:12px;column-gap:9px;padding-inline:10px}}
+.replay-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.replay-fields label {min-width:0;color:var(--dim);font-size:14px}
+#replay-counts .track {height:12px;display:flex;overflow:hidden}
+#replay-counts .track i {border-radius:0}
+#replay-counts .track i+i {background:var(--signal)}
+#replay-lab p:last-child {margin:0}
+@media(max-width:510px){.replay-fields{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -297,6 +304,40 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>How did we separate search from wording?</summary>
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
+    </details>
+    <h3 id="name-transfer">Can the right name win? <small class="below">29 Dec · offline</small></h3>
+    <p>We taught each copy 24 invented names in a single chat. A reviewer confirmed each label. Later questions described the objects without giving their names. Both copies produced the same results on the independent set.</p>
+    <div class="checks">
+      <div><b>0 → 7 of 24</b>Correct names delivered with familiar clues after changing how the voice scores a single label</div>
+      <div><b>0 of 24</b>Correct names delivered when the questions used different wording</div>
+      <div><b>0 of 48</b>Invented names given on questions that did not ask for one of the taught objects</div>
+      <div><b>92 turns</b>Between teaching the last word and getting it back from a description</div>
+    </div>
+    <details><summary>Does it know who did what?</summary>
+      <p>A reviewer confirmed “lumplet” for a paper sleeve around a cold bottle. The voice produced the name alone on turn 117 after hearing it on turn 24. The experiment kept word evidence in that chat. It did not test recall after a restart.</p>
+      <p>The experimental judge scores how closely the description fits a confirmed name. When the reviewer withdrew all labels, neither copy suggested any of them on the 96 questions. This avoids penalizing a single label for having no familiar word joins. In a separate trial, it gave the same label for a dog chasing a cat and a cat chasing a dog. All 28 reversed actor and location cases on each copy got the wrong name.</p>
+      <p>A follow-up check compared the participants on each side of a relation. It kept all 28 original matches and blocked all 28 wrong reversals on each copy. It also blocked four valid reversals of relations like “near.” On the independent set, this check reduced correct names from seven to six. Adding “small” before the first noun in the teaching examples let all 28 incorrect reversals through again in a separate retrieval test. These results describe the first role check.</p>
+      <p>The experiment stays offline. Ordinary chat still answered the controls. We measured accidental use of the names, not whether those answers were helpful. <a href="https://github.com/deucebucket/clanker-mind/issues/173">Evidence and open problems</a></p>
+    </details>
+    <h3 id="score-replay">Which scores changed the answer? <small class="below">29 Dec · offline</small></h3>
+    <p>Clanker learned 24 invented names with a reviewer’s help. When we described the objects again, the correct name reached the final choices 22 times on each copy. It never won. Try removing one or two scores from every draft in those decisions and the other 48 questions.</p>
+    <div class="checks">
+      <div><b>22 of 24</b>Correct names available when the description reused clues</div>
+      <div><b>0 of 24</b>Correct names available with unfamiliar phrasing. One wrong name reached the drafts</div>
+    </div>
+    <div class="trial" id="replay-lab" hidden>
+      <div class="eyebrow">Replay · same drafts · 72 questions per copy</div>
+      <div class="replay-fields">
+        <label>Remove<select id="drop-first"></select></label>
+        <label>Also remove<select id="drop-second"></select></label>
+      </div>
+      <div id="replay-counts" aria-live="polite" aria-atomic="true"></div>
+      <p class="note">Each bar shows how many replies changed. Green marks changes that recovered the correct name. Other changes appear in amber and may have helped or hurt.</p>
+    </div>
+    <details><summary>How did we replay the decision?</summary>
+      <p>Each copy answered 24 questions with familiar clues, 24 reworded questions and 24 other questions about the same subjects. We checked that the recorded scores reproduced the original winners. Then we set each of 14 scores and all 91 pairs to zero in turn, keeping the same drafts.</p>
+      <p>Removing weakest join and draft agreement together recovered 9 names on the smaller copy and 2 on the larger. It changed 62 and 51 replies overall. This comparison cannot tell us what someone would have said next. The public judge is unchanged.</p>
+      <p>Inspired by Josué Iñaki Pico’s <a href="https://github.com/Aero-by-AI/demiurge/tree/5c1f6b55923ea93fe4d41049795a43280abffebb/answer_trace">Demiurge debugger</a>. <a href="https://github.com/deucebucket/clanker-mind/issues/176#issuecomment-8203722519">Trial results and limits</a></p>
     </details>
     <h3 id="new-meanings">Can Clanker explain a word you invent? <small class="below">29 Dec · offline</small></h3>
     <p>Imagine teaching Clanker a new word for a basket that holds berries. Can it tell you what the word means? We marked two key words in each definition and followed them through two copies of the mind. Only the evaluator saw the markings.</p>
@@ -900,6 +941,47 @@ async function dashboard() {
     for (const input of [size,group,rank]) input.disabled = true;
   }
 }
+function replayLab() {
+  const rows = {"answers":[13,0,12,0],"holds":[32,0,33,1],"steers":[4,0,4,0],"fit":[9,0,4,0],"taught":[0,0,12,0],"called":[0,0,28,0],"worn":[0,0,8,0],"recites":[58,0,54,0],"attuned":[0,0,11,0],"keeps":[0,0,9,0],"agrees":[49,0,35,0],"repeats":[12,0,4,0],"length":[4,0,3,0],"more":[2,0,6,0],"answers+holds":[33,0,33,0],"answers+steers":[14,0,13,0],"answers+fit":[14,0,16,0],"answers+taught":[13,0,13,0],"answers+called":[13,0,27,0],"answers+worn":[13,0,20,0],"answers+recites":[59,0,51,0],"answers+attuned":[13,0,19,0],"answers+keeps":[13,0,18,0],"answers+agrees":[50,0,46,0],"answers+repeats":[21,0,18,0],"answers+length":[14,0,11,0],"answers+more":[14,0,15,0],"holds+steers":[32,0,32,0],"holds+fit":[33,0,32,1],"holds+taught":[32,0,37,2],"holds+called":[32,0,41,0],"holds+worn":[32,0,34,1],"holds+recites":[55,0,54,0],"holds+attuned":[32,0,34,0],"holds+keeps":[32,0,35,2],"holds+agrees":[62,9,51,2],"holds+repeats":[36,0,39,0],"holds+length":[35,0,34,1],"holds+more":[33,0,35,1],"steers+fit":[11,0,6,0],"steers+taught":[4,0,11,0],"steers+called":[4,0,28,0],"steers+worn":[4,0,12,0],"steers+recites":[57,0,52,0],"steers+attuned":[4,0,9,0],"steers+keeps":[4,0,11,0],"steers+agrees":[54,0,36,0],"steers+repeats":[14,0,9,0],"steers+length":[7,0,6,0],"steers+more":[5,0,9,0],"fit+taught":[9,0,14,0],"fit+called":[9,0,29,0],"fit+worn":[8,0,13,0],"fit+recites":[59,0,52,0],"fit+attuned":[9,0,12,0],"fit+keeps":[9,0,11,0],"fit+agrees":[52,0,36,0],"fit+repeats":[18,0,8,0],"fit+length":[11,0,3,0],"fit+more":[10,0,11,0],"taught+called":[0,0,36,0],"taught+worn":[0,0,17,0],"taught+recites":[58,0,51,0],"taught+attuned":[0,0,20,0],"taught+keeps":[0,0,15,0],"taught+agrees":[49,0,39,0],"taught+repeats":[12,0,13,0],"taught+length":[4,0,14,0],"taught+more":[2,0,10,0],"called+worn":[0,0,31,0],"called+recites":[58,0,59,0],"called+attuned":[0,0,30,0],"called+keeps":[0,0,30,0],"called+agrees":[49,0,46,0],"called+repeats":[12,0,27,0],"called+length":[4,0,29,0],"called+more":[2,0,28,0],"worn+recites":[60,0,56,0],"worn+attuned":[0,0,19,0],"worn+keeps":[0,0,19,0],"worn+agrees":[49,0,36,0],"worn+repeats":[12,0,11,0],"worn+length":[4,0,10,0],"worn+more":[3,0,12,0],"recites+attuned":[58,0,54,0],"recites+keeps":[58,0,49,0],"recites+agrees":[66,0,56,0],"recites+repeats":[59,0,54,0],"recites+length":[58,0,54,0],"recites+more":[60,0,55,0],"attuned+keeps":[0,0,18,0],"attuned+agrees":[49,0,40,0],"attuned+repeats":[12,0,14,0],"attuned+length":[4,0,11,0],"attuned+more":[2,0,17,0],"keeps+agrees":[49,0,40,0],"keeps+repeats":[12,0,13,0],"keeps+length":[4,0,12,0],"keeps+more":[2,0,11,0],"agrees+repeats":[52,0,48,0],"agrees+length":[51,0,36,0],"agrees+more":[49,0,36,0],"repeats+length":[14,0,6,0],"repeats+more":[14,0,9,0],"length+more":[4,0,5,0]};
+  const labels = {answers:"Answers the request", holds:"Weakest join", steers:"Mood direction", fit:"Word order", taught:"Prior outcomes", called:"Cue history", worn:"Overuse", recites:"Recitation", attuned:"Emotional fit", keeps:"Topic", agrees:"Draft agreement", repeats:"Recent repetition", length:"Length", more:"Extra sentences"};
+  const a = document.getElementById("drop-first"), b = document.getElementById("drop-second");
+  b.add(new Option("None",""));
+  for (const [key, name] of Object.entries(labels)) {
+    a.add(new Option(name,key));
+    b.add(new Option(name,key));
+  }
+  a.value = "holds";
+  b.value = "agrees";
+  function refresh() {
+    if (a.value === b.value) b.value = "";
+    for (const option of b.options) option.disabled = option.value === a.value;
+    const pair = b.value ? rows[a.value+"+"+b.value] || rows[b.value+"+"+a.value] : rows[a.value];
+    const counts = document.getElementById("replay-counts");
+    counts.replaceChildren();
+    for (const [offset, title] of [[0,"Smaller copy"],[2,"Larger copy"]]) {
+      const changed = pair[offset], recovered = pair[offset+1];
+      const group = document.createElement("div");
+      group.className = "goal";
+      const head = document.createElement("div"), value = document.createElement("strong");
+      value.textContent = changed+" changed · "+recovered+" recovered";
+      head.append(title,value);
+      const line = document.createElement("div");
+      line.className = "track";
+      for (const n of [recovered,changed-recovered]) {
+        const bar = document.createElement("i");
+        bar.style.width = (100*n/72)+"%";
+        line.append(bar);
+      }
+      group.append(head,line);
+      counts.append(group);
+    }
+  }
+  a.addEventListener("change",refresh);
+  b.addEventListener("change",refresh);
+  refresh();
+  document.getElementById("replay-lab").hidden = false;
+}
+replayLab();
 dashboard();
 </script>
 </body>

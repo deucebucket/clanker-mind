@@ -18,6 +18,10 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 [Tracking a new meaning](https://clanker.deucebucket.com/tests#new-meanings) follows invented words from conversation into the voice. With local learning on, both test copies recalled a key word on every named request. None of the 954 drafts across named and indirect requests included the marked words. The experiment also exposed a risk of learning meanings the speaker rejected.
 
+[Learning names from clues](https://clanker.deucebucket.com/tests#name-transfer) tests an offline change to how a confirmed label competes with sentences. Each copy supplied seven of 24 names on an independent exercise. Changing the phrasing or reversing the participants exposed important failures.
+
+[Replay the final choice](https://clanker.deucebucket.com/tests#score-replay) compares all 14 score components and 91 pairs on two test copies. The [Demiurge answer debugger](https://github.com/Aero-by-AI/demiurge/tree/5c1f6b55923ea93fe4d41049795a43280abffebb/answer_trace) by Josué Iñaki Pico inspired this experiment. Clanker recomputes its own scores on the same drafts. No neural engine or external model runs in the experiment.
+
 ### Look inside one thought
 
 ![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=42af2364)
