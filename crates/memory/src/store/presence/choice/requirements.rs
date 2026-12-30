@@ -1,5 +1,6 @@
 //! A local requirement is a speaker claim, never a permanent preference.
 //! A recommendation needs both explicit support and a competing exclusion.
+mod packed;
 use super::{action, disallowed, label, scope};
 use std::collections::BTreeMap;
 
@@ -8,6 +9,7 @@ pub(super) struct Decision {
     needs: BTreeMap<OptionRole, BTreeMap<String, u64>>,
     owner: Option<Owner>,
     project: bool,
+    packed: Option<packed::Packed>,
     excluded: Option<String>,
     attached: BTreeMap<String, String>,
     stock: BTreeMap<String, BTreeMap<bool, u64>>,
@@ -173,7 +175,25 @@ impl Decision {
                     return None;
                 }
                 let words = body.split_whitespace().collect::<Vec<_>>();
-                if let ["should" | "can" | "could", "we", rest @ ..] = words.as_slice() {
+                if self.packed_offer(&words, turn).is_some() {
+                    self.asked = true;
+                    continue;
+                }
+                if self.packed.is_some() {
+                    if !matches!(
+                        words.as_slice(),
+                        [
+                            "what" | "which",
+                            "should" | "could" | "can",
+                            "we",
+                            "take" | "pack" | "bring" | "choose" | "pick",
+                            "instead"
+                        ]
+                    ) && !ask(&words)
+                    {
+                        return None;
+                    }
+                } else if let ["should" | "can" | "could", "we", rest @ ..] = words.as_slice() {
                     self.projects(rest, turn)?;
                 } else if let Some((lead, tail)) = body.split_once(',') {
                     if !ask(&lead.split_whitespace().collect::<Vec<_>>()) {
@@ -216,6 +236,21 @@ impl Decision {
                 continue;
             }
             let body = s.strip_suffix('.')?;
+            // Only a complete, affirmative first-person aside followed by
+            // an independently parsed new offer may precede a fresh choice.
+            let aside = body.split_whitespace().collect::<Vec<_>>();
+            let aside = aside.strip_suffix(&["too"]).unwrap_or(&aside);
+            if matches!(aside,["i'm","glad"|"happy"|"excited","we're"|"you're"|"i'm",verb] if verb.ends_with("ing") && content(verb))
+            {
+                let question = clauses.peek()?.trim().strip_suffix('?')?;
+                Self::default()
+                    .packed_offer(&question.split_whitespace().collect::<Vec<_>>(), turn)?;
+                continue;
+            }
+            if self.packed.is_some() {
+                self.packed_statement(body, turn)?;
+                continue;
+            }
             if let Some((positive, negative)) = body.split_once(", but ") {
                 if !self.project {
                     return None;
@@ -383,6 +418,9 @@ impl Decision {
     pub(super) fn gaps(&self) -> Vec<(&str, &str, u64)> {
         let mut gaps = Vec::new();
         if let Some(o) = self.offer.as_ref().filter(|_| self.asked) {
+            if let Some(gap) = self.concern() {
+                return vec![gap];
+            }
             for role in [&o.left, &o.right] {
                 let Some(needs) = self.needs.get(role) else {
                     if !self.attached.values().any(|h| h == &role.head) {
@@ -414,6 +452,9 @@ impl Decision {
         Some(ready)
     }
     pub(super) fn proof(&self) -> Option<(&str, u64, Vec<u64>)> {
+        if self.concern().is_some() {
+            return None;
+        }
         let (left, right, source) = self.pair()?;
         let o = self.offer.as_ref()?;
         let mut events = Vec::new();
