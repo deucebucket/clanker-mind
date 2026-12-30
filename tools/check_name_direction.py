@@ -3,6 +3,7 @@ from collections import Counter
 from pathlib import Path
 import ast
 import os
+import re
 import subprocess
 import sys
 
@@ -36,8 +37,30 @@ def probes():
                 ]
 
 
+def transfer():
+    seen = set()
+    lines = Path(__file__).with_name("role_transfer.tsv").read_text().splitlines()
+    assert len(lines) == 24
+    for row in lines:
+        term, first, same, reversed_roles, changed_action = row.split("\t")
+        assert term.isalpha() and term.islower() and term not in seen
+        seen.add(term)
+        assert first.endswith(".") and term not in re.findall(r"[a-z]+", first.lower())
+        # The panel supplies the event separately. Bind the label only on the
+        # teaching turn, with the same presentation for all three conditions.
+        first = f"A {term} means that {first[0].lower()}{first[1:]}"
+        assert len({same, reversed_roles, changed_action}) == 3
+        for group, question in zip(("same", "reversed", "changed"),
+                                   (same, reversed_roles, changed_action), strict=True):
+            assert question.endswith("?") and term not in re.findall(r"[a-z]+", question.lower())
+            yield group, group != "same", term, [
+                first, f"@review\t{term}\t1\t1\ttrue", question]
+
+
 def main(binary, bank, engine, *flags):
-    rows = list(probes())
+    independent = "--transfer" in flags
+    flags = [flag for flag in flags if flag != "--transfer"]
+    rows = list(transfer() if independent else probes())
     data = "\n\n".join("\n".join(turns) for *_, turns in rows)
     before = snapshot(Path(bank))
     assert before
@@ -47,17 +70,29 @@ def main(binary, bank, engine, *flags):
                             input=data+"\n", text=True, capture_output=True, check=True,
                             env=dict(os.environ, CLANKER_NAMING_CONTRASTS=str(path)), timeout=900)
     assert snapshot(Path(bank)) == before
-    assert result.stderr.count("reviewed true") == len(rows)
+    reviewed = result.stderr.count("reviewed true")
+    print("approved", reviewed, "out of", len(rows))
+    if not independent:
+        assert reviewed == len(rows)
     output = result.stdout.splitlines()
     assert len(output) == 2*len(rows)
     groups = {}
+    outcomes = {}
     for (group, swapped, label, _), line in zip(rows, output[1::2], strict=True):
         name, source, n, said, pool, filled = map(ast.literal_eval, line.split("\t"))
         if name:
             assert name == label and source == 1 and n >= 2 and name in pool
         assert not filled
+        if independent:
+            outcomes.setdefault(label, {})[group] = said.lower() == label
         groups.setdefault((group, swapped), Counter()).update(
             cases=1, suggested=bool(name), delivered=said.lower()==label)
+    if independent:
+        assert len(outcomes) == 24
+        print("fully discriminated", sum(r["same"] and not r["reversed"] and not r["changed"]
+                                          for r in outcomes.values()))
+        for label, r in outcomes.items():
+            print(label, *(int(r[k]) for k in ("same", "reversed", "changed")))
     for key, counts in groups.items():
         print(*key, dict(counts))
 

@@ -25,6 +25,7 @@ pub(in crate::store) struct Meanings {
 // symmetry, passive voice, or truth from a shared set of words.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Relation {
+    modified: bool,
     subject: String,
     predicate: String,
     object: String,
@@ -68,6 +69,7 @@ fn relations(text: &str) -> BTreeSet<Relation> {
             };
             if subject != object {
                 result.insert(Relation {
+                    modified: !modifiers.is_empty() || object != &words[right + 1],
                     subject: subject.clone(),
                     predicate: predicate.clone(),
                     object: object.clone(),
@@ -321,13 +323,24 @@ impl Meanings {
         }
         if let Some(roles) = self.roles.get(found.0).filter(|r| !r.is_empty()) {
             let asked = relations(question);
-            if !roles.is_subset(&asked)
-                || asked.iter().any(|q| {
-                    roles
-                        .iter()
-                        .any(|r| r.object == q.subject && r.subject == q.object)
-                })
-            {
+            // A head guessed inside a longer phrase is weak evidence.
+            // It can flag an observed conflict, but missing it alone cannot
+            // veto a proposal. Simple roles still need positive confirmation.
+            if roles.iter().any(|r| {
+                let mut matched = false;
+                for q in &asked {
+                    if r.object == q.subject && r.subject == q.object {
+                        return true;
+                    }
+                    if r.subject == q.subject && r.object == q.object {
+                        if q.predicate != r.predicate {
+                            return true;
+                        }
+                        matched = true;
+                    }
+                }
+                !r.modified && !matched
+            }) {
                 return None;
             }
         }
@@ -802,6 +815,43 @@ mod naming_tests {
                         assert!(relations(&split).is_empty());
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn modified_roles_still_block_conflicting_actions_and_inversions() {
+        let mut local = Local::default();
+        local.check_name_direction();
+        let m = local.meanings.as_mut().unwrap();
+        lesson(m, 1);
+        lesson(m, 2);
+        for (i, (a, b)) in [("young ", ""), ("", "quiet "), ("young ", "quiet ")]
+            .into_iter()
+            .enumerate()
+        {
+            m.observe(&format!(
+                "A thavel means a {a}teacher helping a {b}student."
+            ));
+            let rev = i as u64 + 1;
+            assert!(m.review("thavel", rev, rev, true));
+            let close = format!("Which glorp describes a {a}teacher helping a {b}student?");
+            assert!(m.identify(&close).is_some(), "{close}");
+            // With two omissions, only three of six clues remain (including
+            // the definition verb), below the strict majority threshold.
+            assert_eq!(
+                m.identify("Which glorp describes a teacher helping a student?")
+                    .is_some(),
+                a.is_empty() || b.is_empty(),
+                "{close}"
+            );
+            for q in [
+                "Which glorp describes a teacher ignoring a student?",
+                "Which glorp describes a student helping a teacher?",
+                "Which glorp describes a quiet student helping a young teacher?",
+                "Which glorp describes a young teacher ignoring a quiet student?",
+            ] {
+                assert!(m.identify(q).is_none(), "{a} / {b} / {q}");
             }
         }
     }
