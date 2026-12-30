@@ -365,7 +365,10 @@ impl Roles {
             let mut batch = Vec::new();
             for sentence in sentences(text.trim()) {
                 let sentence = sentence.trim();
-                let Some((key, name, when, details)) = school.report(sentence, base) else {
+                let Some((key, name, when, details)) = school
+                    .report(sentence, base)
+                    .or_else(|| school.continuation(sentence, batch.last()?, base))
+                else {
                     return;
                 };
                 let parsed = tag(sentence, &base.kinds);

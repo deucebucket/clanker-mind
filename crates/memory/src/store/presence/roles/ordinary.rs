@@ -1,11 +1,13 @@
 //! Experimental local testimony, never a shared fact. Keep the same
 //! role witnesses for both directions of a request.
+mod observation;
 use super::*;
 use crate::tagger::closed;
 
 #[derive(Default)]
 pub(super) struct School {
     links: BTreeSet<String>,
+    observations: observation::Observations,
     shifts: BTreeMap<(String, String), BTreeSet<String>>,
     past: BTreeMap<String, String>,
     votes: BTreeMap<(String, Option<String>), [BTreeSet<String>; 2]>,
@@ -124,7 +126,11 @@ impl School {
         if self.links.is_empty() {
             return None;
         }
-        self.analyse(tokens(text, '.')?, base)
+        let words = tokens(text, '.')?;
+        if !self.observations.direct.is_empty() && !article(&words[0]) {
+            return self.observation(words, base);
+        }
+        self.analyse(words, base)
     }
     fn analyse(&self, mut ws: Vec<String>, base: &Weights) -> Option<Report> {
         let scope = self.scope(&mut ws)?;
@@ -727,5 +733,51 @@ mod tests {
                 Some(("poet", 1, 4))
             );
         }
+    }
+    #[test]
+    fn alignment_requires_two_actions_and_preserves_place_and_patient() {
+        let cues = include_str!("../../../../../../tools/observed_actions.tsv");
+        let links = include_str!("../../../../../../tools/linked_locations.tsv");
+        let story="I saw a poet greet the usher inside the chapel. Outside, the organist greeted the same usher.";
+        let mut l = detailed();
+        assert!(!l.observations(cues, links));
+        assert!(l.paragraph_reports());
+        assert!(!l.observations(
+            cues,
+            &links.replace("outside the gallery.", "outside the school.")
+        ));
+        assert!(!l.observations(
+            &cues.replace("guided the guest.", "guided the author."),
+            links
+        ));
+        assert!(l.observations(cues, links));
+        hear(&mut l, story);
+        assert_eq!(
+            l.ordinary_argument("Who greeted the usher inside the chapel?"),
+            Some(("poet", 1, 4))
+        );
+        assert_eq!(
+            l.ordinary_argument("Who greeted the usher outside the chapel?"),
+            Some(("organist", 1, 4))
+        );
+        assert_eq!(
+            l.ordinary_argument("Who greeted the usher outside the museum?"),
+            None
+        );
+        for change in ["I imagined", "She saw", "I could see", "I did not see"] {
+            let mut l = detailed();
+            l.paragraph_reports();
+            assert!(l.observations(cues, links));
+            hear(&mut l, &story.replace("I saw", change));
+            assert!(l.roles.recent.is_empty());
+        }
+        let mut l = detailed();
+        l.paragraph_reports();
+        assert!(l.observations(
+            &format!("{}\n", cues.lines().last().unwrap()).repeat(5),
+            links
+        ));
+        hear(&mut l, story);
+        assert!(l.roles.recent.is_empty());
     }
 }

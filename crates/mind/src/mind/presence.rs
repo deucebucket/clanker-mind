@@ -75,6 +75,12 @@ impl Presence {
             .as_mut()
             .is_some_and(|l| l.report_details(rotations))
     }
+    /// Compare direct observation cues and linked locations offline.
+    pub fn observations(&mut self, direct: &str, links: &str) -> bool {
+        self.local
+            .as_mut()
+            .is_some_and(|l| l.observations(direct, links))
+    }
     /// Enable whole paragraphs in the frozen report experiment.
     pub fn paragraph_reports(&mut self) -> bool {
         self.local.as_mut().is_some_and(|l| l.paragraph_reports())

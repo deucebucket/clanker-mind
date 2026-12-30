@@ -202,6 +202,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.iter().any(|s| s == "--paragraph-reports") {
             assert!(chat.paragraph_reports());
         }
+        if args.iter().any(|s| s == "--observations") {
+            assert!(chat.observations(
+                include_str!("../../../tools/observed_actions.tsv"),
+                include_str!("../../../tools/linked_locations.tsv")
+            ));
+        }
         chat
     };
     let mut chat = fresh(&m);
