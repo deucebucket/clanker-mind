@@ -1,0 +1,16 @@
+plural	lamps	fans	fans	Lamps need bulbs. Fans need power.	We have no bulbs. We have power.	Which would you select, lamps or fans?
+plural	puzzles	games	puzzles	Puzzles require pieces. Games require cards.	I have pieces. I have no cards.	Which would you choose, puzzles or games?
+plural	tents	cabins	cabins	Tents need poles. Cabins need logs.	We have logs. We have no poles.	Which would you pick, tents or cabins?
+plural	books	flowers	books	Flowers require water. Books require room.	We have no water. We have room.	Which would you choose, books or flowers?
+activity	coins	seed	coins	Coins need space. Growing a seed needs a drainage hole.	There is space. There is no drainage hole.	A painted pot. I'm thinking of using it for coins or growing a seed. Which would you choose?
+activity	tickets	map	tickets	Tickets need paper. Printing a map needs ink.	I have paper. I have no ink.	I'm considering tickets or printing a map. Which would you pick?
+activity	song	photos	photos	Recording a song needs a microphone. Photos need light.	I have light. I have no microphone.	I'm considering recording a song or photos. Which would you choose?
+activity	tree	toys	toys	Toys require space. Planting a tree requires a shovel.	There is no shovel. There is space.	I'm considering planting a tree or toys. Which would you choose?
+control	stamps	letter	-	Stamps need paper. Reading a letter needs glasses.	I have paper. I have no glasses.	I'm considering stamps or writing a letter. Which would you pick?
+control	photos	song	-	Photos need light. Recording a song needs a microphone.	I have light. We have no microphone.	I'm considering photos or recording a song. Which would you pick?
+control	books	flowers	-	Books need room. Flowers need water.	We have no water. We have room.	They asked me which would you choose, books or flowers?
+control	flowers	books	-	Flowers need water. Books need room.	I have no room. There's water.	Which would you choose, flowers or books?
+control	lamps	fans	-	Lamps need power. Fans need power.	There is power.	Which would you select, lamps or fans?
+control	tents	cabins	-	Tents require poles. Cabins require logs.	We have no logs. We have no poles.	Which would you choose, tents or cabins?
+control	coins	seed	-	Coins need room. Growing a seed needs a drainage hole.	There's no drainage hole.	I'm considering coins or growing a seed. Which would you choose?
+control	tickets	map	-	Tickets require paper. Printing a map requires ink.	We have paper. We have no ink.	Please don't tell me. Which would you choose, tickets or printing a map?
