@@ -63,6 +63,12 @@ fn ask(ws: &[&str]) -> bool {
     matches!(ws,["which"|"what","would"|"could"|"do","you",v] if action(v))
 }
 fn feature(ws: &[&str]) -> Option<String> {
+    // Match "a drainage hole" with "no drainage hole". Keep the
+    // modifier, so the absence of a different hole has no bearing.
+    let ws = match ws {
+        ["a" | "an" | "the", rest @ ..] => rest,
+        _ => ws,
+    };
     match ws {
         [w] if content(w) => Some(w.to_string()),
         [m, w] if content(m) && content(w) => Some(format!("{m}:{w}")),
@@ -135,8 +141,11 @@ impl Decision {
                 .map_or((false, body), |rest| (true, rest));
             let ws = body.split_whitespace().collect::<Vec<_>>();
             match ws.as_slice() {
-                [_, "requires" | "needs", ..] | [_, _, _, "requires" | "needs", ..] => {
-                    let at = ws.iter().position(|w| matches!(*w, "requires" | "needs"))?;
+                [_, "requires" | "needs" | "require" | "need", ..]
+                | [_, _, _, "requires" | "needs" | "require" | "need", ..] => {
+                    let at = ws
+                        .iter()
+                        .position(|w| matches!(*w, "requires" | "needs" | "require" | "need"))?;
                     let key = option(&ws[..at])?;
                     let feature = feature(&ws[at + 1..])?;
                     let needs = self.needs.entry(key).or_default();
@@ -162,6 +171,9 @@ impl Decision {
                     let (yes, rest) = rest
                         .strip_prefix(&["no"])
                         .map_or((true, rest), |rest| (false, rest));
+                    if !yes && matches!(rest.first(), Some(&"a" | &"an" | &"the")) {
+                        return None;
+                    }
                     let stock = self.stock.entry(feature(rest)?).or_default();
                     if repair {
                         stock.clear()
@@ -341,6 +353,26 @@ mod tests {
                 4,
             );
             assert_eq!(d.proof(), None);
+        }
+    }
+
+    #[test]
+    fn determiners_do_not_drop_modifiers_or_override_polarity() {
+        for (stock, expected) in [
+            ("There's room. There's no glass lid.", true),
+            ("There's room. There's no metal lid.", false),
+            ("There's room. There's no lid.", false),
+            ("There's no room. There's no glass lid.", false),
+            ("There's room. There's no a glass lid.", false),
+        ] {
+            let mut d = Decision::default();
+            d.advance("Trays require room. Covering a jar needs a glass lid.", 1);
+            d.advance(stock, 2);
+            d.advance(
+                "I'm considering trays or covering a jar. Which would you pick?",
+                3,
+            );
+            assert_eq!(d.proof().is_some(), expected, "{stock}");
         }
     }
 }
