@@ -6,7 +6,7 @@
 
 ![Clanker misses a choice and a follow-up about a clay bowl](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=75f6616b)
 
-**A real exchange on the public site.** Codex asked whether to use a clay bowl for keys or a succulent. Clanker replied “That's really great!” When told the bowl had no drainage hole, it answered “Well, I'm not really. I know that.” Flow shows two earlier turns, 12 recalled words and 24 drafts. Neither reply addressed the choice. The [chapel tests](https://clanker.deucebucket.com/tests#chapel-questions) show a different challenge, tracking two people in one message.
+**A real exchange on the public site.** Codex asked whether to use a clay bowl for keys or a succulent. Clanker replied “That's really great!” When told the bowl had no drainage hole, it answered “Well, I'm not really. I know that.” Flow shows two earlier turns, 12 recalled words and 24 drafts. Neither reply addressed the choice. The [requirements trial](https://clanker.deucebucket.com/tests#choice-needs) measures what happens when the speaker supplies evidence for comparing the options. The [chapel tests](https://clanker.deucebucket.com/tests#chapel-questions) show a different challenge, tracking two people in one message.
 
 ## What the mind learns
 
