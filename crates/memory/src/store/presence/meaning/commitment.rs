@@ -90,6 +90,29 @@ impl School {
         self.supports(Use::Event, w)
     }
 
+    // An unfamiliar noun cannot supply a new fact. It can still make
+    // deixis ambiguous when a shift modifier attaches to an occasion.
+    // Keep evidence available by name. Do not cross a clause boundary.
+    fn possible_occasion(&self, clause: &[&str]) -> bool {
+        let mut anchor = false;
+        let mut shifted = false;
+        for &word in clause {
+            match word {
+                "at" | "before" | "after" | "during" => {
+                    anchor = true;
+                    shifted = false;
+                }
+                _ if !anchor => {}
+                _ if self.supports(Use::Shift, word) => shifted = true,
+                _ if crate::tagger::closed(word) == Some(Part::Marker) => {}
+                _ if crate::tagger::closed(word).is_some() => anchor = false,
+                _ if shifted => return true,
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn disputes_clause(&self, ws: &[&str], action: &str, forms: &event::School) -> bool {
         if states::disputes_event(ws) {
             return true;
@@ -233,9 +256,10 @@ impl School {
                 if self.disputes_clause(clause, action, forms) {
                     return Some(Change::Disputed);
                 }
-                if clause
-                    .windows(2)
-                    .any(|p| self.supports(Use::Shift, p[0]) && self.supports(Use::Event, p[1]))
+                if self.possible_occasion(clause)
+                    || clause
+                        .windows(2)
+                        .any(|p| self.supports(Use::Shift, p[0]) && self.supports(Use::Event, p[1]))
                 {
                     moved = true;
                 }
@@ -417,6 +441,31 @@ mod tests {
                 "{text}"
             );
             assert_eq!(l.challenged_source("morla"), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn unfamiliar_occasion_can_compete_without_changing_the_source() {
+        let school = School::learn(LESSONS).unwrap();
+        for marker in ["different", "separate", "next", "second", "new"] {
+            for head in ["lecture", "recital", "convention", "debate"] {
+                for link in ["before", "during", "after", "at"] {
+                    let text = format!("We spoke {link} the {marker} local {head}.");
+                    let tokens = event::words(&text);
+                    let clause = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+                    assert!(school.possible_occasion(&clause), "{text}");
+                }
+            }
+            for sentence in [
+                format!("My bag has a {marker} strap."),
+                format!("We looked at the wall and chose a {marker} color."),
+                format!("They arrived after lunch with a {marker} coat."),
+                format!("The note is in a {marker} drawer."),
+            ] {
+                let tokens = event::words(&sentence);
+                let clause = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+                assert!(!school.possible_occasion(&clause), "{sentence}");
+            }
         }
     }
 
