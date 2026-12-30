@@ -2,6 +2,15 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #85 #122 #164 · An appraisal before the question
+
+At 1041e83, draft #82 can carry a participant question across a narrow class of speaker comments. Sixteen reviewed pairs associate a message with the question it preserves. The reader requires independent support for the frame, descriptor and noun from different actions or neighbouring words. It retains the original message for the usual turn processing and applies this qualification only to the local role request. The experiment uses no saved response or runtime sentence index.
+
+- At 1c461cd, 96 histories per frozen copy compared the reader before and after enabling --appraisals. Both went from zero to 20/24 exact supported replies with the correct source. Both missed the questions and follow-ups with “a lovely encounter”. The lessons did not establish the noun in that slot. Both withheld role proposals across 72 controls each. Those include twelve withholding requests per copy. Other drafts are still available. This does not establish safe handling of private information.
+- Replaying the exact public exchange in #194 recovered poet then organist from the same turn on both offline copies. The larger copy initially responded “That's really tough.” Emotional fit remains poor. This example drove development.
+- At 94c0f65, 24 fresh constructed histories per copy yielded 9/15 correct retrievals and exact replies. The breakdown was 3/4 direct, 3/3 observation, 3/4 appraisal and 0/4 freer wording. No role proposals on nine controls and no exact final input copies. Multiword places, mixed comments in the report, embedded clauses and unfamiliar questions remain gaps. This is not a blind evaluation.
+- Run tools/check_ordinary_reports.py BINARY BANK clanker --ordinary-reports --report-details --scope-questions --paragraph-reports --observations --asides, repeat with --appraisals, then substitute --paragraph-transfer for --asides. All 137 release memory tests and strict Clippy passed. No experimental ranking or learning changes entered public chat.
+
 ### 29 Dec · #85 #122 · From a reported observation to a linked place
 
 Frozen trial b181e47 in #82 uses four supervised alignments between a witnessed action and a direct report, plus four between a place reference and an explicit place. It requires two different actions per cue and agreement on the person referenced. This covers two first-person observation forms and inside/outside shifts across adjacent complete clauses. The location is a working interpretation of a visitor report. It is never verified as a shared fact.
