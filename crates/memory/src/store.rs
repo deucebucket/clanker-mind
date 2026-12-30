@@ -922,6 +922,12 @@ impl MemoryStore {
                 }
             }
         }
+        #[cfg(feature = "experimental-presence")]
+        if let Some((topic, _)) = self.local.as_ref().and_then(|l| l.prior_topic(cue.text)) {
+            if let Some(information) = self.all.voice.subject_information(topic) {
+                *pull.entry(topic.to_owned()).or_default() += information;
+            }
+        }
         self.speak_pulled(cue, &pull, limit)
     }
 

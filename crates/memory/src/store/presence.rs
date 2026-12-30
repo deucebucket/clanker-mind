@@ -8,6 +8,7 @@ mod choice;
 mod meaning;
 mod ownership;
 mod thread_roles;
+mod topics;
 pub use ownership::OwnershipGuard;
 mod states;
 pub use states::{Inquiry, ReportGuard, StateReport};
@@ -120,6 +121,7 @@ pub struct Local {
     frozen: bool,
     answered_questions: bool,
     answer_parts: bool,
+    topics: Option<topics::Topics>,
     thread_roles: Option<thread_roles::ThreadRoles>,
     choices: Option<choice::Choices>,
     ownership: bool,
@@ -220,6 +222,9 @@ impl Local {
         }
         if let Some(roles) = &mut self.thread_roles {
             roles.observe(text, base);
+        }
+        if let Some(topics) = &mut self.topics {
+            topics.observe(text);
         }
         if let Some(subject) = &mut self.visitor_subject {
             subject.hear_whole(text);

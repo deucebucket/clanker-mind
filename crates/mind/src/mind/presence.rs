@@ -35,6 +35,14 @@ impl Presence {
             .unwrap_or_default()
     }
 
+    /// Bind a visitor's stated topic to its referent in this frozen trial.
+    pub fn track_topics(&mut self) {
+        self.local.as_mut().unwrap().track_topics();
+    }
+    /// Inspect a supported request without treating the question as evidence.
+    pub fn prior_topic(&self, text: &str) -> Option<(&str, u64)> {
+        self.local.as_ref()?.prior_topic(text)
+    }
     /// Keep reviewed word associations in this chat alone.
     pub fn track_meanings(&mut self) {
         self.local.as_mut().unwrap().track_meanings();

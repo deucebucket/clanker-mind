@@ -136,6 +136,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return chat;
         }
         chat.freeze_weights();
+        if args.iter().any(|s| s == "--topic-binding") {
+            chat.track_topics();
+        }
         if args.iter().any(|s| s == "--answer-parts") {
             chat.compete_answers();
         }
@@ -347,6 +350,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.iter().any(|s| s == "--naming-trace") {
             let (term, source, count) = chat.reviewed_name(text).unwrap_or_default();
             print!("{term:?}\t{source}\t{count}\t");
+        }
+        if args.iter().any(|s| s == "--topic-binding") {
+            let (word, turn) = chat.prior_topic(text).unwrap_or_default();
+            eprintln!("binding {word:?} {turn}");
         }
         let started = std::time::Instant::now();
         let reply = m.hear_present(&mut chat, &bank, text)?;
