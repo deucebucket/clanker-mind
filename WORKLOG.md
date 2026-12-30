@@ -2,6 +2,16 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #68 #140 · Can a missing role reach a learned question?
+
+At 732df16, rerunning tools/check_packed_choices.py BINARY BANK clanker --guarded on both frozen copies kept all 96 continuing pairs and cleared all 48 interrupted pairs per copy. Neither proposed a choice, including all 36 cases previously answerable on implicit transport assumptions. The live picnic replay now kept strawberries and tea from turn two and attached the reported concern to the thermos on turn three. Both copies still had zero relevant final drafts or separate question paths for this particular gap.
+
+At 5b26a08, tools/check_gap_search.py BINARY BANK clanker replayed 116 histories twice per copy, once with ordinary diagnostics and once searching learned question paths after the decision. Pair, winner, full scored pool, proof and gaps matched byte for byte on every turn. Word bank snapshots stayed unchanged. All 44 controls per copy ended without a gap or a question search. No search output entered chat or became a new observation.
+
+Of the 72 unresolved requests per copy, ordinary draft pools contained a question with a relevant label in zero smaller and two larger cases. None won. The separate search returned a question sharing at least one label in 16/72 smaller and 20/72 larger cases. Both returned six on 16 missing resources, two on 16 missing relations and zero on 16 contradictions. For 24 container reports they returned eight and twelve respectively. No top path covered both labels where two were present. None copied a full input turn. Option orders repeat the same vocabulary, so these counts are paired observations and do not represent independent meanings.
+
+“What about eggs?” appeared for a missing ingredient. “What do you have any pictures?” was malformed. “What is it, honey?” treated the contents of a jar as a form of address. A path is neither an answer nor proof of useful curiosity. The next evaluation needs to distinguish address from reference, competing question structures from a single coherent structure, and asking what is missing from merely naming a familiar subject. Test on unfamiliar senses, both orders and already resolved controls before using any output in ranking. The release memory suite passed 150 tests and strict Clippy passed.
+
 ### 29 Dec · #68 #140 · What went wrong at the picnic?
 
 The live picnic in #200 ended with “Well, we can get!” after a question about packing something else because the thermos had a crack. At 8e821c0 the two frozen replays had 48 final drafts between them. None named strawberries, thermos, tea or crack. Draft #82 keeps the following experiments off the live engine.
