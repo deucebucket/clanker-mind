@@ -66,6 +66,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(std::fs::read_to_string)
         .transpose()?
         .unwrap_or_default();
+    let events = std::env::var_os("CLANKER_EVENT_FORMS")
+        .map(std::fs::read_to_string)
+        .transpose()?;
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
@@ -79,6 +82,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             if args.iter().any(|s| s == "--check-direction") {
                 chat.check_name_direction();
+            }
+            if let Some(lessons) = &events {
+                assert!(chat.event_school(lessons), "invalid event forms");
             }
             for (i, line) in naming.lines().enumerate() {
                 let (a, b) = line.split_once('\t').expect("missing contrast");

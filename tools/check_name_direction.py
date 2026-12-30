@@ -37,10 +37,10 @@ def probes():
                 ]
 
 
-def transfer():
+def transfer(holdout):
     seen = set()
-    lines = Path(__file__).with_name("role_transfer.tsv").read_text().splitlines()
-    assert len(lines) == 24
+    lines = Path(__file__).with_name("role_holdout.tsv" if holdout else "role_transfer.tsv").read_text().splitlines()
+    assert len(lines) == (32 if holdout else 24)
     for row in lines:
         term, first, same, reversed_roles, changed_action = row.split("\t")
         assert term.isalpha() and term.islower() and term not in seen
@@ -58,9 +58,10 @@ def transfer():
 
 
 def main(binary, bank, engine, *flags):
-    independent = "--transfer" in flags
-    flags = [flag for flag in flags if flag != "--transfer"]
-    rows = list(transfer() if independent else probes())
+    holdout = "--holdout" in flags
+    independent = "--transfer" in flags or holdout
+    flags = [flag for flag in flags if flag not in ("--transfer", "--holdout")]
+    rows = list(transfer(holdout) if independent else probes())
     data = "\n\n".join("\n".join(turns) for *_, turns in rows)
     before = snapshot(Path(bank))
     assert before
@@ -88,7 +89,7 @@ def main(binary, bank, engine, *flags):
         groups.setdefault((group, swapped), Counter()).update(
             cases=1, suggested=bool(name), delivered=said.lower()==label)
     if independent:
-        assert len(outcomes) == 24
+        assert len(outcomes) == (32 if holdout else 24)
         print("fully discriminated", sum(r["same"] and not r["reversed"] and not r["changed"]
                                           for r in outcomes.values()))
         for label, r in outcomes.items():

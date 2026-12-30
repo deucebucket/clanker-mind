@@ -1,9 +1,13 @@
 //! Explicit review of a term in the most recent visitor statement. The
 //! evidence guides search only. It cannot fill a fact.
 use super::*;
+mod event;
 
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
+    school: Option<event::School>,
+    pending_event: Option<Option<event::Event>>,
+    events: BTreeMap<String, Option<event::Event>>,
     check_direction: bool,
     pending_roles: BTreeSet<Relation>,
     roles: BTreeMap<String, BTreeSet<Relation>>,
@@ -138,6 +142,7 @@ impl Meanings {
         self.turn += 1;
         self.latest.clear();
         self.pending_roles.clear();
+        self.pending_event = None;
         let eligible = single_affirmative(text);
         if eligible && text.trim_end().ends_with('?') {
             return;
@@ -146,11 +151,17 @@ impl Meanings {
         // A new statement about this term could correct it. Suspend the
         // earlier evidence until a person reviews the new use.
         self.accepted.retain(|term, _| !words.contains(term));
+        self.events
+            .retain(|term, _| self.accepted.contains_key(term));
         self.roles
             .retain(|term, _| self.accepted.contains_key(term));
         if eligible && !text.contains('?') {
             if self.check_direction {
                 self.pending_roles = relations(text);
+                self.pending_event = self
+                    .school
+                    .as_ref()
+                    .and_then(|school| event::Event::read(text, school));
             }
             self.latest = words;
         }
@@ -189,6 +200,9 @@ impl Meanings {
                     .collect();
                 self.roles.insert(term.into(), roles);
             }
+            if let Some(event) = self.pending_event.clone() {
+                self.events.insert(term.into(), event);
+            }
             self.accepted.insert(term.into(), (turn, words));
         } else {
             // Record a rejection even if it arrives before an older
@@ -202,6 +216,7 @@ impl Meanings {
             }
             self.accepted.remove(term);
             self.roles.remove(term);
+            self.events.remove(term);
         }
         self.revisions.insert(term.into(), revision);
         true
@@ -311,9 +326,32 @@ impl Meanings {
             .iter()
             .filter_map(|(label, (turn, evidence))| {
                 let n = clues.intersection(evidence).count();
-                (n >= 2).then_some((label.as_str(), *turn, n))
+                if n < 2 {
+                    return None;
+                }
+                if let Some(event) = self.events.get(label) {
+                    // Evaluate each binding before deciding that shared
+                    // vocabulary makes the request ambiguous. Exact overlap
+                    // remains the only count passed to the ordinary judge.
+                    let event = event.as_ref()?;
+                    if !event.supports(question, self.school.as_ref()?) {
+                        return None;
+                    }
+                    // A supported change of inflection can account for the
+                    // verb once. It cannot substitute for missing participants.
+                    let aligned = n + usize::from(
+                        !clues.contains(&event.action) && evidence.contains(&event.action),
+                    );
+                    if 2 * aligned <= clues.len().max(evidence.len()) {
+                        return None;
+                    }
+                }
+                Some((label.as_str(), *turn, n))
             });
         let found = matches.next()?;
+        if self.events.contains_key(found.0) {
+            return matches.next().is_none().then_some(found);
+        }
         if self.grounded {
             let evidence = &self.accepted[found.0].1;
             // Require a majority on both sides. Repetition is one clue.
@@ -362,6 +400,16 @@ impl Local {
     pub fn check_name_direction(&mut self) {
         self.name_slot();
         self.meanings.as_mut().unwrap().check_direction = true;
+    }
+    /// Learn transformations from reviewed complete observations for this trial.
+    pub fn event_school(&mut self, lessons: &str) -> bool {
+        let mut school = event::School::default();
+        if lessons.is_empty() || !lessons.lines().all(|line| school.learn(line)) {
+            return false;
+        }
+        self.check_name_direction();
+        self.meanings.as_mut().unwrap().school = Some(school);
+        true
     }
     /// Inspect the same projection before the turn commits.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {

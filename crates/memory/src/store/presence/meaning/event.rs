@@ -1,0 +1,364 @@
+//! Offline review experiment, #85. Directional arguments are inspired by
+//! Joachim Lambek, The Mathematics of Sentence Structure (1958), §§2–3,
+//! https://doi.org/10.1080/00029890.1958.11989160. The inflection votes,
+//! passive alignment and abstention tests are Clanker's own experiment.
+//! Only the complete visitor statement can supply the reported roles.
+use super::*;
+use crate::tagger::closed;
+
+#[derive(Default)]
+pub(super) struct School {
+    // Each distinct action supplies at most one vote per suffix change.
+    changes: BTreeMap<Pair, BTreeSet<String>>,
+}
+
+fn words(s: &str) -> Vec<String> {
+    s.split(|c: char| !c.is_alphabetic() && c != '\'')
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+impl School {
+    // Reviewed parallel observations keep both participants constant. No
+    // unreduced lesson or answer survives. Suffix changes are hypotheses,
+    // never proof of a tense or a standalone word's grammatical category.
+    pub(super) fn learn(&mut self, line: &str) -> bool {
+        let mut forms = Vec::new();
+        for s in line.split('\t') {
+            if !single_affirmative(s)
+                || !s.ends_with('.')
+                || !s[..s.len() - 1]
+                    .chars()
+                    .all(|c| c.is_ascii_alphabetic() || c == ' ')
+            {
+                return false;
+            }
+            forms.push(words(s));
+        }
+        let [simple, past, ongoing, passive] = forms.as_slice() else {
+            return false;
+        };
+        let [a, action, b] = simple.as_slice() else {
+            return false;
+        };
+        let [c, earlier, d] = past.as_slice() else {
+            return false;
+        };
+        let [e, is, doing, f] = ongoing.as_slice() else {
+            return false;
+        };
+        let [g, was, done, by, h] = passive.as_slice() else {
+            return false;
+        };
+        if a == b
+            || (a, a, a, b, b, b) != (c, e, h, d, f, g)
+            || is != "is"
+            || was != "was"
+            || by != "by"
+            || [a, b, action, earlier, doing, done]
+                .iter()
+                .any(|w| closed(w).is_some())
+        {
+            return false;
+        }
+        let mut changes = Vec::new();
+        for form in [action, earlier, done] {
+            let prefix = form
+                .bytes()
+                .zip(doing.bytes())
+                .take_while(|(x, y)| x == y)
+                .count();
+            if prefix < 3 {
+                return false;
+            }
+            changes.push((form[prefix..].to_owned(), doing[prefix..].to_owned()));
+        }
+        for change in changes {
+            self.changes
+                .entry(change)
+                .or_default()
+                .insert(action.clone());
+        }
+        true
+    }
+
+    fn corresponds(&self, from: &str, to: &str) -> bool {
+        from == to
+            || self.changes.iter().any(|((before, after), votes)| {
+                votes.len() >= 2
+                    && from
+                        .strip_suffix(before)
+                        .is_some_and(|stem| stem.len() >= 3 && to.strip_suffix(after) == Some(stem))
+            })
+    }
+    fn finite(&self, w: &str) -> bool {
+        self.changes.iter().any(|((suffix, _), votes)| {
+            votes.len() >= 2
+                && !suffix.is_empty()
+                && w.strip_suffix(suffix).is_some_and(|stem| stem.len() >= 3)
+        })
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct Event {
+    actor: String,
+    pub(super) action: String,
+    affected: String,
+    indirect: Option<String>,
+}
+
+fn nominal(w: &str) -> bool {
+    closed(w).is_none() && !w.ends_with("ly")
+}
+
+fn head(ws: &[String]) -> Option<&String> {
+    ws.iter()
+        .skip_while(|s| closed(s) == Some(Part::Marker))
+        .take_while(|s| nominal(s))
+        .last()
+}
+
+fn prior(ws: &[String]) -> Option<&String> {
+    ws.iter()
+        .rev()
+        .find(|s| !s.ends_with("ly"))
+        .filter(|s| nominal(s))
+}
+
+fn indirect(ws: &[String]) -> Option<&String> {
+    ws.iter().enumerate().find_map(|(i, w)| {
+        if !matches!(w.as_str(), "to" | "for") {
+            return None;
+        }
+        let tail = &ws[i + 1..];
+        if tail
+            .first()
+            .is_some_and(|v| closed(v) == Some(Part::Marker))
+        {
+            head(tail)
+        } else {
+            None
+        }
+    })
+}
+
+impl Event {
+    // The complement after a demonstrative can express a complete event.
+    // A preposed adjunct may precede the main clause. Do not read across
+    // punctuation, alternative actors or a second independent assertion.
+    pub(super) fn read(text: &str, school: &School) -> Option<Option<Self>> {
+        let tokens = words(text);
+        let at = tokens.iter().position(|w| w == "that")?;
+        if at < 2 || closed(&tokens[at - 1]).is_some() || closed(&tokens[at - 2]).is_some() {
+            return None;
+        }
+        let parse = || {
+            if text.contains([';', ':', '—', '(', ')']) || text.matches(',').count() > 1 {
+                return None;
+            }
+            let clause;
+            let ws = if let Some((_, body)) = text.split_once(',') {
+                clause = words(body);
+                &clause[..]
+            } else {
+                &tokens[at + 1..]
+            };
+            if ws.iter().any(|w| {
+                matches!(
+                    w.as_str(),
+                    "and" | "or" | "if" | "might" | "could" | "would"
+                )
+            }) {
+                return None;
+            }
+            if let Some(i) = ws
+                .iter()
+                .position(|w| matches!(w.as_str(), "is" | "are" | "was" | "were"))
+            {
+                let action = ws.get(i + 1)?;
+                let by = ws.iter().position(|w| w == "by")?;
+                if by <= i + 1 || !school.finite(action) {
+                    return None;
+                }
+                return Some(Self {
+                    actor: head(&ws[by + 1..])?.clone(),
+                    action: action.clone(),
+                    affected: prior(&ws[..i])?.clone(),
+                    indirect: None,
+                });
+            }
+            for (i, action) in ws.iter().enumerate() {
+                if !school.finite(action) || closed(action).is_some() {
+                    continue;
+                }
+                let Some(actor) = prior(&ws[..i]) else {
+                    continue;
+                };
+                let mut tail = &ws[i + 1..];
+                if tail.first().is_some_and(|w| closed(w) == Some(Part::Link)) {
+                    tail = &tail[1..];
+                }
+                let affected = head(tail)?;
+                return Some(Self {
+                    actor: actor.clone(),
+                    action: action.clone(),
+                    affected: affected.clone(),
+                    indirect: indirect(tail).cloned(),
+                });
+            }
+            None
+        };
+        Some(parse())
+    }
+
+    pub(super) fn supports(&self, question: &str, school: &School) -> bool {
+        let ws = words(question);
+        let mut actions = ws
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| school.corresponds(&self.action, w));
+        let Some((i, _)) = actions.next() else {
+            return false;
+        };
+        if actions.next().is_some()
+            || self.actor == self.affected
+            || ws.iter().any(|w| {
+                matches!(
+                    w.as_str(),
+                    "and" | "or" | "if" | "might" | "could" | "wouldn't"
+                )
+            })
+        {
+            return false;
+        }
+        let mut tail = &ws[i + 1..];
+        if tail.first().is_some_and(|w| closed(w) == Some(Part::Link)) {
+            tail = &tail[1..];
+        }
+        prior(&ws[..i]) == Some(&self.actor)
+            && head(tail) == Some(&self.affected)
+            && self
+                .indirect
+                .as_ref()
+                .is_none_or(|other| indirect(tail) == Some(other))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCHOOL: &str = include_str!("../../../../../../tools/event_forms.tsv");
+
+    #[test]
+    fn distinct_actions_required_and_invalid_lessons_are_atomic() {
+        let mut school = School::default();
+        let first = SCHOOL.lines().next().unwrap();
+        for _ in 0..16 {
+            assert!(school.learn(first));
+        }
+        assert!(!school.corresponds("prints", "printing"));
+        for invalid in [
+            first.replace("Theo was", "Mara was"),
+            first.replace("helped", "hid"),
+            first.replace("helps", "never helps"),
+            first.replace("Mara.", "Mara"),
+        ] {
+            assert!(!school.learn(&invalid));
+        }
+        assert!(school.learn(SCHOOL.lines().nth(1).unwrap()));
+        assert!(school.corresponds("prints", "printing"));
+        assert!(!school.corresponds("prints", "painting"));
+    }
+
+    #[test]
+    fn transfer_to_unseen_actions_preserves_both_directions() {
+        let mut school = School::default();
+        assert!(SCHOOL.lines().all(|line| school.learn(line)));
+        for (action, past, doing) in [
+            ("pulls", "pulled", "pulling"),
+            ("lifts", "lifted", "lifting"),
+            ("moves", "moved", "moving"),
+            ("carries", "carried", "carrying"),
+        ] {
+            for (a, b) in [
+                ("guide", "sailor"),
+                ("sailor", "guide"),
+                ("child", "parent"),
+                ("parent", "child"),
+            ] {
+                for report in [
+                    format!("A quelt means that the {a} {action} the {b}."),
+                    format!("A quelt means that the {a} {past} the {b}."),
+                    format!("A quelt means that the {b} was {past} by the {a}."),
+                ] {
+                    let event = Event::read(&report, &school).unwrap().unwrap();
+                    assert!(
+                        event.supports(
+                            &format!("What do you call the {a} {doing} the {b}?"),
+                            &school
+                        ),
+                        "{report}"
+                    );
+                    assert!(!event.supports(
+                        &format!("What do you call the {b} {doing} the {a}?"),
+                        &school
+                    ));
+                    assert!(!event.supports(
+                        &format!(
+                            "What do you call the {a} {doing} the {b} or the {b} {doing} the {a}?"
+                        ),
+                        &school
+                    ));
+                    assert!(!event.supports(
+                        &format!("What do you call the {a} hiding the {b}?"),
+                        &school
+                    ));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn labels_compete_after_alignment_and_revisions_rebind() {
+        let mut local = Local::default();
+        assert!(local.event_school(SCHOOL));
+        assert!(!local.event_school("invalid"));
+        let m = local.meanings.as_mut().unwrap();
+        for (i, noun) in ["book", "shoe"].iter().enumerate() {
+            assert!(m.lesson(
+                i as u64,
+                &format!("Which glorp fits the {noun}?"),
+                &format!("Which dye fits the {noun}?")
+            ));
+        }
+        let q = "Which glorp fits a captain handing a map to the scout?";
+        let rev = "Which glorp fits a scout handing a map to the captain?";
+        m.observe("A palvek means that a captain hands a map to the scout.");
+        assert!(m.review("palvek", 1, 1, true));
+        m.observe("A corlen means that a scout hands a map to the captain.");
+        assert!(m.review("corlen", 2, 1, true));
+        assert_eq!(m.identify(q).unwrap().0, "palvek");
+        assert_eq!(m.identify(rev).unwrap().0, "corlen");
+        for bad in [
+            "Which glorp fits a captain handing a map to the farmer?",
+            "Which glorp fits a captain handing a rope to the scout?",
+            "Which glorp fits a captain not handing a map to the scout?",
+            "Which glorp fits a captain handing a map?",
+        ] {
+            assert!(m.identify(bad).is_none(), "{bad}");
+        }
+        m.observe("A palvek means that a scout hands a map to the captain.");
+        assert!(m.identify(q).is_none());
+        assert!(m.review("palvek", 3, 2, true));
+        assert!(m.identify(rev).is_none());
+        assert!(m.review("palvek", 3, 3, false));
+        assert!(m.review("palvek", 3, 4, true));
+        assert!(m.identify(q).is_none());
+        assert!(m.identify(rev).is_none());
+        assert!(m.review("corlen", 2, 2, false));
+        assert_eq!(m.identify(rev).unwrap().0, "palvek");
+    }
+}

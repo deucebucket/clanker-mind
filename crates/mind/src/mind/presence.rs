@@ -35,6 +35,10 @@ impl Presence {
     pub fn check_name_direction(&mut self) {
         self.local.as_mut().unwrap().check_name_direction();
     }
+    /// Keep reviewed verb transformations in this presence only.
+    pub fn event_school(&mut self, lessons: &str) -> bool {
+        self.local.as_mut().unwrap().event_school(lessons)
+    }
     /// Compare different requests about the same subject in an offline trial.
     pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
         self.local
