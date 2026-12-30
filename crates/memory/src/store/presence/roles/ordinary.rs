@@ -6,6 +6,7 @@ use crate::tagger::closed;
 #[derive(Default)]
 pub(super) struct School {
     links: BTreeSet<String>,
+    shifts: BTreeMap<(String, String), BTreeSet<String>>,
     past: BTreeMap<String, String>,
     votes: BTreeMap<(String, Option<String>), [BTreeSet<String>; 2]>,
 }
@@ -33,7 +34,8 @@ impl Details {
     }
 }
 type Report = (Key, String, Option<String>, Details);
-struct Request {
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct Request {
     scope: Option<String>,
     modifiers: BTreeSet<String>,
     form: (String, Option<String>),
@@ -41,6 +43,14 @@ struct Request {
     known: String,
 }
 impl School {
+    fn shift(&self, text: &str) -> Option<((String, String), String)> {
+        let mut words = tokens(text, '?')?;
+        let scope = self.scope(&mut words)??;
+        let [a, b] = words.as_slice() else {
+            return None;
+        };
+        Some(((a.clone(), b.clone()), scope))
+    }
     fn request(&self, text: &str) -> Option<Request> {
         let mut words = tokens(text, '?')?;
         let scope = self.scope(&mut words)?;
@@ -265,12 +275,34 @@ impl School {
 }
 
 impl Roles {
+    fn resolve_request(&self, text: &str) -> Option<Request> {
+        let school = self.ordinary.as_ref()?;
+        if let Some(q) = school.request(text) {
+            return Some(q);
+        }
+        let mut q = self.question.clone()?;
+        let (prefix, scope) = school.shift(text)?;
+        if school.shifts.get(&prefix)?.len() < 2 {
+            return None;
+        }
+        q.scope = Some(scope);
+        Some(q)
+    }
+    pub(super) fn next_question(&self, text: &str) -> Option<Request> {
+        if self.ordinary.as_ref()?.shifts.is_empty() {
+            return None;
+        }
+        let q = self.resolve_request(text)?;
+        q.scope.as_ref()?;
+        self.ordinary_answer(text)?;
+        Some(q)
+    }
     pub(in super::super) fn ordinary_answer(
         &self,
         question: &str,
     ) -> Option<(&str, u64, usize, &str)> {
         let school = self.ordinary.as_ref()?;
-        let q = school.request(question)?;
+        let q = self.resolve_request(question)?;
         let counts = school.votes.get(&q.form)?;
         let (want_actor, n) = match (counts[0].len(), counts[1].len()) {
             (n, 0) if n >= 2 => (true, n),
@@ -332,6 +364,43 @@ impl Local {
             return false;
         }
         school.links = links;
+        true
+    }
+    /// Compare an abbreviated question to its full reading. Only a
+    /// scope replacement preserving all other slots teaches the cue.
+    pub fn scope_questions(&mut self, examples: &str) -> bool {
+        let Some(school) = self.roles.ordinary.as_mut() else {
+            return false;
+        };
+        if self.roles.turn != 0 || school.links.is_empty() {
+            return false;
+        }
+        let mut shifts = BTreeMap::<_, BTreeSet<_>>::new();
+        for line in examples.lines() {
+            let parts: Vec<_> = line.split('\t').collect();
+            let [before, short, full] = parts.as_slice() else {
+                return false;
+            };
+            let (Some(mut q), Some((prefix, scope)), Some(goal)) = (
+                school.request(before),
+                school.shift(short),
+                school.request(full),
+            ) else {
+                return false;
+            };
+            if !school.votes.contains_key(&q.form) || q.scope.is_none() || q.scope == goal.scope {
+                return false;
+            }
+            q.scope = Some(scope);
+            if q != goal {
+                return false;
+            }
+            shifts.entry(prefix).or_default().insert(q.action);
+        }
+        if shifts.is_empty() {
+            return false;
+        }
+        school.shifts = shifts;
         true
     }
     /// This source is a visitor report, with no implication of verification.
@@ -539,6 +608,47 @@ mod tests {
             hear(&mut l, "Actually, the teacher greeted the chef after work.");
             assert_eq!(l.roles.revisions[&key][0].resolved, Some(5));
             assert_eq!(l.ordinary_argument(q), Some(("teacher", 5, 4)));
+        }
+    }
+    #[test]
+    fn scope_cues_need_distinct_actions_and_a_live_unambiguous_question() {
+        let shifts = include_str!("../../../../../../tools/scope_questions.tsv");
+        let mut l = detailed();
+        assert!(!l.scope_questions(&shifts.replace(
+            "Who guided the guest inside",
+            "Who guided the student inside"
+        )));
+        let first = "Who welcomed the teacher before lunch?";
+        let short = "How about after lunch?";
+        for train in [
+            shifts.to_string(),
+            format!("{}\n", shifts.lines().next().unwrap()).repeat(8),
+        ] {
+            let mut l = detailed();
+            assert!(l.scope_questions(&train));
+            hear(
+                &mut l,
+                "The photographer welcomed the teacher before lunch.",
+            );
+            hear(&mut l, "The drummer welcomed the teacher after lunch.");
+            assert_eq!(l.ordinary_argument(short), None);
+            hear(&mut l, first);
+            if train != shifts {
+                assert_eq!(l.ordinary_argument(short), None);
+                continue;
+            }
+            assert_eq!(l.ordinary_argument(short), Some(("drummer", 2, 4)));
+            hear(&mut l, short);
+            assert_eq!(
+                l.ordinary_argument("What about before lunch?"),
+                Some(("photographer", 1, 4))
+            );
+            hear(&mut l, "What about before breakfast?");
+            assert_eq!(l.ordinary_argument(short), None);
+            hear(&mut l, first);
+            hear(&mut l, "The concert started late.");
+            assert_eq!(l.ordinary_argument(short), None);
+            assert!(!l.scope_questions(shifts));
         }
     }
 }

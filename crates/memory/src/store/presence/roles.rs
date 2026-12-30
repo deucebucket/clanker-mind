@@ -31,6 +31,7 @@ pub struct Suspension {
 pub(super) struct Roles {
     pub enabled: bool,
     ordinary: Option<ordinary::School>,
+    question: Option<ordinary::Request>,
     pub(super) forms: PastForms,
     turn: u64,
     touched: BTreeMap<Key, u64>,
@@ -348,6 +349,9 @@ impl Roles {
                     });
             }
         }
+        // Retain only a successful scoped question's slots. Any other
+        // turn cuts the chain, including an unresolved reference.
+        self.question = self.next_question(text);
         if p.question || crate::boundary(text) != crate::Boundary::Closed {
             return;
         }

@@ -196,6 +196,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 include_str!("../../../tools/ordinary_modifiers.tsv").trim()
             )));
         }
+        if args.iter().any(|s| s == "--scope-questions") {
+            assert!(chat.scope_questions(include_str!("../../../tools/scope_questions.tsv")));
+        }
         chat
     };
     let mut chat = fresh(&m);

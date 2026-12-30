@@ -75,6 +75,12 @@ impl Presence {
             .as_mut()
             .is_some_and(|l| l.report_details(rotations))
     }
+    /// Learn scope changes in frozen question trials.
+    pub fn scope_questions(&mut self, examples: &str) -> bool {
+        self.local
+            .as_mut()
+            .is_some_and(|l| l.scope_questions(examples))
+    }
     /// Inspect a local participant without treating the report as a reviewed fact.
     pub fn ordinary_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.local.as_ref()?.ordinary_argument(question)
