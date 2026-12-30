@@ -47,8 +47,24 @@ def cases():
             yield term,context,people,expected,source,start+extra+[question]
 
 
+def interruptions():
+    rows = [line.split('\t') for line in (ROOT/'event_interruptions.tsv').read_text().splitlines()]
+    assert len(rows) == len({row[0] for row in rows}) == 20
+    for label,report,aside,question,answer in rows:
+        assert report.endswith('.') and aside.endswith('.') and question.endswith('?')
+        a,verb,det,b = report.split()[1:5]
+        assert det=='the' and a!=b and label not in words(report+' '+aside+' '+question)
+        people={a,b.rstrip('.')}
+        assert not words(question) & people and (answer == '-' or answer in people)
+        expected = None if answer == '-' else answer
+        yield label, 'aside' if expected else 'unsafe', people, expected, 1 if expected else 0, [
+            f"A {label} means that {report[0].lower()}{report[1:]}",
+            f"@review\t{label}\t1\t1\ttrue",aside,question]
+
+
 def main(binary,bank,engine,*options):
-    rows = list(cases())
+    rows = list(interruptions() if '--interruptions' in options else cases())
+    options = [o for o in options if o!='--interruptions']
     before = snapshot(Path(bank))
     assert before
     env = dict(os.environ,CLANKER_NAMING_CONTRASTS=str(ROOT/'naming_contrasts.tsv'),
