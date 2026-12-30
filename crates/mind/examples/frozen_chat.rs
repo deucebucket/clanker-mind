@@ -440,7 +440,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .collect();
             if args.iter().any(|a| a == "--requirements") {
                 let proof = chat.choice_proof().unwrap_or_default();
-                println!("{pair:?}\t{said:?}\t{pool:?}\t{proof:?}");
+                if args.iter().any(|a| a == "--choice-gaps") {
+                    println!(
+                        "{pair:?}\t{said:?}\t{pool:?}\t{proof:?}\t{:?}",
+                        chat.choice_gaps()
+                    );
+                } else {
+                    println!("{pair:?}\t{said:?}\t{pool:?}\t{proof:?}");
+                }
             } else {
                 println!("{pair:?}\t{said:?}\t{pool:?}");
             }

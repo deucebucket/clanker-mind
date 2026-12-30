@@ -137,8 +137,16 @@ impl Presence {
     pub fn track_requirements(&mut self) {
         self.local.as_mut().unwrap().track_requirements();
     }
+    /// Unresolved option, resource (empty for an unknown requirement)
+    /// and source turn, only for the current request.
+    pub fn choice_gaps(&self) -> Vec<(&str, &str, u64)> {
+        self.local
+            .as_ref()
+            .map(|l| l.choice_gaps())
+            .unwrap_or_default()
+    }
     /// Inspect the support for a provisional option.
-    pub fn choice_proof(&self) -> Option<(&str, u64, [u64; 4])> {
+    pub fn choice_proof(&self) -> Option<(&str, u64, Vec<u64>)> {
         self.local.as_ref()?.choice_proof()
     }
     /// Feed resolved earlier alternatives to the existing word pull in a frozen trial.

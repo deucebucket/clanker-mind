@@ -53,7 +53,7 @@ def run(binary,bank,engine,*flags):
     counts=defaultdict(Counter)
     for kind,turns,heads,target in rows:
         for turn in turns:
-            pair,said,pool,proof=map(ast.literal_eval,next(lines).split('\t'))
+            pair,said,pool,proof,*extra=map(ast.literal_eval,next(lines).split('\t'))
             assert said==max(reversed(pool),key=lambda d:d[1],default=('',0,[]))[0]
             for _,score,parts in pool:
                 assert len(parts)==14 and abs(sum(v for _,v in parts)-score)<1e-7
@@ -62,6 +62,20 @@ def run(binary,bank,engine,*flags):
             assert pair==(*heads,1) and source==1
             assert len(events)==6 and events[::2]==[2,2,2]
             assert sorted(events[1::2])==([3,4,4] if kind=='corrected' else [3,3,3])
+        if '--choice-gaps' in flags:
+            gaps,=extra
+            if kind=='partial':
+                last=turns[1].split(' and ')[-1].removesuffix('.')
+                available=turns[2].split('.')[0].split('have ')[-1]
+                missing_head=turns[1].split(' we need ')[1].split()[-1]
+                assert last!=available and gaps==[(missing_head,last.replace(' ',':'),2)],(turns,gaps)
+            elif kind=='unsupported':
+                missing_head=turns[1].split(' for the ')[-1].split('.')[0]
+                assert gaps==[(next(h for h in heads if h!=missing_head),'',1)],(turns,gaps)
+            elif kind=='contradiction':
+                assert len(gaps)==1 and gaps[0][1]==turns[2].split('no ')[1].split('.')[0],(turns,gaps)
+            else:
+                assert not gaps,(turns,gaps)
         words=set(re.findall('[a-z]+',said.lower()))
         counts[kind].update(n=1,pair=pair==(*heads,1),supported=bool(selected and selected==target),
             wrong=bool(selected and selected!=target),available=any(d[0].lower()==target for d in pool),

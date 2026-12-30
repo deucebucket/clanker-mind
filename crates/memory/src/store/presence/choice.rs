@@ -278,9 +278,18 @@ impl super::Local {
             c.decision.get_or_insert_with(Default::default);
         }
     }
-    /// Offer turn followed by left requirement, left availability,
-    /// right requirement and right availability turns.
-    pub fn choice_proof(&self) -> Option<(&str, u64, [u64; 4])> {
+    /// Unresolved option, resource (empty for an unknown requirement)
+    /// and source turn, only for the current request.
+    pub fn choice_gaps(&self) -> Vec<(&str, &str, u64)> {
+        self.choices
+            .as_ref()
+            .and_then(|s| s.decision.as_ref())
+            .map(|d| d.gaps())
+            .unwrap_or_default()
+    }
+    /// Offer turn followed by requirement and availability turns for each
+    /// resource in key order, left option first.
+    pub fn choice_proof(&self) -> Option<(&str, u64, Vec<u64>)> {
         self.choices.as_ref()?.decision.as_ref()?.proof()
     }
     /// In the frozen comparison, give referenced options the same pull
