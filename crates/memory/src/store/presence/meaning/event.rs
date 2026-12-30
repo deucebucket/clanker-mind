@@ -275,7 +275,7 @@ fn anchors(ws: &[String], school: &School, label: Option<&str>) -> Option<BTreeS
         }
         let mut tail = ws[i + 1..]
             .iter()
-            .skip_while(|w| closed(w) == Some(Part::Marker));
+            .skip_while(|w| closed(w) == Some(Part::Marker) && Some(w.as_str()) != label);
         let first = tail.next()?;
         // A question may refer to the labelled event itself.
         if link == "during" && Some(first.as_str()) == label {

@@ -51,6 +51,10 @@ impl Presence {
     pub fn support_action_forms(&mut self, data: &str) -> bool {
         self.local.as_mut().unwrap().support_action_forms(data)
     }
+    /// Keep a reviewed event available for indirect questions in this presence.
+    pub fn follow_reviewed_events(&mut self) {
+        self.local.as_mut().unwrap().follow_reviewed_events();
+    }
     /// Inspect a single event participant before the visitor turn commits.
     pub fn reviewed_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.local.as_ref()?.reviewed_argument(question)

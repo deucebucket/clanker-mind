@@ -101,6 +101,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "invalid argument contrasts"
                 );
             }
+            if args.iter().any(|s| s == "--follow-events") {
+                chat.follow_reviewed_events();
+            }
             if let Some(data) = &spellings {
                 assert!(
                     chat.support_action_forms(data),

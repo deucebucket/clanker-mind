@@ -6,6 +6,8 @@ mod event;
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
     arguments: Option<event::arguments::Arguments>,
+    follow_events: bool,
+    focused: Option<String>,
     spelling_support: Option<event::School>,
     school: Option<event::School>,
     targets: Option<event::Targets>,
@@ -141,12 +143,65 @@ fn scopes(text: &str) -> BTreeSet<Pair> {
 }
 
 impl Meanings {
+    fn keep_focus(&self, text: &str, eligible: bool) -> bool {
+        let Some(label) = self.focused.as_ref() else {
+            return false;
+        };
+        if !eligible {
+            return false;
+        }
+        if text.trim_end().ends_with('?') {
+            return self.project_argument(text).is_some();
+        }
+        let (Some(lessons), Some(school), Some(Some(event)), Some((_, evidence))) = (
+            &self.arguments,
+            &self.school,
+            self.events.get(label),
+            self.accepted.get(label),
+        ) else {
+            return false;
+        };
+        text.trim_end().ends_with('.')
+            && !text.contains('?')
+            && !lessons.competes(school, text, &event.action)
+            && !tokenize(text).any(|w| evidence.contains(&w) || self.accepted.contains_key(&w))
+    }
+
+    fn project_argument(&self, question: &str) -> Option<(&str, u64, usize, &str)> {
+        let lessons = self.arguments.as_ref()?;
+        let mentioned: BTreeSet<_> = tokenize(question)
+            .filter(|w| self.accepted.contains_key(w))
+            .collect();
+        let indirect = lessons.reference(question);
+        let (label, marker) = match mentioned.len() {
+            1 if !self.follow_events || indirect.is_none() => {
+                let name = mentioned.first()?;
+                (name, name)
+            }
+            0 if self.follow_events && self.events.len() == 1 => {
+                (self.focused.as_ref()?, indirect.as_ref()?)
+            }
+            _ => return None,
+        };
+        let event = self.events.get(label)?.as_ref()?;
+        let (source, evidence) = self.accepted.get(label)?;
+        let (word, n) =
+            lessons.project(self.school.as_ref()?, event, marker, question, evidence)?;
+        if !evidence.contains(word) || tokenize(question).any(|w| w == word) {
+            return None;
+        }
+        Some((word, *source, n, &event.action))
+    }
+
     pub(super) fn observe(&mut self, text: &str) {
         self.turn += 1;
         self.latest.clear();
         self.pending_roles.clear();
         self.pending_event = None;
         let eligible = single_affirmative(text);
+        if self.focused.is_some() && !self.keep_focus(text, eligible) {
+            self.focused = None;
+        }
         if eligible && text.trim_end().ends_with('?') {
             return;
         }
@@ -220,6 +275,12 @@ impl Meanings {
             self.accepted.remove(term);
             self.roles.remove(term);
             self.events.remove(term);
+        }
+        if self.follow_events {
+            self.focused = (accept
+                && self.events.len() == 1
+                && self.events.get(term).is_some_and(Option::is_some))
+            .then(|| term.to_owned());
         }
         self.revisions.insert(term.into(), revision);
         true
@@ -468,24 +529,16 @@ impl Local {
         m.spelling_support = Some(school);
         true
     }
+    /// Track one reviewed event across compatible turns in this presence.
+    pub fn follow_reviewed_events(&mut self) {
+        self.meanings
+            .get_or_insert_with(Meanings::default)
+            .follow_events = true;
+    }
     /// A single projected participant, its source turn and distinct votes.
     pub fn reviewed_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
-        let m = self.meanings.as_ref()?;
-        let lessons = m.arguments.as_ref()?;
-        let mentioned: BTreeSet<_> = tokenize(question)
-            .filter(|w| m.accepted.contains_key(w))
-            .collect();
-        if mentioned.len() != 1 {
-            return None;
-        }
-        let label = mentioned.first()?;
-        let event = m.events.get(label)?.as_ref()?;
-        let (source, evidence) = m.accepted.get(label)?;
-        let (word, n) = lessons.project(m.school.as_ref()?, event, label, question, evidence)?;
-        if !evidence.contains(word) || tokenize(question).any(|w| w == word) {
-            return None;
-        }
-        Some((word, *source, n))
+        let (word, turn, votes, _) = self.meanings.as_ref()?.project_argument(question)?;
+        Some((word, turn, votes))
     }
     /// Inspect the same projection before the turn commits.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
@@ -508,11 +561,8 @@ impl MemoryStore {
     /// Credit a verified local binding by the information of its action,
     /// discounted by the number of distinct structural observations.
     pub fn argument_proposal(&self, question: &str) -> Option<(String, f64, Option<f64>)> {
-        let local = self.local.as_ref()?;
-        let (word, _, votes) = local.reviewed_argument(question)?;
-        let m = local.meanings.as_ref()?;
-        let label = tokenize(question).find(|w| m.events.contains_key(w))?;
-        let action = &m.events.get(&label)?.as_ref()?.action;
+        let m = self.local.as_ref()?.meanings.as_ref()?;
+        let (word, _, votes, action) = m.project_argument(question)?;
         let reliability = votes as f64 / (votes as f64 + 1.);
         let information = self
             .action_information(action)

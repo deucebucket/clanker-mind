@@ -142,6 +142,33 @@ impl Arguments {
         (!result.votes.is_empty()).then_some(result)
     }
 
+    // Only a demonstrative modifying a learned event classifier can stand
+    // in the label position. A topic word or bare pronoun cannot select it.
+    pub(in super::super) fn reference(&self, question: &str) -> Option<String> {
+        let ws = words(question);
+        let mut candidates = ws.windows(2).filter(|pair| {
+            matches!(pair[0].as_str(), "this" | "that")
+                && self
+                    .classifiers
+                    .get(&pair[1])
+                    .is_some_and(|votes| votes.len() >= 2)
+        });
+        let pair = candidates.next()?;
+        if candidates.next().is_some() {
+            return None;
+        }
+        Some(pair[0].clone())
+    }
+
+    // Do not keep a conversational pointer across a competing event.
+    pub(in super::super) fn competes(&self, school: &School, text: &str, action: &str) -> bool {
+        words(text).iter().any(|w| {
+            self.classifiers.contains_key(w)
+                || school.corresponds(action, w)
+                || (nominal(w) && school.finite(w))
+        })
+    }
+
     pub(in super::super) fn project<'a>(
         &self,
         school: &School,
@@ -193,6 +220,84 @@ mod tests {
     fn introduce(l: &mut Local, s: &str, turn: u64) {
         l.meanings.as_mut().unwrap().observe(s);
         assert!(l.review_meaning("pelva", turn, turn, true));
+    }
+
+    #[test]
+    fn indirect_role_uses_current_report_and_stops_at_a_competing_event() {
+        for verb in ["guided", "escorted", "filmed", "greeted"] {
+            for (a, b) in [("artist", "writer"), ("writer", "artist")] {
+                let mut l = local();
+                let report = format!("A pelva means that the {a} {verb} the {b} before dinner.");
+                let reverse = format!("A pelva means that the {b} {verb} the {a} before dinner.");
+                let indirect = format!("Who was {verb} in that event?");
+                introduce(&mut l, &report, 1);
+                assert!(l.reviewed_argument(&indirect).is_none());
+                let mut l = local();
+                l.follow_reviewed_events();
+                introduce(&mut l, &report, 1);
+                for marker in ["this", "that"] {
+                    for link in ["at", "in", "during"] {
+                        let q = format!("Who {verb} someone {link} {marker} event?");
+                        assert_eq!(
+                            l.reviewed_argument(&q).map(|v| (v.0, v.1)),
+                            Some((a, 1)),
+                            "{q}"
+                        );
+                        let q = format!("Who was {verb} {link} {marker} event?");
+                        assert_eq!(l.reviewed_argument(&q).map(|v| v.0), Some(b), "{q}");
+                    }
+                }
+                for q in [
+                    format!("Who was {verb} in that city?"),
+                    format!("Who was {verb} during that event after dinner?"),
+                    format!("Who was {verb} in some event?"),
+                    format!("Who was {verb} in this event and that event?"),
+                    format!("Who was {verb} there?"),
+                ] {
+                    assert!(l.reviewed_argument(&q).is_none(), "{q}");
+                }
+                l.meanings.as_mut().unwrap().observe(&indirect);
+                assert_eq!(l.reviewed_argument(&indirect).unwrap().0, b);
+                l.meanings.as_mut().unwrap().observe("The room was warm.");
+                assert_eq!(l.reviewed_argument(&indirect).unwrap().0, b);
+                introduce(&mut l, &reverse, 4);
+                assert!(!l.review_meaning("pelva", 1, 1, true));
+                assert_eq!(
+                    l.reviewed_argument(&indirect).map(|v| (v.0, v.1)),
+                    Some((a, 4))
+                );
+                assert!(l.review_meaning("pelva", 4, 5, false));
+                assert!(l.reviewed_argument(&indirect).is_none());
+                for interruption in [
+                    "What if it was different?",
+                    "A new event began.",
+                    "The nurse helped the child.",
+                    "Maybe tomorrow",
+                    "Nobody arrived.",
+                ] {
+                    let mut l = local();
+                    l.follow_reviewed_events();
+                    introduce(&mut l, &report, 1);
+                    l.meanings.as_mut().unwrap().observe(interruption);
+                    assert_eq!(l.reviewed_argument(&indirect), None, "{interruption}");
+                }
+                let mut l = local();
+                l.follow_reviewed_events();
+                introduce(&mut l, &report, 1);
+                l.meanings
+                    .as_mut()
+                    .unwrap()
+                    .observe(&reverse.replace("pelva", "jorne"));
+                assert!(l.review_meaning("jorne", 2, 1, true));
+                assert_eq!(l.reviewed_argument(&indirect), None);
+                assert_eq!(
+                    l.reviewed_argument(&indirect.replace("that", "the pelva"))
+                        .unwrap()
+                        .0,
+                    b
+                );
+            }
+        }
     }
 
     #[test]
