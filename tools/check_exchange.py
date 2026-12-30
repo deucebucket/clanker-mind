@@ -11,7 +11,7 @@ def cases():
                     'Hey hows it going?', 'Hi, how’s it going?', 'Good morning. How do you feel?']:
         for answer in ["I'm fine, but you missed the question.", "I’m doing well.", "I'm good, just resting.",
                        "I feel tired.", "I'm not happy.", "Fine, thanks.", "I am really sad.", "Good."]:
-            for follow in ["I'm alright. How about you?", "I'm well. What about you?", "How are you doing?", "How's it going?"]:
+            for follow in ["I'm doing alright, thanks. How about you?", "I am good, thank you. And you?", "I'm alright. How about you?", "I'm well. What about you?", "How are you doing?", "How's it going?"]:
                 yield 'settled',opening,answer,'How are you?',follow,True
             for other in ["How are you getting there?", "How are you feeling about tomorrow?",
                           "How was your day?", "What kind of work?", "How is your friend?",
@@ -30,7 +30,7 @@ def cases():
 
 def run(binary,bank,engine,*flags):
     rows=list(cases())
-    assert len(rows)==len(set(rows))==726
+    assert len(rows)==len(set(rows))==822
     groups=[[('user',opening),('mind','Hello! How about you?'),('user',answer),
              ('mind','Thanks.'),('user',follow),('draft',candidate)]
             for _,opening,answer,follow,candidate,_ in rows]

@@ -13,6 +13,12 @@ pub enum Function {
     Reciprocal,
     /// First person report or a short answer in context.
     State,
+    /// A social acknowledgment does not introduce another subject.
+    Acknowledgment,
+    /// The speaker flags an outstanding request.
+    Reminder,
+    /// A request to revisit the state or explicit change in period.
+    Reopen,
     /// Marks a contrasting clause.
     Contrast,
     /// Other interrogative.
@@ -48,6 +54,12 @@ fn state(bank: &MemoryStore, words: &[&str], short: bool) -> bool {
         _ => body,
     };
     let [word] = body else { return false };
+    if matches!(
+        *word,
+        "sure" | "certain" | "unsure" | "maybe" | "here" | "there" | "ready" | "sorry"
+    ) {
+        return false;
+    }
     let (support, kinds, against) = bank.state_evidence(word);
     kinds >= 2 && support > against
 }
@@ -55,7 +67,56 @@ fn state(bank: &MemoryStore, words: &[&str], short: bool) -> bool {
 fn interpret(bank: &MemoryStore, segment: &str, q: bool, short: bool) -> Function {
     let lower = segment.to_lowercase().replace('’', "'");
     let words = lower.split_whitespace().collect::<Vec<_>>();
-    match words.as_slice() {
+    let ws = words.as_slice();
+    let uncertain = ws.iter().any(|w| {
+        matches!(
+            *w,
+            "if" | "unless"
+                | "suppose"
+                | "pretend"
+                | "imagine"
+                | "said"
+                | "told"
+                | "wrote"
+                | "asked"
+                | "quoted"
+        )
+    });
+    if uncertain {
+        return Function::Uncertain;
+    }
+    if matches!(
+        ws,
+        ["thanks"] | ["thank", "you"] | ["thanks", "for", "asking"] | ["thanks", "though"]
+    ) {
+        return Function::Acknowledgment;
+    }
+    if matches!(
+        ws,
+        ["you", "didn't" | "didnt" | "never", "answer", ..]
+            | ["you", "missed", "my", "question", ..]
+    ) {
+        return Function::Reminder;
+    }
+    let request = ws.strip_prefix(&["please"]).unwrap_or(ws);
+    let request = match request {
+        ["could" | "can" | "would" | "will", "you", rest @ ..] => rest,
+        other => other,
+    };
+    if matches!(
+        request,
+        ["ask", "me" | "how", .., "again"]
+            | ["check", "in", .., "again"]
+            | ["let's" | "lets", "start", "over"]
+    ) || matches!(
+        ws,
+        ["it's" | "its", "a", "new", "day" | "week"]
+            | ["things", "have", "changed", ..]
+            | ["my", "mood", "has", "changed", ..]
+    ) {
+        return Function::Reopen;
+    }
+    match ws {
         ["hey" | "hello" | "hi" | "hiya"] | ["good", "morning" | "evening" | "afternoon"] => {
             Function::Greeting
         }
@@ -87,8 +148,10 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
         }];
     }
     let mut start = 0;
+    let mut uncertain = false;
     for segment in text.split_inclusive(['.', ',', '?', '!', ';', ':', '—', '\n']) {
         let end = start + segment.len();
+        let first_part = out.len();
         let trimmed = segment
             .trim_end_matches(['.', ',', '?', '!', ';', ':', '—', '\n'])
             .trim();
@@ -133,6 +196,15 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
                     function: interpret(bank, phrase, segment.ends_with('?'), answer),
                 });
             }
+        }
+        for part in &mut out[first_part..] {
+            uncertain |= part.function == Function::Uncertain;
+            if uncertain {
+                part.function = Function::Uncertain;
+            }
+        }
+        if segment.ends_with(['.', '?', '!', '\n']) {
+            uncertain = false;
         }
         start = end;
     }
@@ -181,6 +253,12 @@ impl Exchange {
                 Function::Reciprocal if reported || self.check_in_context => {
                     self.incoming = Some(self.turn);
                     current = true;
+                }
+                Function::Reopen => {
+                    self.answered = None;
+                    self.outgoing = None;
+                    current = false;
+                    reported = false;
                 }
                 Function::Question => current = false,
                 _ => {}
