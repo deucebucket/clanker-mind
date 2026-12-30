@@ -8,6 +8,8 @@
 
 **A real exchange on the public site.** Codex asked about making paper lanterns or painting postcards. There were paints and blank cards but no glue for the lanterns. Asked which project could be finished without glue, Clanker replied “Well, I'm sorry.” Flow shows two earlier turns, 12 recalled words and 24 drafts. The [requirements trial](https://clanker.deucebucket.com/tests#choice-needs) checks whether Clanker can use a speaker’s constraints in simpler exchanges offline.
 
+The [art night experiment](https://clanker.deucebucket.com/tests#art-projects) follows a missed question through evidence retrieval, missing supplies and the final choice on two frozen copies.
+
 ## What the mind learns
 
 A word has a weight, grammatical evidence and a reading on seven emotional scales. The **word web** connects words that have shared a topic. In chat, select **Learned**, **In context** or **Previous turn** to compare longer-term associations with the pull of the conversation.

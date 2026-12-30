@@ -602,10 +602,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <div><b>64 requests</b>Eight pairs of activities, two orders and four ways to present the evidence</div>
       <div><b>128 controls</b>Missing, disputed, withdrawn or insufficient evidence for a single choice</div>
     </div>
+    <h4 id="art-projects">Can we finish a project without glue?</h4>
+    <p>In a <a href="https://github.com/deucebucket/clanker-mind/blob/5292fbe78415953f4af30785715e38c9bddb20f5/README.md">live chat about art night</a>, Clanker apologized. The speaker mentioned a shortage of glue for lanterns. They never said which supplies postcards required.</p>
+    <p>In the offline replay, the reader flagged that missing fact. We supplied the requirements for both projects, then changed the inventory. The project trials below repeat that comparison with eight pairs of activities. Each copy also faced 96 controls, 24 conversations with new wording and another 24 combining different forms.</p>
+    <p>The smaller copy said “I can get.” The larger said “Sure. Let’s go.” Neither asked what postcards required. Once given the rules, both chose postcards, then switched to lanterns when the supplies changed.</p>
+    <details><summary>Why did “Sounds delicious!” beat “muffins”?</summary>
+      <p>After a correction, the larger copy found the evidence for muffins. The comment lost 4.43 points on answering the question but gained 3.41 on how well its words fit together and 1.92 on staying on topic. Across all 14 terms it won by 1.03 points. The voice left the choice unstated.</p>
+      <p>Changing the wording dropped both copies to 6 of 15 exact answers. After we taught the reader those grammatical forms, both scored 15 of 15 on the same test. On fresh combinations they found all 12 answers, but the smaller copy said 10 and the larger said 9. On each copy one supported word never reached the drafts.</p>
+    </details>
     <div class="trial" id="needs-lab" hidden>
       <div class="replay-fields">
         <label>Word bank<select id="needs-bank"><option>Smaller copy</option><option>Larger copy</option></select></label>
-        <label>Trial<select id="needs-run"><option>Original reader</option><option selected>With requirements</option><option>New cases · first run</option><option>Separate owners</option><option>New cases · revised</option><option>Plural forms · before</option><option>Plural forms · after</option></select></label>
+        <label>Trial<select id="needs-run"><option>Original reader</option><option selected>With requirements</option><option>New cases · first run</option><option>Separate owners</option><option>New cases · revised</option><option>Plural forms · before</option><option>Plural forms · after</option><option>Projects · before</option><option>Projects · after</option><option>New projects · first</option><option>New projects · revised</option><option>Combined forms</option></select></label>
       </div>
       <div aria-live="polite">
         <div class="goal"><div>Found both options<strong id="needs-pair"></strong></div><div class="track"><i id="needs-pairbar"></i></div></div>
@@ -1142,7 +1150,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 </main>
 <script>
 (() => {
-  const runs=[[[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 0], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 12], ["Correction", 16, 16, 16, 10]], 128, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 3], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 2], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 3], ["Activities", 4, 4, 4, 4]], 8, 0, 0]], [[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 30], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 14], ["Correction", 16, 16, 16, 12]], 128, 0, 30], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 6], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 3], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 4], ["Activities", 4, 4, 4, 2]], 8, 0, 0]]];
+  const runs=[[[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 0], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 12], ["Correction", 16, 16, 16, 10]], 128, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 3], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 2], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 3], ["Activities", 4, 4, 4, 4]], 8, 0, 0], [[["Two supplies", 16, 0, 0, 0], ["Stock reversed", 16, 0, 0, 0], ["Linked shortage", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 96, 0, 0], [[["Two supplies", 16, 16, 16, 14], ["Stock reversed", 16, 16, 16, 16], ["Linked shortage", 16, 16, 16, 16], ["Correction", 16, 16, 16, 14]], 96, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 0, 0, 0], ["Needs first", 3, 0, 0, 0], ["Stock rephrased", 3, 0, 0, 0], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 3, 3, 3], ["Needs first", 3, 3, 3, 3], ["Stock rephrased", 3, 3, 3, 3], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["Mixed forms", 4, 4, 4, 3], ["Reversed stock", 4, 4, 4, 3], ["Correction", 4, 4, 4, 4]], 12, 0, 0]], [[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 30], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 14], ["Correction", 16, 16, 16, 12]], 128, 0, 30], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 6], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 3], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 4], ["Activities", 4, 4, 4, 2]], 8, 0, 0], [[["Two supplies", 16, 0, 0, 0], ["Stock reversed", 16, 0, 0, 0], ["Linked shortage", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 96, 0, 0], [[["Two supplies", 16, 16, 16, 14], ["Stock reversed", 16, 16, 16, 14], ["Linked shortage", 16, 16, 16, 16], ["Correction", 16, 16, 16, 14]], 96, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 0, 0, 0], ["Needs first", 3, 0, 0, 0], ["Stock rephrased", 3, 0, 0, 0], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["New activities", 3, 3, 3, 3], ["Offer as a question", 3, 3, 3, 3], ["Needs first", 3, 3, 3, 3], ["Stock rephrased", 3, 3, 3, 3], ["Correction", 3, 3, 3, 3]], 9, 0, 0], [[["Mixed forms", 4, 4, 4, 2], ["Reversed stock", 4, 4, 4, 3], ["Correction", 4, 4, 4, 4]], 12, 0, 0]]];
   const get=k=>document.getElementById("needs-"+k);
   function render(){
     const [rows,n,w,m]=runs[get("bank").selectedIndex][get("run").selectedIndex];
@@ -1160,7 +1168,13 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     get("controls").textContent="Across "+n+" controls, the reader proposed an unsupported option "+w+" times. The final reply mentioned an option "+m+" times. A mention alone does not establish a choice.";
   }
   for(const k of ["bank","run"]) get(k).addEventListener("change",render);
-  render();
+  function followLink(){
+    if(location.hash==="#art-projects") get("run").selectedIndex=8;
+    if(location.hash==="#choice-needs") get("run").selectedIndex=1;
+    render();
+  }
+  window.addEventListener("hashchange",followLink);
+  followLink();
   get("lab").hidden=false;
 })();
 (() => {
