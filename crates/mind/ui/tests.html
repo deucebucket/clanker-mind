@@ -99,8 +99,8 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 .return-row i {height:15px;border:1px solid #7396a2;border-radius:3px}
 .return-row .met {background:var(--land);border-color:var(--land)}
 #ordinary-lab th {overflow-wrap:anywhere}
-#ordinary-lab th:last-child {text-align:right}
-#ordinary-control {margin-top:15px}
+#needs-lab th:last-child, #ordinary-lab th:last-child {text-align:right}
+#needs-controls, #ordinary-control {margin-top:15px}
 </style>
 </head>
 <body>
@@ -595,6 +595,31 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Four openings and four operations made 16 combinations. Each of four fresh minds studied 12, restarted and tried the other four with 16 new pairs of numbers each. Every part had appeared elsewhere. No calculation started on 80 controls. On unfamiliar paraphrases, all 128 requests went to ordinary drafting and missed the answer.</p>
       <p>In another trial, invented words changed order or appeared twice. After 96 lessons and a restart, the mind answered 360 valid calculations correctly, withheld 24 divisions by zero and gave no numerical answers through this path on 192 controls.</p>
       <p>This runs on a separate experimental version. It has no effect on public replies. We have yet to verify word problems, units or physical inventories. <a href="https://github.com/deucebucket/clanker-mind/pull/170">Arithmetic trial and limits</a></p>
+    </details>
+    <h3 id="choice-needs">What would change the choice? <small class="below">Offline experiment</small></h3>
+    <p>Suppose sailing requires wind and hiking requires boots. The speaker has wind but no boots. If they correct both facts, can Clanker switch from sailing to hiking? We tried both option orders on two frozen copies.</p>
+    <div class="checks">
+      <div><b>64 requests</b>Eight pairs of activities, two orders and four ways to present the evidence</div>
+      <div><b>128 controls</b>Missing, disputed, withdrawn or insufficient evidence for a single choice</div>
+    </div>
+    <div class="trial" id="needs-lab" hidden>
+      <div class="replay-fields">
+        <label>Word bank<select id="needs-bank"><option>Smaller copy</option><option>Larger copy</option></select></label>
+        <label>Trial<select id="needs-run"><option>Original reader</option><option selected>With requirements</option><option>New cases · first run</option><option>Separate owners</option><option>New cases · revised</option><option>Plural forms · before</option><option>Plural forms · after</option></select></label>
+      </div>
+      <div aria-live="polite">
+        <div class="goal"><div>Found both options<strong id="needs-pair"></strong></div><div class="track"><i id="needs-pairbar"></i></div></div>
+        <div class="goal"><div>Found supporting evidence<strong id="needs-proof"></strong></div><div class="track"><i id="needs-proofbar"></i></div></div>
+        <div class="goal"><div>Chose the exact word<strong id="needs-said"></strong></div><div class="track"><i class="below" id="needs-saidbar"></i></div></div>
+        <table><thead><tr><th scope="col">Situation</th><th scope="col">Exact replies</th></tr></thead><tbody id="needs-rows"></tbody></table>
+        <p id="needs-controls" class="note"></p>
+      </div>
+    </div>
+    <details><summary>Why did the right option lose?</summary>
+      <p>Both copies gave the right word in both orders on 25 of 32 pairs. Getting both the initial choice and the correction right was harder. The smaller copy did so on 8 of 16 pairs and the larger on 10 of 16.</p>
+      <p>On one trial, the speaker had paint and no pencils. The larger copy found evidence for painting, then chose “I love drawing!” A supported word still competes against fluent drafts. We count only a winning word that exactly matches the supported option. A longer reply could answer indirectly or invent a preference.</p>
+      <p>The first reader combined one person’s supplies with a group’s. Both copies made three unsupported recommendations on the new cases. Keeping inventories separate removed those proposals. Other drafts still named options. These cases guided revisions and are no longer unseen.</p>
+      <p>In <a href="https://github.com/deucebucket/clanker-mind/blob/cdd4f9461bfb96c845601b178894f6d573169950/README.md">the public pottery chat</a>, the speaker said a bowl had no drainage hole. The trial can track that detail but lacks evidence connecting it to the proposed uses. Supplying a requirement in a test is different from learning it through experience. <a href="https://github.com/deucebucket/clanker-mind/issues/140">Choice evidence</a></p>
     </details>
     <h3 id="choice-votes">Did Clanker actually choose? <small class="below">29 Dec · offline</small></h3>
     <p>“I’ll have the soup” makes a choice. “Soup?” can leave it open. We replayed three earlier votes on two frozen copies, giving each the same 96 requests. Two reviewers checked the drafts that named an option without seeing their scores or which draft won.</p>
@@ -1116,6 +1141,28 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  const runs=[[[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 0], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 12], ["Correction", 16, 16, 16, 10]], 128, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 3], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 2], ["Other wording", 4, 2, 0, 0]], 11, 0, 0], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 3], ["Activities", 4, 4, 4, 4]], 8, 0, 0]], [[[["Original supplies", 16, 16, 0, 0], ["Supplies reversed", 16, 16, 0, 0], ["Follow-up", 16, 0, 0, 0], ["Correction", 16, 0, 0, 0]], 128, 0, 30], [[["Original supplies", 16, 16, 16, 14], ["Supplies reversed", 16, 16, 16, 14], ["Follow-up", 16, 16, 16, 14], ["Correction", 16, 16, 16, 12]], 128, 0, 30], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 0, 0], ["Other wording", 4, 2, 0, 0]], 11, 3, 6], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 1, 1], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["New options", 6, 6, 6, 6], ["Activities", 3, 3, 3, 3], ["Other wording", 4, 2, 0, 0]], 11, 0, 4], [[["Plural nouns", 4, 4, 0, 0], ["Activities", 4, 4, 0, 0]], 8, 0, 0], [[["Plural nouns", 4, 4, 4, 4], ["Activities", 4, 4, 4, 2]], 8, 0, 0]]];
+  const get=k=>document.getElementById("needs-"+k);
+  function render(){
+    const [rows,n,w,m]=runs[get("bank").selectedIndex][get("run").selectedIndex];
+    const sum=i=>rows.reduce((a,r)=>a+r[i],0), total=sum(1);
+    for(const [key,column] of [["pair",2],["proof",3],["said",4]]){
+      get(key).textContent=sum(column)+" of "+total;
+      get(key+"bar").style.width=100*sum(column)/total+"%";
+    }
+    get("rows").replaceChildren(...rows.map(([name,count,,,exact])=>{
+      const tr=document.createElement("tr"), th=document.createElement("th");
+      th.scope="row";th.textContent=name;tr.append(th);
+      tr.insertCell().textContent=exact+" of "+count;
+      return tr;
+    }));
+    get("controls").textContent="Across "+n+" controls, the reader proposed an unsupported option "+w+" times. The final reply mentioned an option "+m+" times. A mention alone does not establish a choice.";
+  }
+  for(const k of ["bank","run"]) get(k).addEventListener("change",render);
+  render();
+  get("lab").hidden=false;
+})();
 (() => {
   const records=[[[[["Actor", 12, 12, 12], ["Recipient", 12, 12, 11], ["Passive voice", 12, 12, 12], ["Reversed roles", 12, 12, 11], ["After an aside", 12, 12, 12], ["Time first", 12, 12, 12]], 60, 0], [[["New people", 6, 6, 6], ["Added details", 6, 0, 0], ["Longer reports", 4, 0, 0], ["Paraphrases", 6, 0, 0]], 8, 0], [[["Unrelated denial", 12, 12, 12], ["Actor corrected", 12, 12, 12], ["Recipient corrected", 12, 12, 12], ["Reaffirmed", 12, 12, 12], ["Older source", 12, 12, 12]], 48, 0], [[["New people", 6, 6, 6], ["Added details", 6, 5, 5], ["Longer reports", 4, 0, 0], ["Paraphrases", 6, 0, 0]], 8, 0], [[["Actor description", 6, 5, 5], ["Recipient description", 6, 4, 4], ["Time or place", 6, 6, 6], ["Specific question", 6, 6, 6]], 18, 0], [[["First report", 4, 2, 2], ["Second report", 4, 3, 3], ["Unrelated denial", 4, 3, 3]], 12, 4], [[["First report", 4, 4, 4], ["Second report", 4, 4, 4], ["Unrelated denial", 4, 3, 3]], 12, 0], [[["Unaffected person", 12, 0, 0], ["Corrected person", 12, 12, 12], ["Unaffected time", 12, 12, 12]], 24, 12], [[["Unaffected person", 12, 12, 12], ["Corrected person", 12, 12, 12], ["Unaffected time", 12, 12, 12]], 24, 0], [[["Who acted?", 12, 0, 0], ["Who received it?", 12, 0, 0], ["Back to the first time", 12, 0, 0]], 84, 0], [[["Who acted?", 12, 12, 12], ["Who received it?", 12, 12, 12], ["Back to the first time", 12, 12, 11]], 84, 0], [[["Changed place", 6, 6, 6], ["Changed time", 6, 6, 6], ["New wording", 6, 0, 0]], 6, 0], [[["First report", 12, 0, 0], ["Second report", 12, 0, 0], ["Reversed order", 12, 0, 0], ["Changed location", 12, 0, 0], ["Other report disputed", 12, 0, 0]], 84, 0], [[["First report", 12, 12, 12], ["Second report", 12, 12, 12], ["Reversed order", 12, 12, 12], ["Changed location", 12, 12, 12], ["Other report disputed", 12, 12, 12]], 84, 0], [[["Saw an event", 12, 0, 0], ["Two events", 12, 0, 0], ["Implied place", 12, 0, 0]], 72, 0], [[["Saw an event", 12, 12, 12], ["Two events", 12, 12, 12], ["Implied place", 12, 12, 12]], 72, 0], [[["After a comment", 12, 0, 0], ["Next question", 12, 0, 0]], 72, 0], [[["After a comment", 12, 10, 10], ["Next question", 12, 10, 10]], 72, 0], [[["Direct reports", 4, 3, 3], ["Observation", 3, 3, 3], ["With a comment", 4, 3, 3], ["Freer wording", 4, 0, 0]], 9, 0]], [[[["Actor", 12, 12, 12], ["Recipient", 12, 12, 11], ["Passive voice", 12, 12, 12], ["Reversed roles", 12, 12, 10], ["After an aside", 12, 12, 12], ["Time first", 12, 12, 12]], 60, 0], [[["New people", 6, 6, 6], ["Added details", 6, 0, 0], ["Longer reports", 4, 0, 0], ["Paraphrases", 6, 0, 0]], 8, 0], [[["Unrelated denial", 12, 12, 12], ["Actor corrected", 12, 12, 10], ["Recipient corrected", 12, 12, 10], ["Reaffirmed", 12, 12, 12], ["Older source", 12, 12, 12]], 48, 0], [[["New people", 6, 6, 6], ["Added details", 6, 5, 5], ["Longer reports", 4, 0, 0], ["Paraphrases", 6, 0, 0]], 8, 0], [[["Actor description", 6, 5, 5], ["Recipient description", 6, 4, 4], ["Time or place", 6, 6, 5], ["Specific question", 6, 6, 6]], 18, 0], [[["First report", 4, 2, 1], ["Second report", 4, 3, 3], ["Unrelated denial", 4, 3, 3]], 12, 4], [[["First report", 4, 4, 3], ["Second report", 4, 4, 4], ["Unrelated denial", 4, 3, 3]], 12, 0], [[["Unaffected person", 12, 0, 0], ["Corrected person", 12, 12, 12], ["Unaffected time", 12, 12, 12]], 24, 12], [[["Unaffected person", 12, 12, 12], ["Corrected person", 12, 12, 12], ["Unaffected time", 12, 12, 12]], 24, 0], [[["Who acted?", 12, 0, 0], ["Who received it?", 12, 0, 0], ["Back to the first time", 12, 0, 0]], 84, 0], [[["Who acted?", 12, 12, 12], ["Who received it?", 12, 12, 12], ["Back to the first time", 12, 12, 11]], 84, 0], [[["Changed place", 6, 6, 6], ["Changed time", 6, 6, 6], ["New wording", 6, 0, 0]], 6, 0], [[["First report", 12, 0, 0], ["Second report", 12, 0, 0], ["Reversed order", 12, 0, 0], ["Changed location", 12, 0, 0], ["Other report disputed", 12, 0, 0]], 84, 0], [[["First report", 12, 12, 12], ["Second report", 12, 12, 12], ["Reversed order", 12, 12, 12], ["Changed location", 12, 12, 12], ["Other report disputed", 12, 12, 12]], 84, 0], [[["Saw an event", 12, 0, 0], ["Two events", 12, 0, 0], ["Implied place", 12, 0, 0]], 72, 0], [[["Saw an event", 12, 12, 12], ["Two events", 12, 12, 12], ["Implied place", 12, 12, 12]], 72, 0], [[["After a comment", 12, 0, 0], ["Next question", 12, 0, 0]], 72, 0], [[["After a comment", 12, 10, 10], ["Next question", 12, 10, 10]], 72, 0], [[["Direct reports", 4, 3, 3], ["Observation", 3, 3, 3], ["With a comment", 4, 3, 3], ["Freer wording", 4, 0, 0]], 9, 0]]];
   const el=k=>document.getElementById("ordinary-"+k);
