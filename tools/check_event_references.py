@@ -47,8 +47,9 @@ def cases():
             yield term,context,people,expected,source,start+extra+[question]
 
 
-def interruptions():
-    rows = [line.split('\t') for line in (ROOT/'event_interruptions.tsv').read_text().splitlines()]
+def interruptions(fresh=False):
+    panel = 'event_reconsideration.tsv' if fresh else 'event_interruptions.tsv'
+    rows = [line.split('\t') for line in (ROOT/panel).read_text().splitlines()]
     assert len(rows) == len({row[0] for row in rows}) == 20
     for label,report,aside,question,answer in rows:
         assert report.endswith('.') and aside.endswith('.') and question.endswith('?')
@@ -63,8 +64,10 @@ def interruptions():
 
 
 def main(binary,bank,engine,*options):
-    rows = list(interruptions() if '--interruptions' in options else cases())
-    options = [o for o in options if o!='--interruptions']
+    panels = set(options).intersection({'--interruptions', '--fresh'})
+    assert len(panels) <= 1
+    rows = list(interruptions('--fresh' in panels) if panels else cases())
+    options = [o for o in options if o not in panels]
     before = snapshot(Path(bank))
     assert before
     env = dict(os.environ,CLANKER_NAMING_CONTRASTS=str(ROOT/'naming_contrasts.tsv'),
