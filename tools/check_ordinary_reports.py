@@ -219,8 +219,17 @@ def asides():
             turns=[story,lead,ask] if kind=='switch' else [story,lead+' '+ask]
             yield i,kind,a,b,turns,target,int(bool(target))
 
+def paragraph_transfer():
+    rows=(ROOT/'paragraph_transfer.tsv').read_text().splitlines()
+    assert len(rows)==len(set(rows))==24
+    for i,line in enumerate(rows):
+        kind,story,q,target=line.split('\t')
+        target=None if target=='-' else target
+        assert not target or target in words(story)
+        yield i,kind if target else 'control',None,None,[story,q],target,int(bool(target))
+
 def main(binary,bank,engine,*flags):
-    panels={'--asides':(asides,96),'--observation':(observation,108),'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
+    panels={'--paragraph-transfer':(paragraph_transfer,24),'--asides':(asides,96),'--observation':(observation,108),'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
             '--followups':(followups,120),'--contrasts':(contrasts,60),
             '--disambiguate':(disambiguate,24),'--details':(details,42),
             '--repairs':(repairs,108),'--transfer':(transfer,30)}

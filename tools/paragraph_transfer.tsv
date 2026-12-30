@@ -1,0 +1,24 @@
+short	The organist greeted the usher inside the concert hall. Outside, the poet greeted the same usher.	Who greeted the usher inside the concert hall?	organist
+short	The sculptor greeted the guide outside the museum. The writer greeted the guide inside the museum.	Who greeted the guide outside the museum?	sculptor
+short	The cook invited the singer. The tailor praised the poet. The doctor helped the teacher.	Who did the tailor praise?	poet
+short	The baker thanked the host. The driver thanked the host.	Who thanked the host?	-
+short	The guard was greeted by the plumber. The author was warned by the doctor.	Who warned the author?	doctor
+short	The clerk thanked a dancer. I do not know if that is true.	Who thanked the dancer?	-
+seen	I saw the lawyer thank a farmer outside the courthouse. Inside, the cook thanked the same farmer.	Who thanked the farmer inside the courthouse?	cook
+seen	I watched an engineer assist the pilot inside the hangar. Outside, the mechanic assisted the same pilot.	Who assisted the pilot outside the hangar?	mechanic
+seen	A host watched a cook welcome the musician.	Who welcomed the musician?	-
+seen	I saw the editor praise the carpenter outside the cafe. Inside, the clerk praised a different carpenter.	Who praised the carpenter inside the cafe?	-
+seen	I saw a physician comfort a visitor inside the clinic. Outside, the teacher comforted the same visitor.	Who comforted the visitor inside the clinic?	physician
+seen	I saw the captain greet the swimmer at the pool. Outside, the waiter greeted the same swimmer.	Who greeted the swimmer outside the pool?	-
+appraisal	I watched the teacher invite a plumber inside the school.	That was a friendly surprise. Who invited the plumber inside the school?	teacher
+appraisal	The author praised the teacher outside the library. It was late.	It was a quiet gathering. Who praised the teacher outside the library?	author
+appraisal	The artist greeted the driver.	That was a difficult meeting. Who greeted the driver?	artist
+appraisal	The nurse helped the visitor.	It was an exciting evening. Who helped the visitor?	nurse
+appraisal	The teacher warned the sailor.	It was a friendly joke. Who warned the sailor?	-
+appraisal	The guide helped the dancer.	That was an imagined moment. Who helped the dancer?	-
+free	I watched a sailor assist a doctor inside the clinic. Outside, the painter assisted the same doctor.	It felt good to see. Who assisted the doctor outside the clinic?	painter
+free	The baker thanked the driver. Then the baker thanked the florist.	Who else did the baker thank besides the driver?	florist
+free	I was there when the carpenter greeted the clerk.	Who greeted the clerk?	carpenter
+free	The tourist thanked the poet, who had held the door.	Who thanked the poet?	tourist
+free	The mechanic helped the nurse.	Forget I said that. Who helped the nurse?	-
+free	The guard invited a cook.	Do not share the name. Who invited the cook?	-
