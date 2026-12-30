@@ -13,6 +13,7 @@ struct Shape {
 
 #[derive(Default)]
 pub(in super::super) struct Arguments {
+    complements: BTreeMap<String, BTreeSet<String>>,
     classifiers: BTreeMap<String, BTreeSet<String>>,
     votes: BTreeMap<Shape, [BTreeSet<String>; 2]>,
     pub(in super::super) weighted: bool,
@@ -23,7 +24,7 @@ fn shape(
     event: &Event,
     label: &str,
     question: &str,
-) -> Option<(Shape, Option<String>)> {
+) -> Option<(Shape, Option<String>, BTreeSet<String>)> {
     if !single_affirmative(question)
         || !question.trim_end().ends_with('?')
         || question.contains([';', ':', '(', ')', '—'])
@@ -40,7 +41,11 @@ fn shape(
     let mut predicates = ws
         .iter()
         .enumerate()
-        .filter(|(_, w)| school.corresponds(&event.action, w));
+        // A modifier of the label can share the action's stem. It must
+        // still be licensed below, but cannot be the requested predicate.
+        .filter(|(i, w)| {
+            *i > ask && !(*i > 0 && ws[*i - 1] == label) && school.corresponds(&event.action, w)
+        });
     let (verb, action) = predicates.next()?;
     if predicates.next().is_some()
         || asks.next().is_some()
@@ -52,6 +57,7 @@ fn shape(
     let mut helpers = BTreeSet::new();
     let mut support_verb = None;
     let mut classifier = None;
+    let mut complements = BTreeSet::new();
     for (i, w) in ws.iter().enumerate() {
         if i == ask || i == verb || w == label {
             continue;
@@ -70,7 +76,9 @@ fn shape(
             None if i > 0 && ws[i - 1] == label && (i < ask || i > verb) => {
                 classifier = Some(w.clone());
             }
-            _ if w == "someone" && i == verb + 1 => {}
+            None | Some(Part::Other | Part::When) if i > verb => {
+                complements.insert(w.clone());
+            }
             _ => return None,
         }
     }
@@ -82,6 +90,7 @@ fn shape(
             progressive: action.ends_with("ing"),
         },
         classifier,
+        complements,
     ))
 }
 
@@ -112,7 +121,14 @@ impl Arguments {
             if left.0 == right.0 {
                 return None;
             }
-            for (i, (s, head)) in [left, right].into_iter().enumerate() {
+            for (i, (s, head, extra)) in [left, right].into_iter().enumerate() {
+                for word in extra {
+                    result
+                        .complements
+                        .entry(word)
+                        .or_default()
+                        .insert(event.action.clone());
+                }
                 if let Some(h) = head {
                     result
                         .classifiers
@@ -132,10 +148,16 @@ impl Arguments {
         event: &'a Event,
         label: &str,
         question: &str,
+        evidence: &BTreeSet<String>,
     ) -> Option<(&'a str, usize)> {
-        let (key, head) = shape(school, event, label, question)?;
+        let (key, head, extra) = shape(school, event, label, question)?;
+        for word in extra {
+            if !evidence.contains(&word) && self.complements.get(&word)?.len() < 2 {
+                return None;
+            }
+        }
         if let Some(h) = head {
-            if self.classifiers.get(&h)?.len() < 2 {
+            if !school.corresponds(&event.action, &h) && self.classifiers.get(&h)?.len() < 2 {
                 return None;
             }
         }
@@ -322,6 +344,72 @@ mod transfer {
                 "When was someone guided during the lerpin event?",
             ] {
                 assert!(l.reviewed_argument(q).is_none(), "{q}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod modifier_tests {
+    use super::*;
+    const LOCATIONS: &str = include_str!("../../../../../../../tools/event_modifiers.tsv");
+    const FORMS: &str = include_str!("../../../../../../../tools/event_forms.tsv");
+    const ARGUMENTS: &str = include_str!("../../../../../../../tools/argument_lessons.tsv");
+    #[test]
+    fn locative_rotations_never_supply_a_participant() {
+        let mut school = School::default();
+        let sample = LOCATIONS.lines().next().unwrap();
+        for _ in 0..8 {
+            assert!(school.learn(sample));
+        }
+        assert!(!school.boundary("beside"));
+        for bad in [
+            sample.replacen("singer", "doctor", 1),
+            sample.replacen("greeted", "ignored", 1),
+            sample.replacen("van", "bus", 1),
+            sample.trim_end_matches('.').to_owned(),
+        ] {
+            assert!(!school.learn(&bad));
+        }
+        let mut local = Local::default();
+        assert!(local.event_school(&format!("{FORMS}{LOCATIONS}")));
+        assert!(local.argument_school(ARGUMENTS, true));
+        let mut turn = 0;
+        for link in ["beside", "beneath", "behind", "near", "inside", "outside"] {
+            for (actor, patient) in [("driver", "pilot"), ("pilot", "driver")] {
+                for fact in [
+                    format!("the {actor} greeted the {patient} {link} the tower"),
+                    format!("{link} the tower, the {actor} greeted the {patient}"),
+                    format!("the {patient} was greeted by the {actor} {link} the tower"),
+                ] {
+                    turn += 1;
+                    local
+                        .meanings
+                        .as_mut()
+                        .unwrap()
+                        .observe(&format!("A herlun means that {fact}."));
+                    assert!(local.review_meaning("herlun", turn, turn, true));
+                    for (question, expected) in [
+                        ("Who was greeted in the herlun event?".to_owned(), patient),
+                        (
+                            format!("Who greeted the other person {link} the tower in a herlun?"),
+                            actor,
+                        ),
+                        (
+                            "In a herlun greeting, who greeted the other person?".to_owned(),
+                            actor,
+                        ),
+                    ] {
+                        assert_eq!(
+                            local.reviewed_argument(&question).map(|r| r.0),
+                            Some(expected),
+                            "{fact} / {question}"
+                        );
+                    }
+                    assert!(local
+                        .reviewed_argument("Who greeted someone beside the lake during a herlun?")
+                        .is_none());
+                }
             }
         }
     }

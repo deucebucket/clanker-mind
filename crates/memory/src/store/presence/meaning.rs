@@ -460,8 +460,8 @@ impl Local {
         }
         let label = mentioned.first()?;
         let event = m.events.get(label)?.as_ref()?;
-        let (word, n) = lessons.project(m.school.as_ref()?, event, label, question)?;
         let (source, evidence) = m.accepted.get(label)?;
+        let (word, n) = lessons.project(m.school.as_ref()?, event, label, question, evidence)?;
         if !evidence.contains(word) || tokenize(question).any(|w| w == word) {
             return None;
         }

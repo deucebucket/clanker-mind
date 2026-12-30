@@ -11,6 +11,7 @@ use crate::tagger::closed;
 pub(super) struct School {
     // Each distinct action supplies at most one vote per suffix change.
     changes: BTreeMap<Pair, BTreeSet<String>>,
+    modifiers: BTreeMap<String, BTreeSet<String>>,
 }
 
 fn words(s: &str) -> Vec<String> {
@@ -21,10 +22,60 @@ fn words(s: &str) -> Vec<String> {
 }
 
 impl School {
+    // Lambek §5, p.160: a sentence modifier can attach on either side.
+    // Reviewed rotations supply boundary evidence from distinct locations.
+    // Reject a changed predicate, missing argument or a partial rotation.
+    fn rotation(&mut self, last: &str, first: &str) -> bool {
+        if ![last, first].iter().all(|s| {
+            single_affirmative(s)
+                && s.ends_with('.')
+                && s[..s.len() - 1]
+                    .chars()
+                    .all(|c| c.is_alphabetic() || c == ' ' || c == ',')
+        }) || last.contains(',')
+            || first.matches(',').count() != 1
+        {
+            return false;
+        }
+        let Some((modifier, clause)) = first.split_once(',') else {
+            return false;
+        };
+        let (prefix, body, whole) = (words(modifier), words(clause), words(last));
+        let [link, article, rest @ ..] = prefix.as_slice() else {
+            return false;
+        };
+        if closed(article) != Some(Part::Marker)
+            || rest.is_empty()
+            || !rest.iter().all(|w| nominal(w))
+            || body.len() < 5
+            || whole.len() != body.len() + prefix.len()
+            || !whole.starts_with(&body)
+            || !whole.ends_with(&prefix)
+        {
+            return false;
+        }
+        self.modifiers
+            .entry(link.clone())
+            .or_default()
+            .insert(rest.last().unwrap().clone());
+        true
+    }
+
+    fn boundary(&self, word: &str) -> bool {
+        self.modifiers
+            .get(word)
+            .is_some_and(|places| places.len() >= 2)
+    }
+
     // Reviewed parallel observations keep both participants constant. No
     // unreduced lesson or answer survives. Suffix changes are hypotheses,
     // never proof of a tense or a standalone word's grammatical category.
     pub(super) fn learn(&mut self, line: &str) -> bool {
+        if let Some((last, first)) = line.split_once('\t') {
+            if !first.contains('\t') {
+                return self.rotation(last, first);
+            }
+        }
         let mut forms = Vec::new();
         for s in line.split('\t') {
             if !single_affirmative(s)
@@ -169,10 +220,10 @@ fn nominal(w: &str) -> bool {
     closed(w).is_none() && !w.ends_with("ly")
 }
 
-fn head(ws: &[String]) -> Option<&String> {
+fn head<'a>(ws: &'a [String], school: &School) -> Option<&'a String> {
     ws.iter()
         .skip_while(|s| closed(s) == Some(Part::Marker))
-        .take_while(|s| nominal(s))
+        .take_while(|s| nominal(s) && !school.boundary(s))
         .last()
 }
 
@@ -214,7 +265,7 @@ fn object_tail(mut tail: &[String]) -> Option<&[String]> {
     Some(tail)
 }
 
-fn indirect(ws: &[String]) -> Option<&String> {
+fn indirect<'a>(ws: &'a [String], school: &School) -> Option<&'a String> {
     ws.iter().enumerate().find_map(|(i, w)| {
         if !matches!(w.as_str(), "to" | "for") {
             return None;
@@ -224,7 +275,7 @@ fn indirect(ws: &[String]) -> Option<&String> {
             .first()
             .is_some_and(|v| closed(v) == Some(Part::Marker))
         {
-            head(tail)
+            head(tail, school)
         } else {
             None
         }
@@ -268,8 +319,8 @@ impl Event {
                     return Some(Self {
                         actors: actors(&ws[..i], school)?,
                         action: action.clone(),
-                        affected: head(tail)?.clone(),
-                        indirect: indirect(tail).cloned(),
+                        affected: head(tail, school)?.clone(),
+                        indirect: indirect(tail, school).cloned(),
                     });
                 }
                 if ws[..i].iter().any(|w| w == "and") {
@@ -282,7 +333,7 @@ impl Event {
                 return Some(Self {
                     actors: ws[by + 1..]
                         .split(|w| w == "and")
-                        .map(|g| head(g).cloned())
+                        .map(|g| head(g, school).cloned())
                         .collect::<Option<_>>()?,
                     action: action.clone(),
                     affected: prior(&ws[..i])?.clone(),
@@ -297,12 +348,12 @@ impl Event {
                     continue;
                 };
                 let tail = object_tail(&ws[i + 1..])?;
-                let affected = head(tail)?;
+                let affected = head(tail, school)?;
                 return Some(Self {
                     actors: subjects,
                     action: action.clone(),
                     affected: affected.clone(),
-                    indirect: indirect(tail).cloned(),
+                    indirect: indirect(tail, school).cloned(),
                 });
             }
             None
@@ -338,11 +389,11 @@ impl Event {
             prefix = &prefix[..prefix.len() - 1];
         }
         actors(prefix, school).as_ref() == Some(&self.actors)
-            && head(tail) == Some(&self.affected)
+            && head(tail, school) == Some(&self.affected)
             && self
                 .indirect
                 .as_ref()
-                .is_none_or(|other| indirect(tail) == Some(other))
+                .is_none_or(|other| indirect(tail, school) == Some(other))
     }
 }
 

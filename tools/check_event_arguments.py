@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import tempfile
 
 from check_meaning_transfer import words
 from check_scope_bridge import snapshot
@@ -13,9 +14,9 @@ from check_scope_bridge import snapshot
 ROOT = Path(__file__).parent
 
 
-def probes(transfer=False):
-    rows = (ROOT/("argument_transfer.tsv" if transfer else "event_argument_holdout.tsv")).read_text().splitlines()
-    assert len(rows)==(20 if transfer else 24)
+def probes(transfer=False, general=False):
+    rows = (ROOT/("argument_generalization.tsv" if general else "argument_transfer.tsv" if transfer else "event_argument_holdout.tsv")).read_text().splitlines()
+    assert len(rows)==(16 if general else 20 if transfer else 24)
     seen=set()
     for row in rows:
         term,statement,a,b,left,right,other=row.split("\t")
@@ -35,16 +36,24 @@ def main(binary,bank,engine,mode,*flags):
     env.pop("CLANKER_ARGUMENT_FORMS",None)
     if mode!="base":
         env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
+    general="--general" in flags
     transfer="--transfer" in flags
+    rotations="--modifiers" in flags
     flags=["--weight-argument"] if mode=="weighted" else []
-    rows=list(probes(transfer))
+    rows=list(probes(transfer,general))
     data="\n\n".join("\n".join(turns) for *_,turns in rows)
     before=snapshot(Path(bank))
     assert before
     start=time.monotonic()
-    p=subprocess.run([binary,bank,engine,"roles","volatile-baseline","--review-terms",
-                      "--argument-trace","--score-trace",*flags],
-                     env=env,input=data+"\n",capture_output=True,text=True,timeout=1200)
+    with tempfile.TemporaryDirectory() as tmp:
+        if rotations:
+            forms=Path(tmp)/"forms.tsv"
+            forms.write_text((ROOT/"event_forms.tsv").read_text().strip()+"\n"+
+                             (ROOT/"event_modifiers.tsv").read_text())
+            env["CLANKER_EVENT_FORMS"]=str(forms)
+        p=subprocess.run([binary,bank,engine,"roles","volatile-baseline","--review-terms",
+                          "--argument-trace","--score-trace",*flags],
+                         env=env,input=data+"\n",capture_output=True,text=True,timeout=1200)
     if p.returncode:
         raise RuntimeError(p.stderr[-500:])
     assert snapshot(Path(bank))==before
@@ -69,7 +78,8 @@ def main(binary,bank,engine,mode,*flags):
         passed[term].append(exact if target else not participants and not arg)
         totals[kind].update(rows=1,correct_proposal=bool(arg and arg==target),
                             wrong_proposal=bool(arg and arg!=target),available=present,
-                            won=exact,other_mentioned=bool(participants-{target}),
+                            won=exact,wrong_winner=bool(arg and arg!=target and said.lower()==arg),
+                            other_mentioned=bool(participants-{target}),
                             copied=said in turns)
         if arg or participants or present:
             print(term,kind,source,n,arg,repr(said))
