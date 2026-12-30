@@ -89,15 +89,39 @@ def disambiguate():
               ['withdraw','other_denial'][i%2])
         yield i,kind,None,None,[first,second,q],target,int(n)
 
+def contrasts():
+    """A correction to one event must not rewrite its neighbour."""
+    for i, row in enumerate((ROOT/'ordinary_reports.tsv').read_text().splitlines()):
+        a,past,base,b=row.split('\t')
+        actor=f"The {a} {past} the young {b}."
+        other=f"The cook {past} the old {b}."
+        fix=f"Actually, the guard {past} the old {b}."
+        q=f"Who {past} the young {b}?"
+        old=f"Who {past} the old {b}?"
+        for kind,story,ask,target,turn in [
+            ('neighbour',[actor,other,fix],q,a,1),
+            ('replacement',[actor,other,fix],old,'guard',3),
+            ('still_ambiguous',[actor,other,fix],f"Who {past} the {b}?",None,0),
+            ('separate_time',[f"The {a} {past} the {b} after work.",
+                              f"The {a} {past} the cook before work.",
+                              f"Actually, the {a} {past} the guard before work."],
+                              f"Who did the {a} {base} after work?",b,1),
+            ('same_time',[f"The {a} {past} the {b} after work.",
+                          f"Actually, the {a} {past} the guard after work."],
+                          f"Who {past} the {b} after work?",None,0),
+        ]:
+            yield i,kind,a,b,[*story,ask],target,turn
+
 def main(binary,bank,engine,*flags):
     extra='--repairs' in flags
     fresh='--transfer' in flags
     detail='--details' in flags
     multi='--disambiguate' in flags
-    assert sum((extra,fresh,detail,multi))<=1
-    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate')]
-    rows=list(disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
-    assert len(rows)==(24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
+    contrast='--contrasts' in flags
+    assert sum((extra,fresh,detail,multi,contrast))<=1
+    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate','--contrasts')]
+    rows=list(contrasts() if contrast else disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
+    assert len(rows)==(60 if contrast else 24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
