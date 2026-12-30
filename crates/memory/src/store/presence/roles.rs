@@ -1,6 +1,7 @@
 //! Volatile role bindings. Only user reports can supply an actor. No sentence,
 //! generated candidate, or shared association counts as a witness.
 use super::*;
+mod ordinary;
 
 type Key = (String, String);
 type Binding = (String, Option<String>);
@@ -28,6 +29,7 @@ pub struct Suspension {
 #[derive(Default)]
 pub(super) struct Roles {
     pub enabled: bool,
+    ordinary: Option<ordinary::School>,
     pub(super) forms: PastForms,
     turn: u64,
     touched: BTreeMap<Key, u64>,
@@ -282,7 +284,12 @@ impl Roles {
             }
         }
     }
-    pub(super) fn commit(&mut self, text: &str, base: &Weights) {
+    pub(super) fn commit(
+        &mut self,
+        text: &str,
+        base: &Weights,
+        meanings: Option<&meaning::Meanings>,
+    ) {
         if !self.enabled {
             return;
         }
@@ -315,7 +322,11 @@ impl Roles {
             return;
         }
         let single = sentences(text.trim()).count() == 1;
-        if let Some(focus) = previous.filter(|_| single && qualifies_previous(text, &p)) {
+        if let Some(focus) = previous.filter(|(key, _)| {
+            (single && qualifies_previous(text, &p))
+                || (self.ordinary.is_some()
+                    && meanings.is_some_and(|m| m.disputes_report(text, &key.0)))
+        }) {
             self.suspend(focus);
             return;
         }
@@ -334,7 +345,15 @@ impl Roles {
                 self.retract(body, &p);
                 continue;
             }
-            if let Some((key, name, when)) = relation(body, &p) {
+            let observed = if let Some(school) = &self.ordinary {
+                if !single {
+                    continue;
+                }
+                school.read(body)
+            } else {
+                relation(body, &p)
+            };
+            if let Some((key, name, when)) = observed {
                 let actor = (name, when.clone());
                 if single {
                     self.focus = Some((key.clone(), actor.clone()));
@@ -373,7 +392,12 @@ impl Local {
 impl MemoryStore {
     /// Project an unambiguous bound variable into the candidate pool.
     pub fn reported_actor(&self, text: &str) -> Option<String> {
-        let receipt = self.local.as_ref()?.roles.lookup(text, &self.parse(text))?;
+        // Ordinary reports already enter through the weighted proposal.
+        let roles = &self.local.as_ref()?.roles;
+        if roles.ordinary.is_some() {
+            return None;
+        }
+        let receipt = roles.lookup(text, &self.parse(text))?;
         let [(word, _)] = receipt.witnesses.as_slice() else {
             return None;
         };

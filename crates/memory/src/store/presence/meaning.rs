@@ -146,6 +146,15 @@ fn scopes(text: &str) -> BTreeSet<Pair> {
 }
 
 impl Meanings {
+    pub(super) fn disputes_report(&self, text: &str, action: &str) -> bool {
+        self.school
+            .as_ref()
+            .zip(self.commitment.as_ref())
+            .is_some_and(|(forms, school)| {
+                school.assess(text, action, forms) == Some(commitment::Change::Disputed)
+            })
+    }
+
     fn keep_focus(&self, text: &str, eligible: bool) -> bool {
         let Some(label) = self.focused.as_ref() else {
             return false;
@@ -626,7 +635,9 @@ impl MemoryStore {
     /// discounted by the number of distinct structural observations.
     pub fn argument_proposal(&self, question: &str) -> Option<(String, f64, Option<f64>)> {
         let m = self.local.as_ref()?.meanings.as_ref()?;
-        let (word, _, votes, action) = m.project_argument(question)?;
+        let (word, _, votes, action) = m
+            .project_argument(question)
+            .or_else(|| self.local.as_ref()?.roles.ordinary_answer(question))?;
         let reliability = votes as f64 / (votes as f64 + 1.);
         let information = self
             .action_information(action)

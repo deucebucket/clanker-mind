@@ -63,6 +63,16 @@ impl Presence {
     pub fn follow_reviewed_events(&mut self) {
         self.local.as_mut().unwrap().follow_reviewed_events();
     }
+    /// Enable temporary visitor testimony only in a frozen experiment.
+    pub fn ordinary_reports(&mut self, forms: &str, questions: &str) -> bool {
+        self.local
+            .as_mut()
+            .is_some_and(|l| l.ordinary_reports(forms, questions))
+    }
+    /// Inspect a local participant without treating the report as a reviewed fact.
+    pub fn ordinary_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
+        self.local.as_ref()?.ordinary_argument(question)
+    }
     /// Inspect a single event participant before the visitor turn commits.
     pub fn reviewed_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.local.as_ref()?.reviewed_argument(question)

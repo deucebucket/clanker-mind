@@ -215,7 +215,7 @@ impl Local {
         if let Some(choices) = &mut self.choices {
             choices.observe(text);
         }
-        self.roles.commit(text, base);
+        self.roles.commit(text, base, self.meanings.as_ref());
         let pending = std::mem::take(&mut self.pending);
         self.facts.extend(pending.facts);
         self.deeds.absorb(pending.deeds);

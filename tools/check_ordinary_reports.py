@@ -46,7 +46,7 @@ def main(binary,bank,engine,*flags):
              CLANKER_EVENT_FORMS=str(ROOT/'event_forms.tsv'))
     before=snapshot(Path(bank))
     assert before and '@review' not in data
-    p=subprocess.run([binary,bank,engine,'roles','volatile-baseline','--review-terms',
+    p=subprocess.run([binary,bank,engine,'roles','ordinary-trial','--review-terms',
         '--argument-trace','--score-trace','--weight-argument','--follow-events',*flags],
         input=data,capture_output=True,text=True,env=env,timeout=1800)
     assert before==snapshot(Path(bank))

@@ -173,6 +173,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if args.get(3).is_some_and(|s| s == "roles") {
             chat.enable_roles();
         }
+        if args.iter().any(|s| s == "--ordinary-reports") {
+            let forms = format!(
+                "{}\n{}",
+                events.as_deref().unwrap().trim(),
+                spellings.as_deref().unwrap().trim()
+            );
+            assert!(chat.ordinary_reports(
+                &forms,
+                include_str!("../../../tools/ordinary_questions.tsv")
+            ));
+        }
         chat
     };
     let mut chat = fresh(&m);
@@ -223,7 +234,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
         if args.iter().any(|s| s == "--argument-trace") {
-            let (term, source, count) = chat.reviewed_argument(text).unwrap_or_default();
+            let (term, source, count) = chat
+                .reviewed_argument(text)
+                .or_else(|| chat.ordinary_argument(text))
+                .unwrap_or_default();
             print!("{term:?}\t{source}\t{count}\t");
         }
         if args.iter().any(|s| s == "--naming-trace") {
