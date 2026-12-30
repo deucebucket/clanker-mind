@@ -15,6 +15,19 @@ Updated 2026-12-30. Start here. [README.md](README.md) says what this is, [WORKL
 3. **Separate availability from ranking.** See the [factor comparison](https://github.com/deucebucket/clanker-mind/issues/210#issuecomment-8213077897) and [latest measurements](WORKLOG.md). Reserving a single topic slot did not fix the winners. Check relation correctness in every pool before tuning agreement. Track copying, emotional fit, latency, cross-chat leakage and independent conversation families. Keep the sealed final sets closed.
 4. **Review learning after rest.** [#215](https://github.com/deucebucket/clanker-mind/issues/215) reproduces the loss of varied observations between lessons. The isolated school accepts reviewed word-role evidence with correction and withdrawal. Independent origins still require review. Test transfer into real answers before considering live use.
 
+## Comparing faculties after the baseline
+
+Finish step 1 above first. Then use [#222](https://github.com/deucebucket/clanker-mind/issues/222) to register the comparisons **before** tuning. Steps 2–4 above supply the grounding, selection and learning checks. Use the [isolated queue](https://github.com/deucebucket/clanker-mind/issues/63) and record which channels each bank actually has. The two v0.3 documents are separate proposals. The repository guide records our experiments. The independent Claude review proposes detector conditions and per-person readings. Its reported benchmarks still need replication. No combined v0.4 has been adopted.
+
+| Work | What the next contributor must establish |
+|---|---|
+| [#220 · Detector audit](https://github.com/deucebucket/clanker-mind/issues/220) | Measure which detectors help each axis and when a flag should affect the score. Preserve danger signals. |
+| [#221 · Participant roles](https://github.com/deucebucket/clanker-mind/issues/221) | Keep who feels something, what caused it, whom it concerns and how the listener reacts distinct. Follow those roles into generated answers. |
+| [#222 · Six configurations](https://github.com/deucebucket/clanker-mind/issues/222) | Compare production, repository v0.3, independent v0.3, their combination, simple word forces and competing interpretations. Label unbuilt arms. Measure each faculty separately before judging combinations. |
+| [#223 · Specialization and cost](https://github.com/deucebucket/clanker-mind/issues/223) | Vary practice, retained evidence and computation independently. Compare full and selective activation with equal budgets and a separate unrestricted reference. |
+
+A large design can have a small cost on an ordinary turn. Measure **capacity** (retained knowledge and dormant memory), **activation** (which faculties ran, steps, CPU and latency) and **benefit** (what gets worse when that faculty is removed). Test math, puzzles, dialogue and mixed tasks after matched practice. A component that loses overall may still help a specific task. Keep it for that task only if the gain survives unseen cases, correction and cost checks. Record failures alongside wins. No learning from repeated speculation.
+
 The earlier development comparisons below are historical. They do not certify the current experimental branch.
 
 ## In one minute
