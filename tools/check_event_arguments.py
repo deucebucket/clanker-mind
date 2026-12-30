@@ -76,10 +76,13 @@ def intervals():
 
 
 def main(binary,bank,engine,mode,*flags):
-    assert mode in ("base","raw","weighted")
+    assert mode in ("base","raw","weighted","family")
     env=dict(os.environ,CLANKER_EVENT_FORMS=str(ROOT/"event_forms.tsv"),
              CLANKER_NAMING_CONTRASTS=str(ROOT/"naming_contrasts.tsv"))
     env.pop("CLANKER_ARGUMENT_FORMS",None)
+    env.pop("CLANKER_ACTION_SUPPORT",None)
+    if mode=="family":
+        env["CLANKER_ACTION_SUPPORT"]=str(ROOT/"action_support.tsv")
     if mode!="base":
         env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
     explain="--explain" in flags
@@ -88,7 +91,7 @@ def main(binary,bank,engine,mode,*flags):
     general="--general" in flags
     transfer="--transfer" in flags
     rotations="--modifiers" in flags
-    flags=["--weight-argument"] if mode=="weighted" else []
+    flags=["--weight-argument"] if mode in ("weighted","family") else []
     rows=list(intervals() if interval else relations() if contrast else probes(transfer,general))
     data="\n\n".join("\n".join(turns) for *_,turns in rows)
     before=snapshot(Path(bank))

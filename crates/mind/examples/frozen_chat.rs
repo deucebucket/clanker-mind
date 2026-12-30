@@ -72,6 +72,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let arguments = std::env::var_os("CLANKER_ARGUMENT_FORMS")
         .map(std::fs::read_to_string)
         .transpose()?;
+    let spellings = std::env::var_os("CLANKER_ACTION_SUPPORT")
+        .map(std::fs::read_to_string)
+        .transpose()?;
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
@@ -96,6 +99,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 assert!(
                     chat.argument_school(data, args.iter().any(|s| s == "--weight-argument")),
                     "invalid argument contrasts"
+                );
+            }
+            if let Some(data) = &spellings {
+                assert!(
+                    chat.support_action_forms(data),
+                    "invalid action support school"
                 );
             }
             for (i, line) in naming.lines().enumerate() {
@@ -163,6 +172,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let text = line?;
         if text.is_empty() {
             chat = fresh(&m);
+            continue;
+        }
+        if read_only && args.get(4).is_some_and(|s| s == "action-information") {
+            for word in text.split_whitespace() {
+                println!(
+                    "{word}\t{}",
+                    m.memory().action_information(word).unwrap_or_default()
+                );
+            }
             continue;
         }
         if read_only && args.get(4).is_some_and(|s| s == "question-links") {

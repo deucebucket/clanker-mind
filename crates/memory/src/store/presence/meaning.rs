@@ -6,6 +6,7 @@ mod event;
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
     arguments: Option<event::arguments::Arguments>,
+    spelling_support: Option<event::School>,
     school: Option<event::School>,
     targets: Option<event::Targets>,
     pending_event: Option<Option<event::Event>>,
@@ -448,6 +449,25 @@ impl Local {
         m.arguments = Some(lessons);
         true
     }
+    /// Trial only. Additional spellings never authorize new event readings.
+    pub fn support_action_forms(&mut self, data: &str) -> bool {
+        let Some(m) = self.meanings.as_mut() else {
+            return false;
+        };
+        if !m.arguments.as_ref().is_some_and(|a| a.weighted) {
+            return false;
+        }
+        let mut school = event::School::default();
+        if data.is_empty()
+            || !data
+                .lines()
+                .all(|line| line.split('\t').count() == 5 && school.learn(line))
+        {
+            return false;
+        }
+        m.spelling_support = Some(school);
+        true
+    }
     /// A single projected participant, its source turn and distinct votes.
     pub fn reviewed_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
         let m = self.meanings.as_ref()?;
@@ -480,6 +500,10 @@ impl Local {
 }
 
 impl MemoryStore {
+    /// Read the existing response evidence for one spelling in an offline probe.
+    pub fn action_information(&self, word: &str) -> Option<f64> {
+        self.all.voice.subject_information(word)
+    }
     /// Use the ordinary judge for an offline single-argument proposal.
     /// Credit a verified local binding by the information of its action,
     /// discounted by the number of distinct structural observations.
@@ -491,9 +515,12 @@ impl MemoryStore {
         let action = &m.events.get(&label)?.as_ref()?.action;
         let reliability = votes as f64 / (votes as f64 + 1.);
         let information = self
-            .all
-            .voice
-            .subject_information(action)
+            .action_information(action)
+            .or_else(|| {
+                m.spelling_support
+                    .as_ref()?
+                    .family_support(action, |form| self.action_information(form))
+            })
             .unwrap_or_default();
         if m.arguments.as_ref()?.weighted && information > 0. {
             Some((

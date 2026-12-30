@@ -11,6 +11,7 @@ use crate::tagger::closed;
 pub(super) struct School {
     // Each distinct action supplies at most one vote per suffix change.
     changes: BTreeMap<Pair, BTreeSet<String>>,
+    families: BTreeMap<String, BTreeSet<String>>,
     modifiers: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -115,7 +116,17 @@ impl School {
             || is != "is"
             || was != "was"
             || by != "by"
-            || [a, b, action, earlier, doing, done]
+            // An opener can occupy the action slot. Require distinct
+            // aligned forms in the other clauses and the same subject
+            // and object throughout. Never change its global tag.
+            || match closed(action) {
+                None => false,
+                Some(Part::Opener) => {
+                    earlier == base || earlier == doing || doing == base || done != earlier
+                }
+                _ => true,
+            }
+            || [a, b, earlier, doing, done]
                 .iter()
                 .any(|w| closed(w).is_some())
         {
@@ -138,6 +149,10 @@ impl School {
                 changes.push((form[prefix..].to_owned(), other[prefix..].to_owned()));
             }
         }
+        self.families
+            .entry(base.clone())
+            .or_default()
+            .extend([base, action, earlier, doing, done].into_iter().cloned());
         for change in changes {
             self.changes
                 .entry(change)
@@ -145,6 +160,39 @@ impl School {
                 .insert(action.clone());
         }
         true
+    }
+
+    // Isolate the scoring trial from the parser. Only spellings actually
+    // aligned in reviewed examples count. A suffix match alone never suffices.
+    pub(super) fn family_support(
+        &self,
+        action: &str,
+        information: impl Fn(&str) -> Option<f64>,
+    ) -> Option<f64> {
+        let mut matches = self.families.values().filter(|set| set.contains(action));
+        let forms = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        let mut sum = 0.;
+        let mut count = 0;
+        for form in forms {
+            if form == action
+                || self
+                    .families
+                    .values()
+                    .filter(|set| set.contains(form))
+                    .count()
+                    != 1
+            {
+                continue;
+            }
+            if let Some(value) = information(form).filter(|n| *n > 0.) {
+                sum += value;
+                count += 1;
+            }
+        }
+        (count > 0).then_some(sum / f64::from(count + 1))
     }
 
     fn corresponds(&self, from: &str, to: &str) -> bool {
@@ -437,6 +485,112 @@ mod tests {
     use super::*;
 
     const SCHOOL: &str = include_str!("../../../../../../tools/event_forms.tsv");
+
+    #[test]
+    fn a_discourse_opener_can_be_an_action_in_parallel_reports() {
+        let mut school = School::default();
+        let lesson = "Nia thanks Eli.\tNia thanked Eli.\tNia is thanking Eli.\tEli was thanked by Nia.\tNia did thank Eli.";
+        for bad in [
+            lesson.replace("Eli was", "Mia was"),
+            lesson.replace("thanks", "hello"),
+            lesson.replace("thanking", "thank"),
+            lesson.replace("thanked", "thank"),
+            lesson.replace("thanked by", "thanking by"),
+            lesson.replace("Nia thanks Eli.", "Thanks, Eli."),
+        ] {
+            assert!(!school.learn(&bad), "{bad}");
+            assert!(school.families.is_empty());
+        }
+        assert!(school.learn(lesson));
+        assert_eq!(closed("thanks"), Some(Part::Opener));
+        assert_eq!(
+            school.family_support("thanked", |w| (w == "thanks").then_some(2.)),
+            Some(1.)
+        );
+    }
+
+    #[test]
+    fn spelling_support_is_bounded_by_reviewed_distinct_forms() {
+        let mut school = School::default();
+        let data = include_str!("../../../../../../tools/action_support.tsv");
+        for line in data.lines() {
+            assert!(school.learn(line));
+        }
+        assert_eq!(school.families.len(), 20);
+        for forms in school.families.values() {
+            assert_eq!(forms.len(), 4);
+            for form in forms {
+                assert_eq!(school.family_support(form, |_| None), None);
+                assert_eq!(
+                    school.family_support(form, |w| (w == form).then_some(10.)),
+                    None
+                );
+                assert_eq!(school.family_support(form, |_| Some(8.)), Some(6.));
+                assert_eq!(
+                    school.family_support(&format!("un{form}"), |_| Some(10.)),
+                    None
+                );
+            }
+        }
+        for _ in 0..10 {
+            for line in data.lines().rev() {
+                assert!(school.learn(line));
+            }
+        }
+        assert_eq!(
+            school.family_support("greeted", |w| (w == "greet").then_some(8.)),
+            Some(4.)
+        );
+        assert_eq!(
+            school.family_support("greeted", |w| match w {
+                "greet" => Some(8.),
+                "greets" => Some(4.),
+                _ => None,
+            }),
+            Some(4.)
+        );
+        school
+            .families
+            .entry("other".into())
+            .or_default()
+            .insert("greet".into());
+        assert_eq!(
+            school.family_support("greeted", |w| (w == "greet").then_some(8.)),
+            None
+        );
+        assert_eq!(school.family_support("greet", |_| Some(8.)), None);
+    }
+
+    #[test]
+    fn scoring_school_cannot_teach_the_reader_or_authorize_unreviewed_facts() {
+        let mut l = Local::default();
+        let data = include_str!("../../../../../../tools/action_support.tsv");
+        let requests = include_str!("../../../../../../tools/argument_lessons.tsv");
+        assert!(!l.support_action_forms(data));
+        assert!(l.event_school(SCHOOL));
+        assert!(l.argument_school(requests, false));
+        assert!(!l.support_action_forms(data));
+        assert!(l.argument_school(requests, true));
+        let before = l
+            .meanings
+            .as_ref()
+            .unwrap()
+            .school
+            .as_ref()
+            .unwrap()
+            .changes
+            .clone();
+        assert!(l.support_action_forms(data));
+        assert!(!l.support_action_forms(&format!("{data}A fragment")));
+        let m = l.meanings.as_ref().unwrap();
+        assert_eq!(m.spelling_support.as_ref().unwrap().families.len(), 20);
+        assert_eq!(m.school.as_ref().unwrap().changes, before);
+        assert!(m.events.is_empty() && m.accepted.is_empty());
+        assert_eq!(
+            l.reviewed_argument("Who greeted someone in the pelva event?"),
+            None
+        );
+    }
 
     #[test]
     fn relative_targets_are_reviewed_and_correctable() {
