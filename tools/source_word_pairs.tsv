@@ -69,11 +69,11 @@ doubt	I feel uncertain about my recollection.	I feel confident about my recollec
 doubt	I am doubtful about that statement.	I am certain about that statement.
 doubt	I feel doubtful about my recollection.	I feel confident about my recollection.
 doubt	My story was fiction.	My story was fact.
-doubt	That report was fiction.	That report was evidence.
+doubt	The article contained fiction.	The article contained evidence.
 doubt	My story was nonsense.	My story was fact.
-doubt	That report was nonsense.	That report was evidence.
+doubt	The article contained nonsense.	The article contained evidence.
 doubt	My story was speculation.	My story was fact.
-doubt	That report was speculation.	That report was evidence.
+doubt	The article contained speculation.	The article contained evidence.
 shift	We discussed the different meeting.	We discussed the original meeting.
 shift	We attended the different reception.	We attended the first reception.
 shift	We discussed the separate meeting.	We discussed the original meeting.

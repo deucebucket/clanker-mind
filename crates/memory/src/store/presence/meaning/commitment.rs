@@ -13,7 +13,7 @@ enum Use {
 
 #[derive(Default)]
 pub(super) struct School {
-    votes: BTreeMap<(Use, String), [BTreeSet<Pair>; 2]>,
+    votes: BTreeMap<(Use, String), [usize; 2]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ impl School {
     // One differing slot in two complete reviewed examples. Repetition
     // of a word in the same surrounding context cannot multiply its vote.
     pub(super) fn learn(data: &str) -> Option<Self> {
-        let mut school = Self::default();
+        let mut observations: BTreeMap<(Use, String), [BTreeSet<Pair>; 2]> = BTreeMap::new();
         for line in data.lines() {
             let fields: Vec<_> = line.split('\t').collect();
             let [category, left, right] = fields.as_slice() else {
@@ -67,16 +67,135 @@ impl School {
             }
             let key = (a[i - 1].clone(), a.get(i + 1).cloned().unwrap_or_default());
             for (side, w) in [&a[i], &b[i]].into_iter().enumerate() {
-                school.votes.entry((kind, w.clone())).or_default()[side].insert(key.clone());
+                observations.entry((kind, w.clone())).or_default()[side].insert(key.clone());
             }
         }
-        (!school.votes.is_empty()).then_some(school)
+        // Drop even the neighboring words after counting distinct contexts.
+        let votes = observations
+            .into_iter()
+            .map(|(key, sides)| (key, sides.map(|set| set.len())))
+            .collect::<BTreeMap<_, _>>();
+        (!votes.is_empty()).then_some(Self { votes })
     }
 
     fn supports(&self, kind: Use, word: &str) -> bool {
         self.votes
             .get(&(kind, word.to_owned()))
-            .is_some_and(|v| v[0].len() >= 2 && v[1].is_empty())
+            .is_some_and(|v| v[0] >= 2 && v[1] == 0)
+    }
+
+    fn disputes_clause(&self, ws: &[&str], action: &str, forms: &event::School) -> bool {
+        if states::disputes_event(ws) {
+            return true;
+        }
+        if !matches!(
+            ws.first(),
+            Some(
+                &("my"
+                    | "i"
+                    | "i'm"
+                    | "that"
+                    | "this"
+                    | "it"
+                    | "the"
+                    | "none"
+                    | "forget"
+                    | "disregard"
+                    | "ignore")
+            )
+        ) {
+            return false;
+        }
+        if ws.iter().enumerate().any(|(i, w)| {
+            matches!(
+                *w,
+                "his"
+                    | "her"
+                    | "she"
+                    | "he"
+                    | "they"
+                    | "you"
+                    | "said"
+                    | "quoted"
+                    | "wrote"
+                    | "says"
+            ) || w.ends_with("'s")
+                || (*w == "their"
+                    && !ws
+                        .get(i + 1)
+                        .is_some_and(|next| self.supports(Use::Role, next)))
+        }) {
+            return false;
+        }
+        let a_role = |w: &str| self.supports(Use::Role, w) || forms.corresponds(action, w);
+        let role = ws.iter().any(|w| a_role(w));
+        // A report qualified by an object of its own can refer to a different fact.
+        let report = ws.iter().enumerate().any(|(i, w)| {
+            self.supports(Use::Report, w)
+                && (!matches!(ws.get(i + 1), Some(&("about" | "of" | "on")))
+                    || ws[i + 2..].iter().any(|w| a_role(w)))
+        }) || ws.starts_with(&["the", "whole", "thing"]);
+        let deictic = ws.windows(2).any(|p| {
+            matches!(
+                p,
+                [
+                    "that" | "this" | "it",
+                    "was" | "is" | "happened" | "actually"
+                ]
+            )
+        });
+        let role_question = ws
+            .windows(2)
+            .any(|p| matches!(p, ["who", "did" | "was" | "went" | "came"]));
+        if ws.starts_with(&["none", "of", "it"]) && matches!(ws.last(), Some(&("real" | "true"))) {
+            return true;
+        }
+        if !(role || report || deictic || role_question) {
+            return false;
+        }
+        let uncertain = ws.windows(2).any(|p| {
+            matches!(
+                p,
+                ["not", "sure" | "certain" | "confident"]
+                    | ["don't", "know"]
+                    | ["can't", "remember"]
+                    | ["no", "idea"]
+                    | ["not", "true" | "real" | "correct" | "accurate"]
+            )
+        });
+        if uncertain {
+            return true;
+        }
+        if ws
+            .iter()
+            .any(|w| matches!(*w, "not" | "never" | "no") || w.ends_with("n't"))
+        {
+            return false;
+        }
+        let assessment = ws.iter().enumerate().any(|(i, w)| {
+            // An article before a noun such as "question" is not a judgment.
+            self.supports(Use::Doubt, w)
+                && i > 0
+                && !matches!(ws[i - 1], "a" | "an" | "the" | "my" | "this" | "that")
+        });
+        let source = report
+            && ws
+                .windows(2)
+                .any(|p| matches!(p, ["from", "a" | "an" | "the"]))
+            && ws.last().is_some_and(|w| {
+                matches!(*w, "novel" | "play" | "film" | "script" | "story" | "book")
+            });
+        let retract = report
+            && (matches!(ws.first(), Some(&("forget" | "disregard" | "ignore")))
+                || (ws.first() == Some(&"i")
+                    && ws.iter().any(|w| {
+                        matches!(*w, "retract" | "withdraw" | "fabricated" | "invented")
+                    })));
+        let invented = report
+            && matches!(ws.first(), Some(&"i"))
+            && ws.contains(&"up")
+            && ws.iter().any(|w| matches!(*w, "made" | "making"));
+        assessment || source || retract || invented || (role && ws.contains(&"backwards"))
     }
 
     pub(super) fn assess(&self, text: &str, action: &str, forms: &event::School) -> Option<Change> {
@@ -87,72 +206,27 @@ impl School {
         }
         let mut moved = false;
         for sentence in sentences(text.trim()).map(str::trim) {
-            if !sentence.ends_with(['.', '!']) || sentence.contains([':', ',']) {
+            if !sentence.ends_with(['.', '!']) || sentence.contains(':') {
                 continue;
             }
             let words = event::words(&sentence.replace('’', "'"));
             let ws: Vec<_> = words.iter().map(String::as_str).collect();
-            if states::disputes_event(&ws) {
-                return Some(Change::Disputed);
-            }
-            if ws.iter().any(|w| {
-                matches!(
-                    *w,
-                    "if" | "unless" | "said" | "told" | "wrote" | "quoted" | "says"
-                )
-            }) {
-                continue;
-            }
-            let any = |k| ws.iter().any(|w| self.supports(k, w));
-            if any(Use::Shift) && any(Use::Event) {
-                moved = true;
-            }
-            let source = matches!(
-                ws.first(),
-                Some(&("my" | "i" | "i'm" | "that" | "this" | "it" | "the" | "none"))
-            );
-            if !source
-                || ws
-                    .iter()
-                    .any(|w| matches!(*w, "his" | "her" | "their" | "she" | "he" | "they" | "you"))
-            {
-                continue;
-            }
-            let report = any(Use::Report) || matches!(&ws[..], ["the", "whole", "thing", ..]);
-            let role = any(Use::Role) || ws.iter().any(|w| forms.corresponds(action, w));
-            let deictic = ws.windows(2).any(|pair| {
-                matches!(
-                    pair,
-                    [
-                        "that" | "this" | "it",
-                        "was" | "is" | "happened" | "actually"
-                    ]
-                )
-            });
-            let negative = ws
+            if ws
                 .iter()
-                .any(|w| matches!(*w, "not" | "never" | "no") || w.ends_with("n't"));
-            let uncertain = ws.windows(2).any(|pair| {
-                matches!(
-                    pair,
-                    ["not", "sure" | "certain" | "confident"]
-                        | ["don't", "know"]
-                        | ["can't", "remember"]
-                        | ["no", "idea"]
-                )
-            });
-            let denies = ws
-                .windows(2)
-                .any(|pair| matches!(pair, ["not", "true" | "real" | "correct" | "accurate"]));
-            let none = ws.starts_with(&["none", "of", "it"])
-                && matches!(ws.last(), Some(&("real" | "true")));
-            if none
-                || ((report || role || deictic)
-                    && (uncertain
-                        || denies
-                        || (!negative && (any(Use::Doubt) || ws.contains(&"backwards")))))
+                .any(|w| matches!(*w, "if" | "unless" | "suppose" | "imagine"))
             {
-                return Some(Change::Disputed);
+                continue;
+            }
+            for clause in ws.split(|w| matches!(*w, "but" | "yet" | "although")) {
+                if self.disputes_clause(clause, action, forms) {
+                    return Some(Change::Disputed);
+                }
+                if clause
+                    .windows(2)
+                    .any(|p| self.supports(Use::Shift, p[0]) && self.supports(Use::Event, p[1]))
+                {
+                    moved = true;
+                }
             }
         }
         moved.then_some(Change::Moved)
@@ -170,7 +244,7 @@ mod tests {
     fn local() -> Local {
         let mut l = Local::default();
         assert!(l.event_school(FORMS));
-        assert!(l.argument_school(ROLES,true));
+        assert!(l.argument_school(ROLES, true));
         l.follow_reviewed_events();
         assert!(l.commitment_school(LESSONS));
         l
@@ -178,73 +252,163 @@ mod tests {
 
     #[test]
     fn votes_need_independent_contexts_and_consistent_directions() {
-        let school=School::learn(LESSONS).unwrap();
+        let school = School::learn(LESSONS).unwrap();
         for line in LESSONS.lines() {
-            let fields:Vec<_>=line.split('\t').collect();
-            let left=event::words(fields[1]);
-            let right=event::words(fields[2]);
-            let (positive,negative)=left.iter().zip(&right).find(|(a,b)|a!=b).unwrap();
-            let kind=match fields[0] {
-                "role"=>Use::Role,"report"=>Use::Report,"event"=>Use::Event,"doubt"=>Use::Doubt,
-                "shift"=>Use::Shift,_=>unreachable!()
+            let fields: Vec<_> = line.split('\t').collect();
+            let left = event::words(fields[1]);
+            let right = event::words(fields[2]);
+            let (positive, negative) = left.iter().zip(&right).find(|(a, b)| a != b).unwrap();
+            let kind = match fields[0] {
+                "role" => Use::Role,
+                "report" => Use::Report,
+                "event" => Use::Event,
+                "doubt" => Use::Doubt,
+                "shift" => Use::Shift,
+                _ => unreachable!(),
             };
-            assert!(school.supports(kind,positive),"{line}");
-            assert!(!school.supports(kind,negative),"{line}");
-            let repeated=School::learn(&format!("{line}\n").repeat(8)).unwrap();
-            assert!(!repeated.supports(kind,positive));
+            assert!(school.supports(kind, positive), "{line}");
+            assert!(!school.supports(kind, negative), "{line}");
+            let repeated = School::learn(&format!("{line}\n").repeat(8)).unwrap();
+            assert!(!repeated.supports(kind, positive));
         }
-        let conflicting=School::learn(&format!("{LESSONS}report\tI checked the car.\tI checked the story.")).unwrap();
-        assert!(!conflicting.supports(Use::Report,"story"));
-        for bad in ["","report\tA fragment\tA report.","claim\tMy account is fine.\tMy car is fine.",
-            "report\tI saw his report.\tI saw my car.","doubt\tI am serious.\tI am serious."]{
+        let conflicting = School::learn(&format!(
+            "{LESSONS}report\tI checked the car.\tI checked the story."
+        ))
+        .unwrap();
+        assert!(!conflicting.supports(Use::Report, "story"));
+        for bad in [
+            "",
+            "report\tA fragment\tA report.",
+            "claim\tMy account is fine.\tMy car is fine.",
+            "report\tI saw his report.\tI saw my car.",
+            "doubt\tI am serious.\tI am serious.",
+        ] {
             assert!(School::learn(bad).is_none());
         }
     }
 
     #[test]
     fn doubt_blocks_every_lookup_until_fresh_review_with_a_new_revision() {
-        let named="Who was guided in the morla event?";
-        let indirect="Who was guided in that event?";
-        let mut other=local();
-        let seed="A morla means that the singer guided the teacher.";
+        let named = "Who was guided in the morla event?";
+        let indirect = "Who was guided in that event?";
+        let mut other = local();
+        let seed = "A morla means that the singer guided the teacher.";
         other.meanings.as_mut().unwrap().observe(seed);
-        assert!(other.review_meaning("morla",1,4,true));
-        for change in ["My testimony was false.", "I am uncertain about my recollection.",
-            "My claim was invented. I need to start over.", "I may have reversed the roles.",
-            "We had lunch. I might have confused the participants.", "I take it back."] {
-            let mut l=local();
+        assert!(other.review_meaning("morla", 1, 4, true));
+        for change in [
+            "My testimony was false.",
+            "I am uncertain about my recollection.",
+            "My claim was invented. I need to start over.",
+            "I may have reversed the roles.",
+            "We had lunch. I might have confused the participants.",
+            "I take it back.",
+        ] {
+            let mut l = local();
             l.meanings.as_mut().unwrap().observe(seed);
-            assert!(l.review_meaning("morla",1,4,true));
-            assert_eq!(l.reviewed_argument(indirect).unwrap().0,"teacher");
+            assert!(l.review_meaning("morla", 1, 4, true));
+            assert_eq!(l.reviewed_argument(indirect).unwrap().0, "teacher");
             l.meanings.as_mut().unwrap().observe(change);
-            assert_eq!(l.challenged_source("morla"),Some((1,4,2)),"{change}");
+            assert_eq!(l.challenged_source("morla"), Some((1, 4, 2)), "{change}");
             assert!(!l.commitment_school(LESSONS));
-            for q in [named,indirect]{
-                assert_eq!(l.reviewed_argument(q),None);
+            for q in [named, indirect] {
+                assert_eq!(l.reviewed_argument(q), None);
                 assert!(l.meanings.as_ref().unwrap().evidence(q).is_none());
             }
-            assert!(!l.review_meaning("morla",1,5,true));
-            l.meanings.as_mut().unwrap().observe("A morla means that the teacher guided the singer.");
-            assert!(!l.review_meaning("morla",3,4,true));
-            assert!(l.review_meaning("morla",3,5,true));
-            assert_eq!(l.reviewed_argument(named).map(|v|(v.0,v.1)),Some(("singer",3)));
-            assert_eq!(l.challenged_source("morla"),Some((1,4,2)));
-            assert_eq!(other.reviewed_argument(named).unwrap().0,"teacher");
+            assert!(!l.review_meaning("morla", 1, 5, true));
+            l.meanings
+                .as_mut()
+                .unwrap()
+                .observe("A morla means that the teacher guided the singer.");
+            assert!(!l.review_meaning("morla", 3, 4, true));
+            assert!(l.review_meaning("morla", 3, 5, true));
+            assert_eq!(
+                l.reviewed_argument(named).map(|v| (v.0, v.1)),
+                Some(("singer", 3))
+            );
+            assert_eq!(l.challenged_source("morla"), Some((1, 4, 2)));
+            assert_eq!(other.reviewed_argument(named).unwrap().0, "teacher");
         }
     }
 
     #[test]
     fn changes_of_subject_and_attribution_preserve_the_original_named_report() {
-        for aside in ["A new reception begins.", "She doubted her own report.", "I did not mix up their positions.",
-            "I have a question about the bus.", "The price was wrong.", "My earlier purchase was wrong.",
-            "My friend said my report was incorrect.", "Was my story fiction?", "I did not doubt my claim.",
-            "My account was accurate.", "“I got the roles backwards.”", "If my story was inaccurate, would he know?"] {
-            let mut l=local();
-            l.meanings.as_mut().unwrap().observe("A morla means that the actor guided the artist.");
-            assert!(l.review_meaning("morla",1,1,true));
+        for aside in [
+            "A new reception begins.",
+            "She doubted her own report.",
+            "I did not mix up their positions.",
+            "I have a question about the bus.",
+            "The price was wrong.",
+            "My earlier purchase was wrong.",
+            "My friend said my report was incorrect.",
+            "Was my story fiction?",
+            "I did not doubt my claim.",
+            "My account was accurate.",
+            "“I got the roles backwards.”",
+            "If my story was inaccurate, would he know?",
+        ] {
+            let mut l = local();
+            l.meanings
+                .as_mut()
+                .unwrap()
+                .observe("A morla means that the actor guided the artist.");
+            assert!(l.review_meaning("morla", 1, 1, true));
             l.meanings.as_mut().unwrap().observe(aside);
-            assert_eq!(l.challenged_source("morla"),None,"{aside}");
-            assert_eq!(l.reviewed_argument("Who guided someone in the morla event?").unwrap().0,"actor");
+            assert_eq!(l.challenged_source("morla"), None, "{aside}");
+            assert_eq!(
+                l.reviewed_argument("Who guided someone in the morla event?")
+                    .unwrap()
+                    .0,
+                "actor"
+            );
+        }
+    }
+
+    #[test]
+    fn contrasts_require_dispute_and_target_in_same_clause() {
+        let school = School::learn(LESSONS).unwrap();
+        let mut forms = event::School::default();
+        for line in FORMS.lines() {
+            assert!(forms.learn(line));
+        }
+        for noun in [
+            "statement",
+            "description",
+            "recollection",
+            "report",
+            "testimony",
+        ] {
+            for status in ["incorrect", "unreliable", "mistaken", "inaccurate"] {
+                for (text, disputed) in [
+                    (format!("My {noun} was {status}."), true),
+                    (format!("My {noun} was not {status}."), false),
+                    (format!("Her {noun} was {status}."), false),
+                    (
+                        format!("My {noun} was accurate but the price was {status}."),
+                        false,
+                    ),
+                    (
+                        format!("The price was accurate but my {noun} was {status}."),
+                        true,
+                    ),
+                    (format!("My {noun} of the schedule was {status}."), false),
+                    (
+                        format!("My {noun} of who guided the chef was {status}."),
+                        true,
+                    ),
+                    (
+                        format!("My {noun} of who escorted the chef was {status}."),
+                        false,
+                    ),
+                    (format!("I have a question about my {noun}."), false),
+                    (format!("The witness said my {noun} was {status}."), false),
+                ] {
+                    assert_eq!(
+                        school.assess(&text, "guided", &forms) == Some(Change::Disputed),
+                        disputed,
+                        "{text}"
+                    );
+                }
+            }
         }
     }
 }
