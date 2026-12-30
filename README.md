@@ -6,7 +6,7 @@
 
 ![Clanker misses who greeted the usher inside and outside the chapel](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=25746e0b)
 
-**A real exchange on the public site.** A poet greeted an usher inside a chapel and an organist greeted the same usher outside. When asked who greeted the usher inside, Clanker agreed with the speaker. Asked “How about outside the chapel?” it replied “I'm doing great!” Flow shows two earlier turns, 12 recalled words and no matching fact. The [short follow-up tests](https://clanker.deucebucket.com/tests#short-questions) use simpler reports in a separate offline experiment.
+**A real exchange on the public site.** A poet greeted an usher inside a chapel and an organist greeted the same usher outside. When asked who greeted the usher inside, Clanker agreed with the speaker. Asked “How about outside the chapel?” it replied “I'm doing great!” Flow shows two earlier turns, 12 recalled words and no matching fact. The [chapel tests](https://clanker.deucebucket.com/tests#chapel-questions) isolate three reading problems in a separate offline experiment.
 
 ## What the mind learns
 
