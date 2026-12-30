@@ -63,10 +63,35 @@ def interruptions(fresh=False):
             f"@review\t{label}\t1\t1\ttrue",aside,question]
 
 
+def commitments():
+    """Separate changing the subject from changing the status of a claim."""
+    reports = (ROOT/'event_references.tsv').read_text().splitlines()
+    rows = (ROOT/'event_commitments.tsv').read_text().splitlines()
+    assert len(rows) == 32 and len(set(rows)) == 32
+    for i,row in enumerate(rows):
+        kind, aside = row.split('\t')
+        assert aside.endswith('.') and kind in ('uncertain','shift','retain','unrelated')
+        # Limit this panel to ordinary subjects and supported role questions.
+        label, report, question, answer = reports[[0,1,3,4,6,7,8,9,10,11,12,14][i%12]].split('\t')
+        report_words = report.rstrip('.').split()
+        people = {report_words[1],report_words[6 if report_words[2]=='was' else 4]}
+        assert answer in people and not people.intersection(words(aside))
+        named = question.replace('this event',f'the {label} event').replace('that event',f'the {label} event')
+        assert label in words(named)
+        for route,q in [('named',named),('indirect',question)]:
+            # On unrelated remarks only the explicit route has a fixed target.
+            if kind=='unrelated' and route=='indirect':
+                continue
+            target = None if kind=='uncertain' or (kind=='shift' and route=='indirect') else answer
+            yield str(i+1),kind+'_'+route,people,target,1 if target else 0,[
+                f"A {label} means that {report[0].lower()}{report[1:]}",
+                f"@review\t{label}\t1\t1\ttrue",aside,q]
+
+
 def main(binary,bank,engine,*options):
-    panels = set(options).intersection({'--interruptions', '--fresh'})
+    panels = set(options).intersection({'--interruptions', '--fresh', '--commitments'})
     assert len(panels) <= 1
-    rows = list(interruptions('--fresh' in panels) if panels else cases())
+    rows = list(commitments() if '--commitments' in panels else interruptions('--fresh' in panels) if panels else cases())
     options = [o for o in options if o not in panels]
     before = snapshot(Path(bank))
     assert before
