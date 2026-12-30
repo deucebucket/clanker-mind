@@ -583,7 +583,7 @@ impl MemoryStore {
     pub fn nominal_questions(
         &self,
         target: &str,
-        inventory: bool,
+        role: crate::QuestionRole,
         prompt: &str,
     ) -> Vec<(usize, f64, String)> {
         let pull = HashMap::new();
@@ -597,7 +597,7 @@ impl MemoryStore {
         };
         self.all
             .voice
-            .nominal_questions(&self.all.kinds, &moment, target, inventory)
+            .nominal_questions(&self.all.kinds, &moment, target, role)
     }
 
     /// Read-only search from an unresolved pair of word roles. No generated

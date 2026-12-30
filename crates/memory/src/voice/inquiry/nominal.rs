@@ -1,7 +1,7 @@
 //! Offline transfer of a final object position. Every prefix is walked
 //! through the question graph. No question strings are retained.
 use super::*;
-use crate::Kinds;
+use crate::{Kinds, QuestionRole};
 
 impl Voice {
     fn across(&self, path: &[Token], token: Token) -> bool {
@@ -20,13 +20,16 @@ impl Voice {
         kinds: &Kinds,
         moment: &Moment<'_>,
         target: &str,
-        inventory: bool,
+        role: QuestionRole,
     ) -> Vec<(usize, f64, String)> {
+        let inventory = role == QuestionRole::Inventory;
+        let definite = role == QuestionRole::Container;
         let value = target.replace(':', " ");
-        if target
-            .split(':')
-            .any(|s| s.is_empty() || !s.chars().all(char::is_alphabetic) || closed(s).is_some())
-        {
+        if target.split(':').any(|s| {
+            s.is_empty()
+                || !s.chars().all(char::is_alphabetic)
+                || closed(s).is_some_and(|part| !(definite && part == Part::Helper))
+        }) {
             return vec![];
         }
         let prompt = moment.text.to_lowercase();
@@ -133,7 +136,9 @@ impl Voice {
                 mass += p * f64::from(stop.asked) / f64::from(end.asked);
                 heads += 1;
             }
-            if heads < 2 {
+            // An established referent needs a determiner. If the graph
+            // cannot supply one, do not insert it or emit a bare noun.
+            if heads < 2 || (definite && prefix.last() != Some(&"the")) {
                 continue;
             }
             // VALUE capitalizes a personal name. This is a common noun
@@ -164,6 +169,23 @@ impl Voice {
 mod tests {
     use super::*;
     fn probe(lines: &[&str], stock: bool, target: &str, prompt: &str) -> Vec<(usize, f64, String)> {
+        run(
+            lines,
+            if stock {
+                QuestionRole::Inventory
+            } else {
+                QuestionRole::Requirement
+            },
+            target,
+            prompt,
+        )
+    }
+    fn run(
+        lines: &[&str],
+        stock: QuestionRole,
+        target: &str,
+        prompt: &str,
+    ) -> Vec<(usize, f64, String)> {
         let mut v = Voice::default();
         let mut kinds = Kinds::default();
         for noun in ["bread", "juice", "apples", "pears", "honey", "milk"] {
@@ -183,6 +205,37 @@ mod tests {
         let result = v.nominal_questions(&kinds, &moment, target, stock);
         assert_eq!(result, v.nominal_questions(&kinds, &moment, target, stock));
         result
+    }
+    #[test]
+    fn an_identified_object_needs_a_supported_determiner() {
+        let bare = ["What about juice?", "What about apples?"];
+        let marked = ["How about the juice?", "How about the apples?"];
+        for target in ["can", "basket", "flask", "box", "bottle"] {
+            let role = QuestionRole::Container;
+            assert!(run(&bare, role, target, "").is_empty());
+            let marked_only = run(&marked, role, target, "");
+            assert_eq!(marked_only.len(), 1);
+            assert_eq!(marked_only[0].2, format!("How about the {target}?"));
+            let mixed = [bare, marked].concat();
+            assert_eq!(run(&mixed, role, target, "")[0].2, marked_only[0].2);
+        }
+        assert!(probe(&marked, true, "can", "").is_empty());
+        assert!(probe(&marked, false, "can", "").is_empty());
+    }
+    #[test]
+    fn competing_structures_respond_to_counts() {
+        let a = ["Do we have any bread?", "Do we have any milk?"];
+        let b = ["Do you have some juice?", "Do you have some apples?"];
+        for n in [2, 4, 8, 32] {
+            for (frequent, rare, expected) in [
+                (a, b, "Do we have any honey?"),
+                (b, a, "Do you have some honey?"),
+            ] {
+                let mut lines = frequent.repeat(n);
+                lines.extend(rare);
+                assert_eq!(probe(&lines, true, "honey", "")[0].2, expected);
+            }
+        }
     }
     #[test]
     fn requires_distinct_objects_and_learned_question_endings() {

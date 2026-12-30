@@ -287,8 +287,8 @@ impl super::Local {
             .map(|d| d.gaps())
             .unwrap_or_default()
     }
-    /// Unresolved nominal target and whether this is an inventory question.
-    pub fn question_targets(&self) -> Vec<(&str, bool)> {
+    /// Unresolved nominal target and the type of evidence required.
+    pub fn question_targets(&self) -> Vec<(&str, crate::QuestionRole)> {
         self.choices
             .as_ref()
             .and_then(|s| s.decision.as_ref())

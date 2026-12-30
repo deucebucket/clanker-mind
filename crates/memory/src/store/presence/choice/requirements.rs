@@ -437,17 +437,19 @@ impl Decision {
         }
         gaps
     }
-    pub(super) fn question_targets(&self) -> Vec<(&str, bool)> {
-        // A concern concerns the vessel. An unknown use concerns the relation.
+    pub(super) fn question_targets(&self) -> Vec<(&str, crate::QuestionRole)> {
+        // Damage concerns the vessel. An unknown use concerns the relation.
         // Do not silently convert either into a claim of missing stock.
         let relation = self.concern().is_some();
         self.gaps()
             .into_iter()
             .map(|(head, item, _)| {
                 if item.is_empty() {
-                    (head, false)
+                    (head, crate::QuestionRole::Requirement)
+                } else if relation {
+                    (item, crate::QuestionRole::Container)
                 } else {
-                    (item, !relation)
+                    (item, crate::QuestionRole::Inventory)
                 }
             })
             .collect()

@@ -445,9 +445,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let searches = chat
                         .question_targets()
                         .into_iter()
-                        .map(|(target, stock)| {
-                            let paths = m.memory().nominal_questions(target, stock, text);
-                            (target, u8::from(stock), paths)
+                        .map(|(target, role)| {
+                            let paths = m.memory().nominal_questions(target, role, text);
+                            (
+                                target,
+                                u8::from(role == clanker_memory::QuestionRole::Inventory),
+                                paths,
+                            )
                         })
                         .collect::<Vec<_>>();
                     println!("{pair:?}\t{said:?}\t{pool:?}\t{proof:?}\t{gaps:?}\t{searches:?}");

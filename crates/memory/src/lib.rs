@@ -47,3 +47,15 @@ pub use store::{
 
 #[cfg(feature = "experimental-presence")]
 pub use voice::SlotEvidence;
+
+/// What the conversation has left undecided in the frozen question trial.
+#[cfg(feature = "experimental-presence")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum QuestionRole {
+    /// The speaker has not said what this activity needs.
+    Requirement,
+    /// Missing or contradictory evidence about a supply.
+    Inventory,
+    /// A specific object was offered as part of a noun phrase.
+    Container,
+}

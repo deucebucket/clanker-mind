@@ -146,7 +146,7 @@ impl Presence {
             .unwrap_or_default()
     }
     /// Role targets for read-only comparison with the learned question graph.
-    pub fn question_targets(&self) -> Vec<(&str, bool)> {
+    pub fn question_targets(&self) -> Vec<(&str, clanker_memory::QuestionRole)> {
         self.local
             .as_ref()
             .map(|l| l.question_targets())
