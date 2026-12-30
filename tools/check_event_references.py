@@ -98,22 +98,30 @@ def returns():
             yield label,kind,people,answer,1 if answer else 0,start+extra+[ask]
 
 
-def commitments(transfer=False, detours=False, scope=False):
+def commitments(transfer=False, detours=False, scope=False, minimal=False):
     """Separate changing the subject from changing the status of a claim."""
     reports = (ROOT/'event_references.tsv').read_text().splitlines()
     rows = (ROOT/('event_commitment_transfer.tsv' if transfer else 'event_commitments.tsv')).read_text().splitlines()
-    if scope:
+    if minimal:
+        pairs = (ROOT/'event_minimal_pairs.tsv').read_text().splitlines()
+        assert len(pairs) == len(set(pairs)) == 8
+        rows=[]
+        for line in pairs:
+            left,right=line.split('\t')
+            assert left.rsplit(' ',1)[0]==right.rsplit(' ',1)[0] and left!=right
+            rows.extend([f'retain\t{left}',f'shift\t{right}'])
+    elif scope:
         rows = (ROOT/'event_shift_scope.tsv').read_text().splitlines()
         assert [line.split('\t')[0] for line in rows] == ['shift']*12 + ['retain']*12
     elif detours:
         rows = (ROOT/'event_detours.tsv').read_text().splitlines()
         assert [line.split('\t')[0] for line in rows] == ['retain']*12 + ['shift']*12
-    assert len(rows) == len(set(rows)) == (24 if detours or scope else 32)
+    assert len(rows) == len(set(rows)) == (16 if minimal else 24 if detours or scope else 32)
     for i,row in enumerate(rows):
         kind, aside = row.split('\t')
         assert aside.endswith('.') and kind in ('uncertain','shift','retain','unrelated')
         # Limit this panel to ordinary subjects and supported role questions.
-        label, report, question, answer = reports[[0,1,3,4,6,7,8,9,10,11,12,14][i%12]].split('\t')
+        label, report, question, answer = reports[[0,1,3,4,6,7,8,9,10,11,12,14][i//2 if minimal else i%12]].split('\t')
         report_words = report.rstrip('.').split()
         people = {report_words[1],report_words[6 if report_words[2]=='was' else 4]}
         assert answer in people and not people.intersection(words(aside))
@@ -132,9 +140,11 @@ def commitments(transfer=False, detours=False, scope=False):
 def main(binary,bank,engine,*options):
     inspect_questions = '--inquiry' in options or '--source-school' in options
     options = [o for o in options if o!='--inquiry']
-    panels = set(options).intersection({'--shift-scope', '--returns', '--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
+    panels = set(options).intersection({'--minimal', '--shift-scope', '--returns', '--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
-    if '--shift-scope' in panels:
+    if '--minimal' in panels:
+        rows=list(commitments(minimal=True))
+    elif '--shift-scope' in panels:
         rows=list(commitments(scope=True))
     elif '--returns' in panels:
         rows=list(returns())
