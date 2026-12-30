@@ -75,6 +75,10 @@ impl Presence {
             .as_mut()
             .is_some_and(|l| l.report_details(rotations))
     }
+    /// Allow a supported comment to accompany a participant request.
+    pub fn appraisals(&mut self, lessons: &str) -> bool {
+        self.local.as_mut().is_some_and(|l| l.appraisals(lessons))
+    }
     /// Compare direct observation cues and linked locations offline.
     pub fn observations(&mut self, direct: &str, links: &str) -> bool {
         self.local

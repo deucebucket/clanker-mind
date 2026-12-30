@@ -208,6 +208,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 include_str!("../../../tools/linked_locations.tsv")
             ));
         }
+        if args.iter().any(|s| s == "--appraisals") {
+            assert!(chat.appraisals(include_str!("../../../tools/appraisal_questions.tsv")));
+        }
         chat
     };
     let mut chat = fresh(&m);

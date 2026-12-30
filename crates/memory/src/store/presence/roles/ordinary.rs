@@ -1,5 +1,6 @@
 //! Experimental local testimony, never a shared fact. Keep the same
 //! role witnesses for both directions of a request.
+mod appraisal;
 mod observation;
 use super::*;
 use crate::tagger::closed;
@@ -8,6 +9,7 @@ use crate::tagger::closed;
 pub(super) struct School {
     links: BTreeSet<String>,
     observations: observation::Observations,
+    appraisals: appraisal::Appraisals,
     shifts: BTreeMap<(String, String), BTreeSet<String>>,
     past: BTreeMap<String, String>,
     votes: BTreeMap<(String, Option<String>), [BTreeSet<String>; 2]>,
@@ -290,6 +292,11 @@ struct Match<'a> {
 impl Roles {
     fn resolve_request(&self, text: &str) -> Option<Request> {
         let school = self.ordinary.as_ref()?;
+        let text = if text.contains('.') {
+            school.appraisals.request(text)?
+        } else {
+            text
+        };
         if let Some(q) = school.request(text) {
             return Some(q);
         }
@@ -779,5 +786,49 @@ mod tests {
         ));
         hear(&mut l, story);
         assert!(l.roles.recent.is_empty());
+    }
+
+    #[test]
+    fn comments_require_distinct_support_on_both_sides() {
+        let lessons = include_str!("../../../../../../tools/appraisal_questions.tsv");
+        let mut l = detailed();
+        l.paragraph_reports();
+        assert!(!l.appraisals(&lessons.replacen(
+            "Who guided the guest?",
+            "Who guided the farmer?",
+            1
+        )));
+        assert!(l.appraisals(lessons));
+        let source = "The gardener thanked the cook.";
+        let q = "Who thanked the cook?";
+        hear(&mut l, source);
+        for valid in [
+            "That was a quiet moment.",
+            "It was a difficult gathering.",
+            "It was a pleasant evening.",
+        ] {
+            assert_eq!(
+                l.ordinary_argument(&format!("{valid} {q}")),
+                Some(("gardener", 1, 4)),
+                "{valid}"
+            );
+        }
+        for invalid in [
+            "It was a quiet joke.",
+            "That was an imaginary gathering.",
+            "It was a pleasant evening. I lied.",
+            "It was a pleasant evening?",
+            "It was no pleasant evening.",
+        ] {
+            assert_eq!(l.ordinary_argument(&format!("{invalid} {q}")), None);
+        }
+        let mut l = detailed();
+        l.paragraph_reports();
+        assert!(l.appraisals(&format!("{}\n", lessons.lines().next().unwrap()).repeat(20)));
+        hear(&mut l, source);
+        assert_eq!(
+            l.ordinary_argument(&format!("It was a friendly visit. {q}")),
+            None
+        );
     }
 }
