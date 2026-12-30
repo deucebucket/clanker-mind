@@ -32,8 +32,8 @@ def rows():
             yield kind,turns,(left,right),target
 
 
-def run(binary,bank,engine):
-    trials=list(rows())
+def run(binary,bank,engine,cases=rows):
+    trials=list(cases())
     assert len(trials)==len({tuple(t) for _,t,*_ in trials})==24
     data='\n\n'.join('\n'.join(turns) for _,turns,*_ in trials)+'\n'
     before=snapshot(Path(bank))
@@ -51,7 +51,12 @@ def run(binary,bank,engine):
         selected,source,events=proof
         if selected:
             t=5 if kind=='switch' else 3
-            assert pair==(*heads,1) and source==1 and events==[2,t,2,t] and not gaps
+            expected=[2,t,2,t]
+            if cases is not rows:
+                first,second=turns[1].split()[2:5:2]
+                a,b=(t,3) if first < second else (3,t)
+                expected=[2,a,2,b,2,t]
+            assert pair==(*heads,1) and source==1 and events==expected and not gaps
         words=set(re.findall('[a-z]+',said.lower()))
         counts[kind].update(n=1,pair=pair==(*heads,1),supported=bool(selected and selected==target),
             wrong=bool(selected and selected!=target),available=any(d[0].lower()==target for d in pool),
