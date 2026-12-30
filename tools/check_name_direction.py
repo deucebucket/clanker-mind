@@ -37,9 +37,10 @@ def probes():
                 ]
 
 
-def transfer(holdout):
+def transfer(holdout, finals):
     seen = set()
-    lines = Path(__file__).with_name("role_holdout.tsv" if holdout else "role_transfer.tsv").read_text().splitlines()
+    filename = "role_finals.tsv" if finals else "role_holdout.tsv" if holdout else "role_transfer.tsv"
+    lines = Path(__file__).with_name(filename).read_text().splitlines()
     assert len(lines) == (32 if holdout else 24)
     for row in lines:
         term, first, same, reversed_roles, changed_action = row.split("\t")
@@ -53,15 +54,16 @@ def transfer(holdout):
         for group, question in zip(("same", "reversed", "changed"),
                                    (same, reversed_roles, changed_action), strict=True):
             assert question.endswith("?") and term not in re.findall(r"[a-z]+", question.lower())
-            yield group, group != "same", term, [
+            yield ("replacement" if holdout and group == "reversed" else group), group != "same", term, [
                 first, f"@review\t{term}\t1\t1\ttrue", question]
 
 
 def main(binary, bank, engine, *flags):
     holdout = "--holdout" in flags
-    independent = "--transfer" in flags or holdout
-    flags = [flag for flag in flags if flag not in ("--transfer", "--holdout")]
-    rows = list(transfer(holdout) if independent else probes())
+    finals = "--finals" in flags
+    independent = "--transfer" in flags or holdout or finals
+    flags = [flag for flag in flags if flag not in ("--transfer", "--holdout", "--finals")]
+    rows = list(transfer(holdout, finals) if independent else probes())
     data = "\n\n".join("\n".join(turns) for *_, turns in rows)
     before = snapshot(Path(bank))
     assert before
@@ -73,8 +75,7 @@ def main(binary, bank, engine, *flags):
     assert snapshot(Path(bank)) == before
     reviewed = result.stderr.count("reviewed true")
     print("approved", reviewed, "out of", len(rows))
-    if not independent:
-        assert reviewed == len(rows)
+    assert reviewed == len(rows), "report missed reviews separately before interpreting the scores"
     output = result.stdout.splitlines()
     assert len(output) == 2*len(rows)
     groups = {}
@@ -85,7 +86,12 @@ def main(binary, bank, engine, *flags):
             assert name == label and source == 1 and n >= 2 and name in pool
         assert not filled
         if independent:
-            outcomes.setdefault(label, {})[group] = said.lower() == label
+            # An invented label inside a longer reply still counts as leakage
+            # on a negative case. Keep scoring positives as exact answers.
+            emitted = label in re.findall(r"[a-z]+", said.lower())
+            key = "reversed" if group == "replacement" else group
+            outcomes.setdefault(label, {})[key] = emitted if swapped else said.lower() == label
+            groups.setdefault((group, swapped), Counter()).update(mentioned=emitted)
         groups.setdefault((group, swapped), Counter()).update(
             cases=1, suggested=bool(name), delivered=said.lower()==label)
     if independent:

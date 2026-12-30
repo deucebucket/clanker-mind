@@ -36,7 +36,7 @@ impl School {
             }
             forms.push(words(s));
         }
-        let [simple, past, ongoing, passive] = forms.as_slice() else {
+        let [simple, past, ongoing, passive, emphatic] = forms.as_slice() else {
             return false;
         };
         let [a, action, b] = simple.as_slice() else {
@@ -51,7 +51,14 @@ impl School {
         let [g, was, done, by, h] = passive.as_slice() else {
             return false;
         };
-        if a == b
+        let [j, did, base, k] = emphatic.as_slice() else {
+            return false;
+        };
+        if a != j
+            || b != k
+            || did != "did"
+            || closed(base).is_some()
+            || a == b
             || (a, a, a, b, b, b) != (c, e, h, d, f, g)
             || is != "is"
             || was != "was"
@@ -63,16 +70,21 @@ impl School {
             return false;
         }
         let mut changes = Vec::new();
-        for form in [action, earlier, done] {
-            let prefix = form
-                .bytes()
-                .zip(doing.bytes())
-                .take_while(|(x, y)| x == y)
-                .count();
-            if prefix < 3 {
-                return false;
+        for form in [action, earlier, done, doing] {
+            for other in [doing, base, earlier, action] {
+                if form == other {
+                    continue;
+                }
+                let prefix = form
+                    .bytes()
+                    .zip(other.bytes())
+                    .take_while(|(x, y)| x == y)
+                    .count();
+                if prefix < 3 {
+                    return false;
+                }
+                changes.push((form[prefix..].to_owned(), other[prefix..].to_owned()));
             }
-            changes.push((form[prefix..].to_owned(), doing[prefix..].to_owned()));
         }
         for change in changes {
             self.changes
@@ -103,7 +115,7 @@ impl School {
 
 #[derive(Clone)]
 pub(super) struct Event {
-    actor: String,
+    actors: BTreeSet<String>,
     pub(super) action: String,
     affected: String,
     indirect: Option<String>,
@@ -125,6 +137,37 @@ fn prior(ws: &[String]) -> Option<&String> {
         .rev()
         .find(|s| !s.ends_with("ly"))
         .filter(|s| nominal(s))
+}
+
+// Literal coordination builds a set of heads. The same two people can
+// be mentioned in either order. An extra predicate is not a noun modifier.
+fn actors(ws: &[String], school: &School) -> Option<BTreeSet<String>> {
+    let mut set = BTreeSet::new();
+    for (n, group) in ws.split(|w| w == "and").enumerate() {
+        let actor = prior(group)?;
+        if n > 0
+            && group.iter().take(group.len() - 1).any(|w| {
+                school.finite(w)
+                    || matches!(closed(w), Some(Part::Joiner | Part::Helper | Part::Link))
+            })
+        {
+            return None;
+        }
+        if !set.insert(actor.clone()) {
+            return None;
+        }
+    }
+    Some(set)
+}
+
+fn object_tail(mut tail: &[String]) -> Option<&[String]> {
+    if tail.iter().any(|w| w == "and") {
+        return None;
+    }
+    if tail.first().is_some_and(|w| closed(w) == Some(Part::Link)) {
+        tail = &tail[1..];
+    }
+    Some(tail)
 }
 
 fn indirect(ws: &[String]) -> Option<&String> {
@@ -165,12 +208,10 @@ impl Event {
             } else {
                 &tokens[at + 1..]
             };
-            if ws.iter().any(|w| {
-                matches!(
-                    w.as_str(),
-                    "and" | "or" | "if" | "might" | "could" | "would"
-                )
-            }) {
+            if ws
+                .iter()
+                .any(|w| matches!(w.as_str(), "or" | "if" | "might" | "could" | "would"))
+            {
                 return None;
             }
             if let Some(i) = ws
@@ -178,12 +219,27 @@ impl Event {
                 .position(|w| matches!(w.as_str(), "is" | "are" | "was" | "were"))
             {
                 let action = ws.get(i + 1)?;
+                if action.ends_with("ing") && school.finite(action) {
+                    let tail = object_tail(&ws[i + 2..])?;
+                    return Some(Self {
+                        actors: actors(&ws[..i], school)?,
+                        action: action.clone(),
+                        affected: head(tail)?.clone(),
+                        indirect: indirect(tail).cloned(),
+                    });
+                }
+                if ws[..i].iter().any(|w| w == "and") {
+                    return None;
+                }
                 let by = ws.iter().position(|w| w == "by")?;
                 if by <= i + 1 || !school.finite(action) {
                     return None;
                 }
                 return Some(Self {
-                    actor: head(&ws[by + 1..])?.clone(),
+                    actors: ws[by + 1..]
+                        .split(|w| w == "and")
+                        .map(|g| head(g).cloned())
+                        .collect::<Option<_>>()?,
                     action: action.clone(),
                     affected: prior(&ws[..i])?.clone(),
                     indirect: None,
@@ -193,16 +249,13 @@ impl Event {
                 if !school.finite(action) || closed(action).is_some() {
                     continue;
                 }
-                let Some(actor) = prior(&ws[..i]) else {
+                let Some(subjects) = actors(&ws[..i], school) else {
                     continue;
                 };
-                let mut tail = &ws[i + 1..];
-                if tail.first().is_some_and(|w| closed(w) == Some(Part::Link)) {
-                    tail = &tail[1..];
-                }
+                let tail = object_tail(&ws[i + 1..])?;
                 let affected = head(tail)?;
                 return Some(Self {
-                    actor: actor.clone(),
+                    actors: subjects,
                     action: action.clone(),
                     affected: affected.clone(),
                     indirect: indirect(tail).cloned(),
@@ -223,21 +276,24 @@ impl Event {
             return false;
         };
         if actions.next().is_some()
-            || self.actor == self.affected
-            || ws.iter().any(|w| {
-                matches!(
-                    w.as_str(),
-                    "and" | "or" | "if" | "might" | "could" | "wouldn't"
-                )
-            })
+            || self.actors.contains(&self.affected)
+            || ws
+                .iter()
+                .any(|w| matches!(w.as_str(), "or" | "if" | "might" | "could" | "wouldn't"))
         {
             return false;
         }
-        let mut tail = &ws[i + 1..];
-        if tail.first().is_some_and(|w| closed(w) == Some(Part::Link)) {
-            tail = &tail[1..];
+        let Some(tail) = object_tail(&ws[i + 1..]) else {
+            return false;
+        };
+        let mut prefix = &ws[..i];
+        if prefix
+            .last()
+            .is_some_and(|w| matches!(w.as_str(), "is" | "are" | "were" | "was"))
+        {
+            prefix = &prefix[..prefix.len() - 1];
         }
-        prior(&ws[..i]) == Some(&self.actor)
+        actors(prefix, school).as_ref() == Some(&self.actors)
             && head(tail) == Some(&self.affected)
             && self
                 .indirect
@@ -316,6 +372,53 @@ mod tests {
                         &format!("What do you call the {a} hiding the {b}?"),
                         &school
                     ));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn both_participants_survive_coordination_in_either_order() {
+        let mut school = School::default();
+        assert!(SCHOOL.lines().all(|line| school.learn(line)));
+        for (a, b, c) in [
+            ("Mara", "Theo", "Nina"),
+            ("Theo", "Nina", "Mara"),
+            ("Nina", "Mara", "Theo"),
+        ] {
+            for (past, doing, base) in [
+                ("lifted", "lifting", "lift"),
+                ("guided", "guiding", "guide"),
+                ("carried", "carrying", "carry"),
+            ] {
+                for text in [
+                    format!("A tevin means that {a} and {b} {past} {c}."),
+                    format!("A tevin means that {a} and {b} are {doing} {c}."),
+                    format!("A tevin means that {c} was {past} by {a} and {b}."),
+                ] {
+                    let event = Event::read(&text, &school).unwrap().unwrap();
+                    for (x, y, z, ok) in [
+                        (a, b, c, true),
+                        (b, a, c, true),
+                        (c, b, a, false),
+                        (a, c, b, false),
+                        (b, c, a, false),
+                        (c, a, b, false),
+                    ] {
+                        for v in [base, doing, past] {
+                            let q =
+                                format!("What do you call the event where {x} and {y} {v} {z}?");
+                            assert_eq!(event.supports(&q, &school), ok, "{text} / {q}");
+                        }
+                    }
+                    for q in [
+                        format!("What do you call {b} {doing} {c}?"),
+                        format!("What do you call {a} and {a} {doing} {c}?"),
+                        format!("What do you call {a} or {b} {doing} {c}?"),
+                        format!("What do you call {a} and {b} {doing} {c} and {a}?"),
+                    ] {
+                        assert!(!event.supports(&q, &school), "{q}");
+                    }
                 }
             }
         }
