@@ -248,6 +248,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     for line in io::stdin().lock().lines() {
         let text = line?;
+        if read_only && args.get(4).is_some_and(|s| s == "affect-frames") {
+            let mut fields = Vec::new();
+            for f in m.memory().shadow_affect(&text).unwrap_or_default() {
+                fields.push(format!(
+                    "{} {} {} {} {} {} {} {} {}",
+                    f.source,
+                    f.recipient.as_deref().unwrap_or("-"),
+                    f.experiencer,
+                    f.predicate,
+                    u8::from(f.negated),
+                    u8::from(f.past),
+                    f.stimulus.as_deref().unwrap_or("-"),
+                    f.target.as_deref().unwrap_or("-"),
+                    u8::from(f.quoted)
+                ));
+            }
+            println!("{}", fields.join("\t"));
+            continue;
+        }
         if text.is_empty() {
             both = Default::default();
             visitor = Default::default();

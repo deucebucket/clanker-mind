@@ -4,6 +4,8 @@
 use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
+mod frames;
+pub use frames::AffectFrame;
 mod choice;
 mod meaning;
 mod ownership;

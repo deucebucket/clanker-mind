@@ -2,7 +2,7 @@
 mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{
-    AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard,
+    AffectFrame, AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard,
     PastForms, ReportGuard, RoleReceipt, StateReport, Suspension,
 };
 mod projection;
