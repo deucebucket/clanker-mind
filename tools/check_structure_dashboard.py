@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('event-transfer', 'Why count all three together?', '0 → 7 of 24'),
                         ('name-transfer', 'Does it know who did what?', '0 → 7 of 24'),
                         ('score-replay', 'How did we replay the decision?', '22 of 24'),
                         ('new-meanings', 'Where did the meaning get lost?', '0 of 954'),
@@ -72,6 +73,37 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    event_results = page.evaluate("""() => {
+                        const field = id => document.getElementById("event-" + id);
+                        const totals = [[0,0,0],[0,0,0]];
+                        const questions = new Set(), lessons = new Set();
+                        const select = (key, i) => {
+                            field(key).selectedIndex=i;
+                            field(key).dispatchEvent(new Event("change"));
+                        };
+                        for (let n=0; n<field("name").length; n++) {
+                            select("name", n);
+                            lessons.add(field("example").textContent);
+                            for (let k=0; k<3; k++) {
+                                select("kind", k);
+                                const q=field("query").textContent;
+                                if (!q.endsWith("?")) throw Error("incomplete event question");
+                                questions.add(q);
+                                ["before","after"].forEach((key,j)=>{
+                                    const outcome=field(key).textContent;
+                                    if(outcome===field("name").value) totals[j][k]++;
+                                    else if(outcome!=="Absent") throw Error("unexpected label");
+                                });
+                                for (const el of field("lab").querySelectorAll("div,p,select,b")) {
+                                    if(el.scrollWidth>el.clientWidth+1) throw Error("event overflow");
+                                }
+                            }
+                        }
+                        select("name",0);
+                        select("kind",1);
+                        return [lessons.size,questions.size,totals];
+                    }""")
+                    assert event_results == [24,72,[[7,7,5],[7,0,0]]], event_results
                     matrix = page.evaluate("""() => {
                         const a = document.querySelector('#drop-first');
                         const b = document.querySelector('#drop-second');
@@ -166,7 +198,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
@@ -174,7 +206,9 @@ def check(url):
                     assert page.locator('#lab a[href="/tests#uncertainty"]').count() == 1
                     assert page.locator('#lab a[href="/tests#structure"]').count() == 1
                     assert '__MIND_BUILD__' not in page.inner_text('#running-version')
-                assert page.locator(f'a[href="{doi}"]').is_visible()
+                citations = page.locator(f'a[href="{doi}"]').all()
+                assert len(citations) == (2 if target.startswith('/tests') else 1)
+                assert all(link.is_visible() for link in citations)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
                 assert not page.evaluate("""() => [...document.querySelectorAll('.checks div,.entry,.bar,main,summary')].some(el=>el.scrollWidth>el.clientWidth+1)"""), width
                 assert not errors, errors
