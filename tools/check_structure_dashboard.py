@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('event-return', 'How do we know the memory survived?', '12 reports'),
                         ('source-status', 'What counted as a disputed report?', '56 questions'),
                         ('action-forms', 'How did one spelling help another?', '39 of 120'),
                         ('participants', 'Where can the right person get lost?', '16 events'),
@@ -76,6 +77,12 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    for i,counts in enumerate([(12, 12, 12), (0, 11, 11), (12, 10, 12), (12, 12, 12)]):
+                        page.select_option('#return-path',index=i)
+                        assert page.locator('#return-lab b').all_text_contents()==[f"{v} of 12" for v in counts]
+                        assert page.locator('.return-row').evaluate_all("rows=>rows.map(r=>r.querySelectorAll('.met').length)")==list(counts)
+                        assert page.locator('#return-lab').evaluate('el=>[el,...el.querySelectorAll("div,p")].every(e=>e.scrollWidth<=e.clientWidth+1)')
+                    page.select_option('#return-path',index=1)
                     assert page.locator("#action-revisions b").all_text_contents() == ['33 → 48', '39 → 48', '0 of 16', '0 of 16']
                     for i,(old,new,blocked,retain,shifted) in enumerate([[12, 0, 12, 8, 4], [4, 0, 12, 7, 0], [12, 2, 10, 8, 4], [3, 0, 10, 6, 0]]):
                         page.select_option('#status-set',index=i//2)
@@ -273,7 +280,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

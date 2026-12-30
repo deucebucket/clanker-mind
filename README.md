@@ -18,6 +18,8 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 [Tracking a new meaning](https://clanker.deucebucket.com/tests#new-meanings) follows invented words from conversation into the voice. With local learning on, both test copies recalled a key word on every named request. None of the 954 drafts across named and indirect requests included the marked words. The experiment also exposed a risk of learning meanings the speaker rejected.
 
+[Can Clanker follow an event across interruptions?](https://clanker.deucebucket.com/tests#event-return) compares immediate answers, two harmless asides, a competing event and an explicit return to the earlier report on two offline copies.
+
 [Does doubt travel with the report?](https://clanker.deucebucket.com/tests#source-status) compares the same event requested by name or by reference after the speaker expresses uncertainty. A separate topic shift tests whether an older report is still available when requested by name. These checks run offline.
 
 [How much does a verb form matter?](https://clanker.deucebucket.com/tests#action-forms) compares the word evidence for five verbs across two offline copies. All 22 missed selections in the original experiment involved an action spelling with no usable reply evidence. The larger problem remains retrieval. The right one-word draft never appeared for 81 of 120 requests on each copy.
