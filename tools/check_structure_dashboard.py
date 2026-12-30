@@ -50,6 +50,7 @@ def check(url):
                         ('score-replay', 'How did we replay the decision?', '22 of 24'),
                         ('new-meanings', 'Where did the meaning get lost?', '0 of 954'),
                         ('operand-order', 'How new were those combinations?', '0 of 128'),
+                        ('topic-carry', 'Did the right answer ever reach the scorer?', '25 of 88'),
                         ('answered', 'Does tracking an answer stop repetition?', 'How are you?'),
                         ('question-search', 'Why did the questions sound alike?', '16 of 16'),
                         ('packing', 'Did Clanker ask about the missing information?', '32 → 0'),
@@ -345,7 +346,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('answered', 'question-search', 'packing', 'art-projects', 'choice-needs', 'chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('topic-carry', 'answered', 'question-search', 'packing', 'art-projects', 'choice-needs', 'chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

@@ -63,6 +63,12 @@ def verify(page, url, folder):
 
     page.goto(url + "/#owner=" + (folder / "owner.key").read_text())
     page.wait_for_selector("#stats b",state="attached")
+    state = page.request.get(url+'/state').json()
+    for n in [0,1,2,46,1000000]:
+        label = page.evaluate("""s=>{showState(s);return document.querySelector('[data-of="chat profiles"]').parentElement.textContent}""",dict(state,known=n))
+        assert label.endswith(' chat profile' if n==1 else ' chat profiles')
+    page.evaluate("s=>showState(s)",state)
+
     original=page.locator("#mind-version").get_attribute("data-loaded")
     assert original==page.request.get(url+"/state").json()["version"]
     expect(page.locator("#mind-version")).to_have_text(original)

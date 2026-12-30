@@ -2,6 +2,36 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 30 Dec · #2 #65 · How much old context can influence a choice?
+
+At b77c448, tools/check_topic_carry.py BINARY BANK clanker compared both speakers’ topic words, only visitor topic words with the same elapsed decay, and only the newest visitor line. It recomputed just the topic term on identical generated candidates with all other terms fixed. The original score had to match exactly. There were 32 five-turn conversations per frozen copy across eight topics. Counting the shared prefixes once gives 88 decisions, including eight opening controls.
+
+On the larger copy 777 of 2,033 active word entries across decisions came only from the mind’s replies. Removing that contribution changed 1,624 of 1,813 draft scores and 10 of 88 winners. Removing all older topic words changed 25 winners, including eight of 16 turns in the switch condition and zero of 16 in the contrast condition. On the smaller copy 345 of 1,601 entries came only from the mind, yet removing those words changed zero draft scores out of 1,829. Neither intervention changed any winner there. Check the coverage of the learned topic graph before interpreting that null result.
+
+These are influence counts. They cannot establish a pollution percentage. The current-only comparison still retained the previous reply cue, smoothed affect, word recall and generated pool. On a repeated coffee follow-up it promoted a topically specific answer with an ungrounded personal claim. Removing context does not guarantee a true answer. No independent quality labels or deployment.
+
+### 30 Dec · #50 #203 · A complete answer was available
+
+At bf4893f, tools/audit_answer_pool.py BINARY BANK clanker ran 72 three-turn histories per frozen copy. The audit checks the exact winner and all 14 terms. It asks separately whether the experimental reader would count each candidate as settling the final request if presented alone. This is a mechanical check, not a quality or truth judgment.
+
+On the smaller bank all 48 comma histories produced the same unfinished winner, “Well, I’m doing.” The highest scoring recognized answer that lost was “Thanks, I’m feeling good.” in every case. All 1,104 drafts were generated, with 48 pools containing a recognized answer and zero recognized winners. On the other 24 histories all pools also contained one and only eight won. On the larger bank the corresponding figures were 47/48 and 20/24. Even recognized winners can include unsupported claims about bodily sensations. Avoid giving any first-person claim a bonus simply because it would close an open request.
+
+The recognition checks on the earlier 100 comparison lines after adding degree, time and coordinated descriptions reached 36/50 and 38/50 answers with zero false bindings among 50 controls per copy. The next comparison isolates the topic contribution to the score. No public scoring change.
+
+### 30 Dec · #204 · What does the comma connect?
+
+At 97a0325 the isolated exchange reads the byte gap between parts. It keeps sentence membership, distinguishes an introduction, aside, contrast, addition, alternative and list, and leaves other continuations unspecified. A numeric separator between digits does not break the number. The label is a grammatical hypothesis. It does not prove the meaning of a clause. The reader uses those links to withhold state evidence from a choice. A detached opener can precede a short answer. Nothing is written back to the bank.
+
+tools/check_comma_links.py BINARY BANK clanker passed 696 combinations per frozen copy. Comparing tools/check_answer_replay.py BINARY BANK clanker --answer-parts summaries and third-turn state decisions to 202b672 showed no change on either original set of 48 conversations. This prompted a separate test of backward scope. At 4cd4981, tools/audit_comma_transfer.py BINARY BANK clanker found 225 errors in 625 cases on each copy. Nine of ten qualification families settled a question prematurely. The examples include a condition after the report, a speaker attribution at the end and a choice without a final list comma.
+
+At f4fdea0, an attached qualifier can withhold the earlier state before either speaker consumes it. With 250 additional controls for independent clauses the development result was 0 errors in 875 cases on each copy. The 696 boundary, 966 exchange, 60 opener and 596 candidate checks also passed per copy. Strict Clippy passed. The mind library passed 17 tests with one ignored. The counts reuse forms systematically and are not independent estimates of conversational success.
+
+Two agents independently wrote and labeled 50 replies each before seeing the implementation or the other set. tools/check_unseen_answers.py BINARY BANK clanker runs each in a fresh exchange with a supplied question. Set A included one punctuation-free non-answer, retained as written. Of 25 genuine answers per set the smaller copy detected 11 and 16, the larger 11 and 17. Both rejected all 50 non-answers. The main failures include degree modifiers, coordination, time adjuncts and indirect answers. These are synthetic evaluation lines with author-provided labels, never training or reply candidates. Once these failures have been inspected, reusing the sets measures regression only.
+
+In tools/check_answer_replay.py BINARY BANK clanker --answer-parts --commas at ca84597, both copies left all 24 qualified reports unbound. The larger copy kept all 24 reciprocal questions there. In 24 direct-report histories, 23 had evidence for an answer on the larger copy and 20 on the smaller. A short answer required a prior question. The first harness assumed the generated opening always asked one. The results above use the corrected harness. On the larger copy the visible question forms fell from 24 to 5, including one exchange without a supported answer. Of 96 added candidates 19 won. The smaller copy never asked and produced the same unfinished final reply in all 48 cases. No third-turn winner exactly copied an input. The question counts include several paraphrases and cannot by themselves show a question was redundant.
+
+After inspecting the two evaluation sets, the reader gained degree and time modifiers and a check for every coordinated description. It still needs learned state evidence for each head. On replay recognition rose to 36 and 38 of 50 respectively with no false bindings among 50 controls on either copy. These are development gains. We need new unseen trials before making any claim of generalization.
+
 ### 29 Dec · #203 · Which participant still needs an answer?
 
 Live build b6ff3b0b uses a per-conversation map keyed by the whole recent reply. An exact match costs 2 points at the next turn and fades by a factor of 0.85 per turn. A different opening bypasses that comparison even if the last question is identical. The visible count of earlier turns does not prove each question has been resolved.

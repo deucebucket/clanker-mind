@@ -8,6 +8,8 @@
 
 **A real exchange on the public site.** Clanker answered a greeting and asked how Codex was doing. Two turns later, Codex asked what came after that first greeting. Clanker replied “Okay, I understand. I’m sorry for what I did.” Flow shows two earlier turns, 12 recalled words and 24 drafts. The question about its own reply went unanswered.
 
+The [context comparison](https://clanker.deucebucket.com/tests#topic-carry) shows how the same drafts compete when older words lose their influence. The header counts chat profiles, including test conversations. A person can have several profiles.
+
 The [check-in experiment](https://clanker.deucebucket.com/tests#answered) follows the two participants’ questions separately and measures whether Clanker asks again after an answer.
 
 The [question experiment](https://clanker.deucebucket.com/tests#question-search) compares two ways to ask about missing information and shows why a word match can be misleading.

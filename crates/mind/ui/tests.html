@@ -115,7 +115,7 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <div class="eyebrow">Development results · 29 Dec 2026</div>
     <h1 id="test-title">Testing dashboard</h1>
     <p class="note">These are recorded trials on isolated copies. The running server reports its own <a href="/about#runtime">size and speed</a> below.</p>
-    <p class="note">Latest trials · <a href="#answered">Answered questions</a> · <a href="#question-search">Asking for help</a> · <a href="#packing">Picnic choices</a> · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
+    <p class="note">Latest trials · <a href="#topic-carry">Older context</a> · <a href="#answered">Answered questions</a> · <a href="#question-search">Asking for help</a> · <a href="#packing">Picnic choices</a> · <a href="#word-audit">Word weights</a> · <a href="#school">Schooling</a> · <a href="#perspective">Perspective</a> · <a href="#uncertainty">Doubt and correction</a> · <a href="#context-lab">Recall and replies</a> · <a href="#structure">Sentence structure</a> · <a href="#overlap">Idle wording</a> · <a href="#book-screen">Book screening</a></p>
     <h3>Conversation goals <small>26 Dec · baseline</small></h3>
     <div id="goals"></div>
     <p class="note">One blind reader compared replies to the December 25 voice. Mood fit was 66% on bad news, 68% on good news and 50% on insults. The final sets remain sealed. <a href="https://github.com/deucebucket/clanker-mind/blob/ff6f6b4/WORKLOG.md">Measurement details</a></p>
@@ -600,6 +600,18 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>Four openings and four operations made 16 combinations. Each of four fresh minds studied 12, restarted and tried the other four with 16 new pairs of numbers each. Every part had appeared elsewhere. No calculation started on 80 controls. On unfamiliar paraphrases, all 128 requests went to ordinary drafting and missed the answer.</p>
       <p>In another trial, invented words changed order or appeared twice. After 96 lessons and a restart, the mind answered 360 valid calculations correctly, withheld 24 divisions by zero and gave no numerical answers through this path on 192 controls.</p>
       <p>This runs on a separate experimental version. It has no effect on public replies. We have yet to verify word problems, units or physical inventories. <a href="https://github.com/deucebucket/clanker-mind/pull/170">Arithmetic trial and limits</a></p>
+    </details>
+    <h3 id="topic-carry">When do older words change the reply? <small class="below">Offline experiment</small></h3>
+    <p>We kept the same drafts and changed only the part of the score that measures topic fit. Each copy faced 32 conversations about eight subjects. Counting shared openings once gave 88 decisions per copy.</p>
+    <div class="checks">
+      <div><b>10 of 88</b>Different winners on the larger copy when Clanker’s own earlier words no longer contributed to the topic score</div>
+      <div><b>25 of 88</b>Different winners on the larger copy when only the visitor’s latest line contributed</div>
+    </div>
+    <p>On the smaller copy neither change moved a winner. A change can help or hurt. In eight variations of one coffee question, dropping older topic words replaced an apology with a claim about taking sugar. The answer fit the subject, but Clanker had no evidence for that personal habit.</p>
+    <details><summary>Did the right answer ever reach the scorer?</summary>
+      <p>In 48 separate check-ins on the smaller copy, every set of drafts included a complete answer the reader recognized. Every time, “Well, I’m doing.” won instead. On the larger copy, a recognized answer won 47 times. Recognition alone cannot establish truth.</p>
+      <p>We also checked whether a later clause changed the meaning of a report. A first pass made 225 mistakes in 625 cases. After a repair the two copies passed 875 development cases each. Then two agents supplied 100 new lines. The copies recognized 27 and 28 of the 50 actual answers. Neither treated any of the other 50 as an answer. After seeing the misses, we added modifiers and scored 36 and 38 on the same set. A fresh test is still needed.</p>
+      <p><a href="https://github.com/deucebucket/clanker-mind/issues/204">Clause tests</a> · <a href="https://github.com/deucebucket/clanker-mind/issues/2#issuecomment-8212057075">Topic comparison</a></p>
     </details>
     <h3 id="answered">Did the greeting answer the question? <small class="below">Offline experiment</small></h3>
     <p>“Hey, how are you?” contains a greeting and a request. Clanker can return the greeting while the request stays open. The live scorer penalizes a recent reply if the entire wording matches. A different opening can hide a repeated question.</p>
