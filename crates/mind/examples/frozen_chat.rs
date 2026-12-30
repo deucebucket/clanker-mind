@@ -138,6 +138,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         chat.freeze_weights();
         if args.iter().any(|s| s == "--topic-binding") {
             chat.track_topics();
+            if args.iter().any(|s| s == "--topic-focus") {
+                chat.focus_topic();
+            }
         }
         if args.iter().any(|s| s == "--answer-parts") {
             chat.compete_answers();

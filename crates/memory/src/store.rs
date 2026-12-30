@@ -973,12 +973,24 @@ impl MemoryStore {
             .filter(|_| std::env::var_os("CLANKER_FOCUS_OPTIONS").is_some())
             .map(|(a, b)| [a.as_str(), b.as_str()]);
         #[cfg(feature = "experimental-presence")]
-        let mut out = match (focus, self.local.as_ref().and_then(|l| l.search_work)) {
-            (None, None) => self.all.voice.speak(&moment, limit * 2),
-            (focus, work) => self
-                .all
-                .voice
-                .speak_with_focus(&moment, limit * 2, focus, work),
+        let topic = self
+            .local
+            .as_ref()
+            .filter(|l| l.focus_topic)
+            .and_then(|l| l.prior_topic(cue.text))
+            .map(|(word, _)| word);
+        #[cfg(feature = "experimental-presence")]
+        let mut out = match (
+            focus,
+            self.local.as_ref().and_then(|l| l.search_work),
+            topic,
+        ) {
+            (None, None, None) => self.all.voice.speak(&moment, limit * 2),
+            (focus, work, topic) => {
+                self.all
+                    .voice
+                    .speak_with_focus(&moment, limit * 2, focus, work, topic)
+            }
         };
         #[cfg(not(feature = "experimental-presence"))]
         let mut out = self.all.voice.speak(&moment, limit * 2);

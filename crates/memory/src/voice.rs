@@ -2598,7 +2598,7 @@ impl Voice {
     /// Up to `limit` replies to a moment with how well each answers it,
     /// best first.
     pub fn speak(&self, moment: &Moment<'_>, limit: usize) -> Vec<(f64, String)> {
-        self.speak_with_focus(moment, limit, None, None)
+        self.speak_with_focus(moment, limit, None, None, None)
     }
 
     pub(crate) fn speak_with_focus(
@@ -2607,6 +2607,7 @@ impl Voice {
         limit: usize,
         _focus: Option<[&str; 2]>,
         _work: Option<usize>,
+        _topic: Option<&str>,
     ) -> Vec<(f64, String)> {
         struct Path<'a> {
             tokens: Vec<Token>,
@@ -2643,7 +2644,19 @@ impl Voice {
         }];
         let mut done: Vec<(f64, Vec<Token>)> = Vec::new();
         #[cfg(feature = "experimental-presence")]
-        let picked = self.option_focus(&gains, _focus);
+        let mut picked = self.option_focus(&gains, _focus);
+        // A resolved request can direct attention but cannot supply an
+        // answer. Keep the other seeds and every learned transition.
+        #[cfg(feature = "experimental-presence")]
+        if let Some(&id) = _topic.and_then(|w| self.ids.get(w)) {
+            if self.tells(id) && gains.pulls(id) && self.used[id as usize] > 0 {
+                let strongest = picked.iter().map(|p| p.1).fold(0., f64::max);
+                if strongest > 0. {
+                    picked.retain(|p| p.0 != id);
+                    picked.insert(0, (id, strongest));
+                }
+            }
+        }
         #[cfg(not(feature = "experimental-presence"))]
         let picked = self.pick_active(&gains);
         let all = picked.iter().map(|x| x.1).sum::<f64>().max(1e-9);
@@ -3001,7 +3014,7 @@ mod tests {
                 own_name: None,
                 names: &names,
             };
-            let search = |budget| voice.speak_with_focus(&moment, 3, None, Some(budget));
+            let search = |budget| voice.speak_with_focus(&moment, 3, None, Some(budget), None);
             let original = voice.speak(&moment, 3);
             assert_eq!(search(0), original);
             assert_eq!(original.is_empty(), size + 1 > MAX_WORDS, "{size}");

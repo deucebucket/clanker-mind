@@ -123,6 +123,11 @@ impl Local {
         assert!(self.frozen);
         self.topics = Some(Topics::default());
     }
+    /// Compare one additional search seed on a supported request.
+    pub fn focus_topic(&mut self) {
+        assert!(self.frozen && self.topics.is_some());
+        self.focus_topic = true;
+    }
     /// Return an observed topic and the visitor turn it came from.
     pub fn prior_topic(&self, text: &str) -> Option<(&str, u64)> {
         self.topics.as_ref()?.requested(text)
