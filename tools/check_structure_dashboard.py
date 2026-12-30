@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('action-forms', 'How did one spelling help another?', '39 of 120'),
                         ('participants', 'Where can the right person get lost?', '16 events'),
                         ('event-transfer', 'Why count all three together?', '0 → 7 of 24'),
                         ('name-transfer', 'Does it know who did what?', '0 → 7 of 24'),
@@ -74,6 +75,37 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    assert page.locator("#action-revisions b").all_text_contents() == ['33 → 48', '39 → 48', '0 of 16', '0 of 16']
+                    action_rows = page.evaluate("""() => {
+                        const el = id => document.getElementById("action-" + id);
+                        const results = [];
+                        function choose(key,i) {
+                            el(key).selectedIndex=i;
+                            el(key).dispatchEvent(new Event("change"));
+                        }
+                        for (let copy=0;copy<2;copy++){
+                            choose("copy",copy);
+                            for (let v=0;v<5;v++){
+                                choose("verb",v);
+                                const values = [...el("path").children].map(row => {
+                                    const number = Number(row.lastElementChild.textContent);
+                                    const width = parseFloat(row.querySelector("i").style.width);
+                                    if(Math.abs(number-width*0.1)>.0051)throw Error("bar scale");
+                                    return number;
+                                });
+                                if (values.length!==4)throw Error("missing forms");
+                                if (el("path").children[1].firstElementChild.textContent!==el("verb").value)throw Error("wrong verb");
+                                results.push([values[1],el("origin").textContent,parseInt(el("old").textContent),parseInt(el("new").textContent)]);
+                                for (const node of el("lab").querySelectorAll("div,select,strong,p,span")){
+                                    if(node.scrollWidth>node.clientWidth+1) throw Error("verb overflow");
+                                }
+                            }
+                        }
+                        choose("copy",0);
+                        choose("verb",0);
+                        return results;
+                    }""")
+                    assert action_rows == [[0.0, 'Combined evidence from 2 related forms gave “greeted” a score of 5.50.', 26, 39], [0.0, 'Combined evidence from 1 related form gave “praised” a score of 4.71.', 26, 39], [0.0, 'Combined evidence from 2 related forms gave “escorted” a score of 4.11.', 26, 39], [0.0, 'Combined evidence from 3 related forms gave “comforted” a score of 6.43.', 26, 39], [0.0, 'Combined evidence from 2 related forms gave “reassured” a score of 5.75.', 26, 39], [0.0, 'Combined evidence from 2 related forms gave “greeted” a score of 5.97.', 30, 39], [9.86, 'Kept the original score of 9.86.', 30, 39], [0.0, 'Combined evidence from 2 related forms gave “escorted” a score of 5.12.', 30, 39], [6.4, 'Kept the original score of 6.40.', 30, 39], [0.0, 'Combined evidence from 3 related forms gave “reassured” a score of 6.36.', 30, 39]], action_rows
                     participant_rows = page.evaluate("""() => {
                         const get = id => document.getElementById("participant-" + id);
                         const visits = [];
@@ -228,7 +260,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

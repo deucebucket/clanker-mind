@@ -18,6 +18,8 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 [Tracking a new meaning](https://clanker.deucebucket.com/tests#new-meanings) follows invented words from conversation into the voice. With local learning on, both test copies recalled a key word on every named request. None of the 954 drafts across named and indirect requests included the marked words. The experiment also exposed a risk of learning meanings the speaker rejected.
 
+[How much does a verb form matter?](https://clanker.deucebucket.com/tests#action-forms) compares the word evidence for five verbs across two offline copies. All 22 missed selections in the original experiment involved an action spelling with no usable reply evidence. The larger problem remains retrieval. The right one-word draft never appeared for 81 of 120 requests on each copy.
+
 [Can Clanker identify the people in an event?](https://clanker.deucebucket.com/tests#participants) follows a one-word answer from a reviewed definition to the final choice. Try both test copies with role evidence off, available as a draft, or weighted. The public voice does not use these experimental scores.
 
 [Who did what to whom?](https://clanker.deucebucket.com/tests#event-transfer) compares two offline readers on 24 unfamiliar events. The new reader supplied the name for the original and withheld it for both changes in seven cases. The earlier reader passed none. A correct name alone cannot tell us whether Clanker can explain the event.
