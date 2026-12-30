@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('ordinary-reports', 'Why can a good lookup still give a bad reply?', '132 histories'),
                         ('event-return', 'How do we know the memory survived?', '12 reports'),
                         ('source-status', 'What counted as a disputed report?', '56 questions'),
                         ('action-forms', 'How did one spelling help another?', '39 of 120'),
@@ -77,6 +78,15 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    for j,(total,found,said,controls,wrong) in enumerate([(72, 72, 70, 60, 0), (22, 6, 6, 8, 0), (60, 60, 60, 48, 0), (72, 72, 69, 60, 0), (22, 6, 6, 8, 0), (60, 60, 56, 48, 0)]):
+                        page.select_option('#ordinary-bank',index=j//3)
+                        page.select_option('#ordinary-set',index=j%3)
+                        assert page.inner_text('#ordinary-source')==f"{found} of {total}"
+                        assert page.inner_text('#ordinary-said')==f"{said} of {total}"
+                        assert f"On {controls} separate" in page.inner_text('#ordinary-control')
+                        assert f"person {wrong} times" in page.inner_text('#ordinary-control')
+                        assert sum(int(s.split()[0]) for s in page.locator('#ordinary-rows td').all_text_contents())==said
+                        assert page.locator('#ordinary-lab').evaluate('el=>[el,...el.querySelectorAll("div,p,th")].every(e=>e.scrollWidth<=e.clientWidth+1)')
                     for i,counts in enumerate([(12, 12, 12), (0, 11, 11), (12, 10, 12), (12, 12, 12)]):
                         page.select_option('#return-path',index=i)
                         assert page.locator('#return-lab b').all_text_contents()==[f"{v} of 12" for v in counts]
@@ -280,7 +290,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
