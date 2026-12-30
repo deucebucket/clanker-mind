@@ -1,0 +1,97 @@
+"""Freeze indirect requests across detours, ambiguity, withdrawal and chat resets."""
+from collections import Counter, defaultdict
+from pathlib import Path
+import ast
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+from check_event_arguments import ROOT, snapshot, words
+
+
+def cases():
+    rows = [line.split('\t') for line in (ROOT/'event_references.tsv').read_text().splitlines()]
+    assert len(rows) == len({r[0] for r in rows}) == 16
+    for term,report,question,target in rows:
+        assert report.endswith('.') and question.endswith('?')
+        assert target in words(report) and target not in words(question)
+        assert term not in words(question) | words(report)
+        start = [f"A {term} means that {report[0].lower()}{report[1:]}",
+                 f"@review\t{term}\t1\t1\ttrue"]
+        reverse = report.split()
+        if reverse[2] == 'was':
+            assert reverse[4:6] == ['by','the']
+            j = 6
+        else:
+            assert reverse[3] == 'the'
+            j = 4
+        people = {reverse[1],reverse[j].rstrip('.')}
+        assert target in people and len(people) == 2
+        reverse[1],reverse[j] = reverse[j].rstrip('.'),reverse[1]+('.' if reverse[j].endswith('.') else '')
+        competing = ' '.join(reverse)
+        competitor = 'A zanver means that ' + competing[0].lower()+competing[1:]
+        rival = next(iter(people-{target}))
+        for context, extra, expected, source in [
+            ('direct', [], target, 1),
+            ('detour', ['The weather has been mild all week.'], target, 1),
+            ('correction', [competitor.replace('zanver',term),f"@review\t{term}\t2\t2\ttrue"],rival,2),
+            ('withdrawn', [f"@review\t{term}\t1\t2\tfalse"],None,0),
+            ('reset', [''], None,0),
+            ('competing', [competitor,"@review\tzanver\t2\t1\ttrue",
+                           f"Which of the two events, {term} or zanver, came first?"], None,0),
+            ('hypothetical', ['What if the opposite happened instead?'],None,0),
+            ('other_event', ['A separate event just happened across town.'],None,0),
+        ]:
+            yield term,context,people,expected,source,start+extra+[question]
+
+
+def main(binary,bank,engine,*options):
+    rows = list(cases())
+    before = snapshot(Path(bank))
+    assert before
+    env = dict(os.environ,CLANKER_NAMING_CONTRASTS=str(ROOT/'naming_contrasts.tsv'),
+               CLANKER_ARGUMENT_FORMS=str(ROOT/'argument_lessons.tsv'),
+               CLANKER_ACTION_SUPPORT=str(ROOT/'action_support.tsv'))
+    data = '\n\n'.join('\n'.join(cmds) for *_,cmds in rows)
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory() as d:
+        forms=Path(d)/'forms.tsv'
+        forms.write_text((ROOT/'event_forms.tsv').read_text().strip()+'\n'+
+                         (ROOT/'event_modifiers.tsv').read_text())
+        env['CLANKER_EVENT_FORMS']=str(forms)
+        p=subprocess.run([binary,bank,engine,'roles','volatile-baseline','--review-terms',
+                          '--argument-trace','--score-trace','--weight-argument',*options],
+                         input=data+'\n',capture_output=True,text=True,env=env,timeout=1800)
+    assert before==snapshot(Path(bank))
+    if p.returncode:
+        raise RuntimeError(p.stderr[-600:])
+    assert p.stderr.count('reviewed true')==data.count('@review') and 'reviewed false' not in p.stderr
+    output=iter(p.stdout.splitlines())
+    by_kind=defaultdict(Counter)
+    for label,kind,people,expected,turn,cmds in rows:
+        for cmd in cmds:
+            if cmd and not cmd.startswith('@'):
+                line=next(output)
+        arg,source,votes,scores,said,pool,filled=map(ast.literal_eval,line.split('\t'))
+        assert len(scores)==len(pool) and not filled and (not said or said in pool)
+        for value,parts in scores:
+            assert len(parts)==14 and abs(value-sum(x for _,x in parts))<1e-7
+        if arg:
+            assert arg in pool and votes>=2 and source
+        else:
+            assert not source and not votes
+        ok=bool(arg and arg==expected and source==turn)
+        by_kind[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),
+                             exact=said.lower()==expected,stray=bool(words(said)&(people-{expected})),
+                             copied=bool(said and said in cmds))
+        print(label,kind,arg or '-',source,repr(said))
+    assert next(output,None) is None
+    print('seconds',round(time.monotonic()-start,2))
+    for kind,c in by_kind.items():
+        print(kind,dict(c))
+
+
+if __name__=='__main__':
+    main(*sys.argv[1:])
