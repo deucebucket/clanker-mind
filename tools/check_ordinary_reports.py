@@ -136,6 +136,16 @@ def followups():
         ]:
             yield i,kind,a,b,[*story,ask],target,n
 
+def shift_transfer():
+    rows=(ROOT/'shift_transfer.tsv').read_text().splitlines()
+    assert len(rows)==len(set(rows))==24
+    for i,line in enumerate(rows):
+        kind,first,second,ask,short,target,n=line.split('\t')
+        target=None if target=='-' else target
+        assert bool(target)==bool(int(n))
+        assert not target or target in words([first,second][int(n)-1])
+        yield i,kind,None,None,[first,second,ask,short],target,int(n)
+
 def main(binary,bank,engine,*flags):
     extra='--repairs' in flags
     fresh='--transfer' in flags
@@ -143,10 +153,11 @@ def main(binary,bank,engine,*flags):
     multi='--disambiguate' in flags
     contrast='--contrasts' in flags
     follow='--followups' in flags
-    assert sum((extra,fresh,detail,multi,contrast,follow))<=1
-    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate','--contrasts','--followups')]
-    rows=list(followups() if follow else contrasts() if contrast else disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
-    assert len(rows)==(120 if follow else 60 if contrast else 24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
+    shifts='--shifts' in flags
+    assert sum((extra,fresh,detail,multi,contrast,follow,shifts))<=1
+    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate','--contrasts','--followups','--shifts')]
+    rows=list(shift_transfer() if shifts else followups() if follow else contrasts() if contrast else disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
+    assert len(rows)==(24 if shifts else 120 if follow else 60 if contrast else 24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
@@ -175,11 +186,11 @@ def main(binary,bank,engine,*flags):
         assert (arg in pool and votes>=2 and source) if arg else (source==votes==0)
         ok=bool(arg and arg==target and source==turn)
         counts[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),exact=said.lower()==target,
-            stray=bool(not (fresh or detail or multi) and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
+            stray=bool(not (fresh or detail or multi or shifts) and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
         print(i,kind,arg or '-',source,repr(said))
     assert next(out,None) is None
     for kind,c in counts.items():
-        if fresh or detail or multi:
+        if fresh or detail or multi or shifts:
             del c["stray"]
         print(kind,dict(c))
 if __name__=='__main__':

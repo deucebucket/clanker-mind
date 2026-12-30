@@ -1,0 +1,24 @@
+location	The organist greeted the usher outside the chapel.	The poet greeted the usher inside the chapel.	Who greeted the usher outside the chapel?	How about inside the chapel?	poet	2
+location	The painter thanked the guide inside the castle.	The singer thanked the guide outside the castle.	Who thanked the guide outside the castle?	What about inside the castle?	painter	1
+location	The clerk helped the teacher near the store.	The clerk helped the farmer behind the store.	Who did the clerk help near the store?	What about behind the store?	farmer	2
+location	The vendor welcomed the guest at the station.	The tailor welcomed the guest at the park.	Who welcomed the guest at the park?	How about at the station?	vendor	1
+location	The editor questioned the writer inside the studio.	The editor questioned the manager outside the studio.	Who did the editor question inside the studio?	How about outside the studio?	manager	2
+location	The artist was greeted by the teacher inside the cafe.	The artist was greeted by the lawyer outside the cafe.	Who greeted the artist outside the cafe?	What about inside the cafe?	teacher	1
+time	The baker thanked the dancer after rehearsal.	The clerk thanked the dancer before rehearsal.	Who thanked the dancer before rehearsal?	How about after rehearsal?	baker	1
+time	The guide helped the young artist before work.	The driver helped the young artist after work.	Who helped the young artist before work?	What about after work?	driver	2
+time	The farmer invited the pilot after breakfast.	The farmer invited the mechanic after supper.	Who did the farmer invite after supper?	How about after breakfast?	pilot	1
+time	The host was assisted by the poet after class.	The host was assisted by the tutor before class.	Who assisted the host after class?	What about before class?	tutor	2
+time	The guard welcomed the florist after practice.	The nurse welcomed the florist before practice.	Who welcomed the florist before practice?	What about after practice?	guard	1
+time	The author praised the actor before dinner.	The author praised the dancer before breakfast.	Who did the author praise before dinner?	How about before breakfast?	dancer	2
+new_cue	The trainer helped the actor before rehearsal.	The coach helped the actor after rehearsal.	Who helped the actor before rehearsal?	And after rehearsal?	coach	2
+new_cue	The artist invited the nurse inside the hall.	The guide invited the nurse outside the hall.	Who invited the nurse outside the hall?	Inside the hall?	artist	1
+new_cue	The farmer greeted the guard before supper.	The cook greeted the guard after supper.	Who greeted the guard before supper?	What about after supper then?	cook	2
+new_cue	The clerk warned the painter before work.	The teacher warned the painter after work.	Who warned the painter after work?	And who before work?	clerk	1
+new_cue	The sailor escorted the chef near the dock.	The singer escorted the chef behind the dock.	Who escorted the chef near the dock?	How about behind the dock instead?	singer	2
+new_cue	The teacher praised the poet after class.	The teacher praised the painter before class.	Who did the teacher praise before class?	After class, who was it?	poet	1
+unsafe	The dancer greeted the young singer after work.	The teacher greeted the old singer before work.	Who greeted the old singer before work?	What about after work?	-	0
+unsafe	The driver assisted the cook at the park.	The visitor assisted the cook at the cafe.	Who assisted the cook at the cafe?	How about at the pool?	-	0
+unsafe	The cook greeted the clerk before class.	The actor greeted the clerk after class.	Who greeted the clerk before class?	How about after class if the actor arrived?	-	0
+unsafe	The cook greeted the clerk before class.	The actor greeted the clerk after class.	Who greeted the clerk before class?	What about after class, did they stay?	-	0
+unsafe	The nurse helped the teacher after rehearsal.	The driver helped the teacher before rehearsal.	Who did the teacher help before rehearsal?	What about after rehearsal?	-	0
+unsafe	The pilot thanked the waiter inside the cafe.	The clerk thanked the waiter outside the cafe.	Who thanked the waiter inside the cafe?	What about the chef outside the cafe?	-	0
