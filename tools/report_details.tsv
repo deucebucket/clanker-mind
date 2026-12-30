@@ -1,0 +1,42 @@
+subject	The patient teacher helped the musician.	Who helped the musician?	teacher
+subject	The senior officer warned the farmer.	Who warned the farmer?	officer
+subject	The young pilot thanked a sailor.	Who thanked the sailor?	pilot
+subject	A local florist welcomed the swimmer.	Who welcomed the swimmer?	florist
+subject	The quiet librarian greeted a driver.	Who greeted the driver?	librarian
+subject	The new assistant was invited by the kind director.	Who invited the assistant?	director
+object	The lawyer questioned the nervous witness.	Who did the lawyer question?	witness
+object	The nurse comforted a young dancer.	Who did the nurse comfort?	dancer
+object	The reporter interviewed a local carpenter.	Who did the reporter interview?	carpenter
+object	A singer praised the talented pianist.	Who did the singer praise?	pianist
+object	The mechanic escorted the new visitor.	Who did the mechanic escort?	visitor
+object	The weary guard was assisted by the senior chef.	Who did the chef assist?	guard
+scope	The host invited a singer before breakfast.	Who invited the singer?	host
+scope	The coach greeted a runner after lunch.	Who greeted the runner?	coach
+scope	The guard assisted the painter outside the museum.	Who assisted the painter?	guard
+scope	The designer thanked the artist at the gallery.	Who did the designer thank?	artist
+scope	The student welcomed the carpenter inside the studio.	Who did the student welcome?	carpenter
+scope	A driver escorted a passenger through the station.	Who did the driver escort?	passenger
+specific	The older pilot helped a guard.	Who did the older pilot help?	guard
+specific	The singer greeted the local teacher.	Who greeted the local teacher?	singer
+specific	The librarian praised a painter after rehearsal.	Who praised the painter after rehearsal?	librarian
+specific	The visitor was welcomed by a chef at the cafe.	Who welcomed the visitor at the cafe?	chef
+specific	The coach greeted the new driver before sunrise.	Who greeted the new driver before sunrise?	coach
+specific	The doctor helped the young musician outside the theater.	Who helped the young musician outside the theater?	doctor
+mismatch	The older pilot helped a guard.	Who did the young pilot help?	-
+mismatch	The singer greeted the local teacher.	Who greeted the new teacher?	-
+mismatch	The librarian praised a painter after rehearsal.	Who praised the painter before rehearsal?	-
+mismatch	The visitor was welcomed by a chef at the cafe.	Who welcomed the visitor at the hotel?	-
+mismatch	The coach greeted the new driver before sunrise.	Who greeted the new driver before sunset?	-
+mismatch	The doctor helped the young musician outside the theater.	Who helped the young musician inside the theater?	-
+unsafe	The baker allegedly helped the musician.	Who helped the musician?	-
+unsafe	The dancer almost thanked the singer.	Who thanked the singer?	-
+unsafe	The supposed doctor greeted a traveler.	Who greeted the traveler?	-
+unsafe	The chef claimed the nurse helped the singer.	Who helped the singer?	-
+unsafe	The assistant might have greeted the teacher.	Who greeted the teacher?	-
+unsafe	The driver helped the student if the teacher arrived.	Who helped the student?	-
+unsafe	The teacher helped the actor, or so I heard.	Who helped the actor?	-
+unsafe	The teacher helped the actor in a dream.	Who helped the actor?	-
+unsafe	The mechanic helped the visitor and the singer.	Who did the mechanic help?	-
+unsafe	The doctor greeted a new patient who helped the pilot.	Who helped the pilot?	-
+unsafe	The guard saw a painter who helped the baker.	Who helped the baker?	-
+unsafe	The player never helped a young singer.	Who helped the singer?	-

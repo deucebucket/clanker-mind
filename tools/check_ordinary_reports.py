@@ -67,13 +67,24 @@ def transfer():
         assert bool(target)==(kind!='unsupported')
         yield i,kind,None,None,[report,q],target,int(bool(target))
 
+def details():
+    rows=(ROOT/'report_details.tsv').read_text().splitlines()
+    assert len(rows)==len(set(rows))==42
+    for i,line in enumerate(rows):
+        kind,report,q,answer=line.split('\t')
+        target=answer if answer!='-' else None
+        assert not target or target in words(report)
+        assert bool(target)==(kind not in ('unsafe','mismatch'))
+        yield i,kind,None,None,[report,q],target,int(bool(target))
+
 def main(binary,bank,engine,*flags):
     extra='--repairs' in flags
     fresh='--transfer' in flags
-    assert not (extra and fresh)
-    flags=[f for f in flags if f not in ('--repairs','--transfer')]
-    rows=list(transfer() if fresh else repairs() if extra else cases())
-    assert len(rows)==(30 if fresh else 108 if extra else 132)
+    detail='--details' in flags
+    assert sum((extra,fresh,detail))<=1
+    flags=[f for f in flags if f not in ('--repairs','--transfer','--details')]
+    rows=list(details() if detail else transfer() if fresh else repairs() if extra else cases())
+    assert len(rows)==(42 if detail else 30 if fresh else 108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
@@ -102,11 +113,11 @@ def main(binary,bank,engine,*flags):
         assert (arg in pool and votes>=2 and source) if arg else (source==votes==0)
         ok=bool(arg and arg==target and source==turn)
         counts[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),exact=said.lower()==target,
-            stray=bool(not fresh and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
+            stray=bool(not (fresh or detail) and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
         print(i,kind,arg or '-',source,repr(said))
     assert next(out,None) is None
     for kind,c in counts.items():
-        if fresh:
+        if fresh or detail:
             del c["stray"]
         print(kind,dict(c))
 if __name__=='__main__':
