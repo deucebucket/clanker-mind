@@ -32,9 +32,35 @@ def cases():
             f"Perhaps the {a} {past} the {b}.",f"The {a} never {past} the {b}.",
             f"Imagine the {a} {past} the {b}."][i%4],actor],None,0
 
+def repairs():
+    for i,kind,a,b,cmds,_,_ in cases():
+        if kind!='active':
+            continue
+        fact,ask=cmds
+        past=fact.split()[2]
+        base=(ROOT/'ordinary_reports.tsv').read_text().splitlines()[i].split('\t')[2]
+        ask_patient=f"Who did the {a} {base}?"
+        neg=f"The {a} did not {base} the {b}."
+        doubt="I may have reversed the roles."
+        correction=f"Actually, the guard {past} the {b}."
+        for name,middle,q,expected,source in [
+            ('deny',[neg],ask,None,0),
+            ('deny_patient',[neg],ask_patient,None,0),
+            ('other_denial',[f"The guard did not {base} the {b}."],ask,a,1),
+            ('repair_actor',[correction],ask,'guard',2),
+            ('repair_patient',[f"Actually, the {a} {past} the guard."],ask_patient,'guard',2),
+            ('reverse_repair',[f"Actually, the {b} {past} the {a}."],ask,None,0),
+            ('after_question',[ask_patient,doubt],ask,None,0),
+            ('reinstate',[doubt,fact],ask,a,3),
+            ('older',['The room is warm.','It is almost noon.','We have time.','The radio is loud.','My coffee is cold.'],ask,a,1),
+        ]:
+            yield i,name,a,b,[fact,*middle,q],expected,source
+
 def main(binary,bank,engine,*flags):
-    rows=list(cases())
-    assert len(rows)==132
+    extra='--repairs' in flags
+    flags=[f for f in flags if f!='--repairs']
+    rows=list(repairs() if extra else cases())
+    assert len(rows)==(108 if extra else 132)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
