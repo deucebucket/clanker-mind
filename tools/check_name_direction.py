@@ -36,14 +36,14 @@ def probes():
                 ]
 
 
-def main(binary, bank, engine):
+def main(binary, bank, engine, *flags):
     rows = list(probes())
     data = "\n\n".join("\n".join(turns) for *_, turns in rows)
     before = snapshot(Path(bank))
     assert before
     path = Path(__file__).with_name("naming_contrasts.tsv")
     result = subprocess.run([binary, bank, engine, "roles", "volatile-baseline",
-                             "--review-terms", "--naming-trace", "--name-slot"],
+                             "--review-terms", "--naming-trace", "--name-slot", *flags],
                             input=data+"\n", text=True, capture_output=True, check=True,
                             env=dict(os.environ, CLANKER_NAMING_CONTRASTS=str(path)), timeout=900)
     assert snapshot(Path(bank)) == before

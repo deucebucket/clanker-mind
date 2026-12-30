@@ -1,9 +1,12 @@
 //! Explicit review of a term in the most recent visitor statement. The
-//! unordered evidence is useful for search only, never for filling facts.
+//! evidence guides search only. It cannot fill a fact.
 use super::*;
 
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
+    check_direction: bool,
+    pending_roles: BTreeSet<Relation>,
+    roles: BTreeMap<String, BTreeSet<Relation>>,
     slot: bool,
     scopes: BTreeMap<u64, BTreeSet<Pair>>,
     grounded: bool,
@@ -13,6 +16,49 @@ pub(in crate::store) struct Meanings {
     latest: BTreeSet<String>,
     accepted: BTreeMap<String, (u64, BTreeSet<String>)>,
     revisions: BTreeMap<String, u64>,
+}
+
+// The directional roles follow the restricted experiment in #85, inspired
+// by Joachim Lambek, The Mathematics of Sentence Structure (1958), §§2–3.
+// https://doi.org/10.1080/00029890.1958.11989160
+// This conservative check covers two simple marked nominals. Never infer
+// symmetry, passive voice, or truth from a shared set of words.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Relation {
+    subject: String,
+    predicate: String,
+    object: String,
+}
+
+fn relations(text: &str) -> BTreeSet<Relation> {
+    use crate::tagger::closed;
+    let mut result = BTreeSet::new();
+    for clause in text.split([',', ':', '—', '(', ')']) {
+        let words: Vec<_> = clause
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .map(str::to_lowercase)
+            .collect();
+        for window in words.windows(5) {
+            let [left, subject, predicate, right, object] = window else {
+                continue;
+            };
+            if closed(left) == Some(Part::Marker)
+                && closed(right) == Some(Part::Marker)
+                && closed(subject).is_none()
+                && closed(object).is_none()
+                && matches!(closed(predicate), None | Some(Part::Link))
+                && subject != object
+            {
+                result.insert(Relation {
+                    subject: subject.clone(),
+                    predicate: predicate.clone(),
+                    object: object.clone(),
+                });
+            }
+        }
+    }
+    result
 }
 
 // The review signal is explicit. Even so, suppress ambiguous surfaces
@@ -72,6 +118,7 @@ impl Meanings {
     pub(super) fn observe(&mut self, text: &str) {
         self.turn += 1;
         self.latest.clear();
+        self.pending_roles.clear();
         let eligible = single_affirmative(text);
         if eligible && text.trim_end().ends_with('?') {
             return;
@@ -80,7 +127,12 @@ impl Meanings {
         // A new statement about this term could correct it. Suspend the
         // earlier evidence until a person reviews the new use.
         self.accepted.retain(|term, _| !words.contains(term));
+        self.roles
+            .retain(|term, _| self.accepted.contains_key(term));
         if eligible && !text.contains('?') {
+            if self.check_direction {
+                self.pending_roles = relations(text);
+            }
             self.latest = words;
         }
     }
@@ -108,6 +160,16 @@ impl Meanings {
             }
             let mut words = self.latest.clone();
             words.remove(term);
+            if self.check_direction {
+                // A label itself is not an argument in its own meaning.
+                let roles = self
+                    .pending_roles
+                    .iter()
+                    .filter(|r| r.subject != term && r.object != term && r.predicate != term)
+                    .cloned()
+                    .collect();
+                self.roles.insert(term.into(), roles);
+            }
             self.accepted.insert(term.into(), (turn, words));
         } else {
             // Record a rejection even if it arrives before an older
@@ -120,6 +182,7 @@ impl Meanings {
                 return false;
             }
             self.accepted.remove(term);
+            self.roles.remove(term);
         }
         self.revisions.insert(term.into(), revision);
         true
@@ -188,7 +251,7 @@ impl Meanings {
         let mut clues = BTreeSet::new();
         let mut vote = 0i64;
         let pairs = adjacent(question);
-        let relations = scopes(question);
+        let governed = scopes(question);
         let mut positioned = false;
         for word in tokenize(question).collect::<BTreeSet<_>>() {
             if self.accepted.contains_key(&word) {
@@ -206,7 +269,7 @@ impl Meanings {
                     && self.neighbors.iter().any(|(id, examples)| {
                         (!self.slot
                             || self.scopes[id]
-                                .intersection(&relations)
+                                .intersection(&governed)
                                 .any(|(_, operation)| operation == &word))
                             && examples
                                 .intersection(&pairs)
@@ -239,6 +302,18 @@ impl Meanings {
                 return None;
             }
         }
+        if let Some(roles) = self.roles.get(found.0).filter(|r| !r.is_empty()) {
+            let asked = relations(question);
+            if !roles.is_subset(&asked)
+                || asked.iter().any(|q| {
+                    roles
+                        .iter()
+                        .any(|r| r.object == q.subject && r.subject == q.object)
+                })
+            {
+                return None;
+            }
+        }
         matches.next().is_none().then_some(found)
     }
 }
@@ -252,6 +327,11 @@ impl Local {
     pub fn name_slot(&mut self) {
         self.ground_names();
         self.meanings.as_mut().unwrap().slot = true;
+    }
+    /// Require matching participant roles for supported structures.
+    pub fn check_name_direction(&mut self) {
+        self.name_slot();
+        self.meanings.as_mut().unwrap().check_direction = true;
     }
     /// Inspect the same projection before the turn commits.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
@@ -585,40 +665,128 @@ mod naming_tests {
 
     #[test]
     fn naming_operation_requires_compatible_question_and_neighbor_in_one_lesson() {
-        let mut m = Meanings {grounded:true, ..Default::default()};
-        assert!(m.lesson(11, "What did I call the paper kite?", "Where did I fly the paper kite?"));
-        assert!(m.lesson(12, "What do you call the tall ship?", "Where do you keep the tall ship?"));
+        let mut m = Meanings {
+            grounded: true,
+            ..Default::default()
+        };
+        assert!(m.lesson(
+            11,
+            "What did I call the paper kite?",
+            "Where did I fly the paper kite?"
+        ));
+        assert!(m.lesson(
+            12,
+            "What do you call the tall ship?",
+            "Where do you keep the tall ship?"
+        ));
         m.observe("A vilven is a metal lantern with a glass door.");
-        assert!(m.review("vilven",1,1,true));
+        assert!(m.review("vilven", 1, 1, true));
         let description = "What did I call the metal lantern with a glass door?";
         let shifted = "Can I call the metal lantern with a glass door safe?";
         assert!(m.identify(shifted).is_some());
         m.slot = true;
-        assert_eq!(m.identify(description),Some(("vilven",1,4)));
+        assert_eq!(m.identify(description), Some(("vilven", 1, 4)));
         assert!(m.identify(shifted).is_none());
-        assert!(m.identify("Does the metal lantern with a glass door need a call?").is_none());
-        assert!(m.review("vilven",1,2,false));
+        assert!(m
+            .identify("Does the metal lantern with a glass door need a call?")
+            .is_none());
+        assert!(m.review("vilven", 1, 2, false));
         assert!(m.identify(description).is_none());
     }
 
     #[test]
     fn reviewed_request_patterns_refresh_by_source_without_phrases() {
-        let mut m = Meanings {grounded:true, slot:true, ..Default::default()};
+        let mut m = Meanings {
+            grounded: true,
+            slot: true,
+            ..Default::default()
+        };
         for i in 1..=2 {
-            lesson(&mut m,i);
+            lesson(&mut m, i);
         }
         for i in 0..32 {
-            assert!(m.lesson(1, "Which glorp fits the woven bag?", "Which dye fits the woven bag?"));
-            assert_eq!(m.scopes[&1].len(),1);
-            assert_eq!(m.neighbors[&1].len(),2);
+            assert!(m.lesson(
+                1,
+                "Which glorp fits the woven bag?",
+                "Which dye fits the woven bag?"
+            ));
+            assert_eq!(m.scopes[&1].len(), 1);
+            assert_eq!(m.neighbors[&1].len(), 2);
             m.observe("A naver is a smooth copper wheel.");
-            assert!(m.review("naver",i+1,i+1,true));
-            assert_eq!(m.identify("Which glorp fits a smooth copper wheel?"), Some(("naver",i+1,3)));
+            assert!(m.review("naver", i + 1, i + 1, true));
+            assert_eq!(
+                m.identify("Which glorp fits a smooth copper wheel?"),
+                Some(("naver", i + 1, 3))
+            );
         }
-        assert!(m.lesson(1, "Which dye suits the wheel?", "Which glorp suits the wheel?"));
-        assert!(m.identify("Which glorp fits a smooth copper wheel?").is_none());
-        assert!(m.scopes[&1].iter().all(|(_,word)| word!="glorp"));
-        assert!(m.neighbors[&1].iter().all(|(a,b)| a!="glorp" && b!="glorp"));
+        assert!(m.lesson(
+            1,
+            "Which dye suits the wheel?",
+            "Which glorp suits the wheel?"
+        ));
+        assert!(m
+            .identify("Which glorp fits a smooth copper wheel?")
+            .is_none());
+        assert!(m.scopes[&1].iter().all(|(_, word)| word != "glorp"));
+        assert!(m.neighbors[&1]
+            .iter()
+            .all(|(a, b)| a != "glorp" && b != "glorp"));
+    }
+
+    #[test]
+    fn current_relation_supersedes_prior_roles_and_suspends_on_uncertainty() {
+        let mut local = Local::default();
+        local.check_name_direction();
+        let m = local.meanings.as_mut().unwrap();
+        lesson(m, 1);
+        lesson(m, 2);
+        let first = "Which glorp describes a teacher helping a student?";
+        let other = "Which glorp describes a student helping a teacher?";
+        m.observe("A thavel means a teacher helping a student.");
+        assert!(m.review("thavel", 1, 1, true));
+        assert_eq!(m.roles["thavel"].len(), 1);
+        assert!(m.identify(first).is_some());
+        assert!(m.identify(other).is_none());
+        assert!(m
+            .identify("Which glorp describes a teacher ignoring a student?")
+            .is_none());
+        assert!(m
+            .identify("Which glorp describes a teacher helping students?")
+            .is_none());
+        assert!(m.identify("Which glorp describes a teacher helping a student and a student helping a teacher?").is_none());
+        m.observe("A thavel means a student helping a teacher.");
+        assert!(m.roles.is_empty());
+        assert!(m.identify(other).is_none());
+        assert!(m.review("thavel", 2, 2, true));
+        assert!(m.identify(first).is_none());
+        assert!(m.identify(other).is_some());
+        assert!(!m.review("thavel", 1, 3, false));
+        assert!(m.review("thavel", 2, 3, false));
+        assert!(m.roles.is_empty());
+        assert!(m.identify(other).is_none());
+        m.observe("The kettle is boiling.");
+        assert!(m.pending_roles.is_empty());
+    }
+
+    #[test]
+    fn ordered_roles_require_explicit_markers_and_an_intact_clause() {
+        for left in ["a", "the", "this", "each"] {
+            for right in ["a", "the", "that", "every"] {
+                for predicate in ["helping", "below", "following", "near"] {
+                    let text = format!("{left} bird {predicate} {right} fox");
+                    let found = relations(&text);
+                    assert_eq!(found.len(), 1);
+                    let r = found.first().unwrap();
+                    assert_eq!(r.subject, "bird");
+                    assert_eq!(r.predicate, predicate);
+                    assert_eq!(r.object, "fox");
+                    for stop in [",", ":", "—", "(", ")"] {
+                        let split = format!("{left} bird {stop} {predicate} {right} fox");
+                        assert!(relations(&split).is_empty());
+                    }
+                }
+            }
+        }
     }
 
     #[test]

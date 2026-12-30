@@ -77,6 +77,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if args.iter().any(|s| s == "--name-slot") {
                 chat.name_slot();
             }
+            if args.iter().any(|s| s == "--check-direction") {
+                chat.check_name_direction();
+            }
             for (i, line) in naming.lines().enumerate() {
                 let (a, b) = line.split_once('\t').expect("missing contrast");
                 assert!(chat.naming_lesson(i as u64, a, b), "lesson {}", i + 1);

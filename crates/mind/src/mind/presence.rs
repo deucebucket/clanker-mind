@@ -31,6 +31,10 @@ impl Presence {
     pub fn name_slot(&mut self) {
         self.local.as_mut().unwrap().name_slot();
     }
+    /// Require matching subject and object on reviewed relations.
+    pub fn check_name_direction(&mut self) {
+        self.local.as_mut().unwrap().check_name_direction();
+    }
     /// Compare different requests about the same subject in an offline trial.
     pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
         self.local

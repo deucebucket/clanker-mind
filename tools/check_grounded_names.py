@@ -45,7 +45,7 @@ def run(binary, bank, engine, panel, mode):
     before = snapshot(Path(bank))
     assert before
     flags = {"base": [], "ground": ["--ground-names"], "withdraw": ["--ground-names"],
-             "slot": ["--name-slot"], "retired": ["--name-slot"]}[mode]
+             "direction": ["--check-direction"], "slot": ["--name-slot"], "retired": ["--name-slot"]}[mode]
     result = subprocess.run([binary, bank, engine, "roles", "volatile-baseline",
                              "--review-terms", "--naming-trace", *flags],
                             env=dict(os.environ, CLANKER_NAMING_CONTRASTS=str(ROOT/"naming_contrasts.tsv")),
