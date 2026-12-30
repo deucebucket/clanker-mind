@@ -2,6 +2,21 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #85 #89 · Which pilot did the speaker mean?
+
+Draft #82 at f2297ee. Frozen experimental copies only. The same role index now carries descriptions separately for each participant and a time or place for the event. The trial uses existing part counts or evidence that a modifier followed an article before at least two distinct supported nouns. Repeating a single phrase cannot meet the second test. An unfamiliar description can block a competing answer without supplying a person. A denial uses the same participant and event analysis across active and passive forms. The trial adds no shared facts, stored sentences or scripted replies.
+
+Reproduce with tools/check_ordinary_reports.py BINARY BANK clanker --ordinary-reports --report-details and separately add --details, --disambiguate, --transfer and --repairs. Each history starts fresh. Report the source word and turn separately from the chosen reply. Development sets are visible and reused. No blind generalization claim.
+
+- 42 detail histories per copy. The original reader retrieved 0/24, the first revision at c053841 retrieved 13/24 and the second retrieved 21/24. Exact replies reached 21 on the smaller copy and 20 on the larger. Zero role proposals on the other 18 requests per copy.
+- 24 competing or withdrawn histories per copy. First revision found 8/12 supported answers but proposed a person on 4/12 unsupported requests. One missed description hid a competing pilot and three denials left stale evidence. After revision both found 11/12 and proposed nobody on those 12 controls. Exact replies went from 8 to 11 and 7 to 10. The larger copy found the driver but chose “I love baking cakes.” Both missed the valid report about a tired host. Withholding a role proposal still leaves other drafts free to make unsupported claims.
+- 30 transfer histories per copy. Both rose from 6/22 to 11/22 exact by gaining five modified cases. No role proposals on eight unsupported requests. No successes on four longer reports or six paraphrases. A one-word answer proves little about conversational quality.
+- All 132 release memory tests passed. Strict release Clippy passed for the memory targets and frozen chat example. Independent controls cover single-phrase repetition, weak evidence, participant swaps and denials after eight asides.
+
+In a separate nine-turn unscripted exchange on the smaller copy, a photographer greeted a singer before lunch and a drummer did so after lunch. The vague question retrieved neither person. Both fully specified questions recovered the right word and source. Withdrawing the second report removed the drummer while preserving the photographer from turn one. “How about after lunch?” received “I went home.” The unresolved question about who greeted the singer drew a claim about a favorite singer. The experiment still needs conversational follow-ups, uncertainty handling and grounded draft selection.
+
+The original 132 familiar and 108 correction histories per copy produced byte-identical result logs to the earlier reader. A harder panel at dbcac5e (--contrasts) exposed a gap those checks missed. In 12/12 cases per copy, correcting the report about the older participant erased the separate report about the younger one. Each copy then offered an unsupported person on 12/12 ambiguous questions. Both still identified the replacement in 12/12, which by itself would have masked the damage.
+
 ### 29 Dec · #65 #85 #89 · Following a speaker’s report without manual approval
 
 Draft #82 only. A live public conversation about a stagehand and a violinist ended in a repeated generic answer (#188). Earlier experiments required an invented event label and explicit approval of the visitor’s claim. At bcece4a the frozen role trial can instead learn from a plain report. It retains word bindings in the existing recent and older role indexes, scoped to one visitor conversation. The label, approval and expected answer are absent from all input turns. A report is testimony. It confers no verified fact or new shared knowledge.
