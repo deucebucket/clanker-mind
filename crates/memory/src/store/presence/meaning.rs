@@ -39,17 +39,34 @@ fn relations(text: &str) -> BTreeSet<Relation> {
             .filter(|word| !word.is_empty())
             .map(str::to_lowercase)
             .collect();
-        for window in words.windows(5) {
-            let [left, subject, predicate, right, object] = window else {
+        // Pair adjacent nominal markers, with no fixed word window.
+        // Treat a run of open-class modifiers as left modifiers of the
+        // final head. Never step over a conjunction or an internal clause.
+        let mut previous = None;
+        for (right, token) in words.iter().enumerate() {
+            if closed(token) != Some(Part::Marker) {
+                continue;
+            }
+            let Some(left) = previous.replace(right) else {
                 continue;
             };
-            if closed(left) == Some(Part::Marker)
-                && closed(right) == Some(Part::Marker)
-                && closed(subject).is_none()
-                && closed(object).is_none()
-                && matches!(closed(predicate), None | Some(Part::Link))
-                && subject != object
+            let [modifiers @ .., subject, predicate] = &words[left + 1..right] else {
+                continue;
+            };
+            if modifiers.iter().any(|w| closed(w).is_some())
+                || closed(subject).is_some()
+                || !matches!(closed(predicate), None | Some(Part::Link))
             {
+                continue;
+            }
+            let Some(object) = words[right + 1..]
+                .iter()
+                .take_while(|w| closed(w).is_none())
+                .last()
+            else {
+                continue;
+            };
+            if subject != object {
                 result.insert(Relation {
                     subject: subject.clone(),
                     predicate: predicate.clone(),
@@ -784,6 +801,23 @@ mod naming_tests {
                         let split = format!("{left} bird {stop} {predicate} {right} fox");
                         assert!(relations(&split).is_empty());
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn added_modifiers_preserve_both_heads_and_direction() {
+        for a in ["", "young ", "quiet young ", "tall quiet young "] {
+            for b in ["", "small ", "calm small ", "quick calm small "] {
+                for verb in ["chasing", "watching", "behind", "below"] {
+                    let learned = relations(&format!("The {a}dog {verb} a {b}cat."));
+                    assert_eq!(learned.len(), 1);
+                    let same = relations(&format!("What do you call a {b}dog {verb} the {a}cat?"));
+                    let reversed =
+                        relations(&format!("What do you call a {b}cat {verb} the {a}dog?"));
+                    assert!(learned == same);
+                    assert!(learned.is_disjoint(&reversed));
                 }
             }
         }
