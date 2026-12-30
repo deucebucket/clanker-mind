@@ -78,9 +78,17 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
-                    for j,(total,found,said,controls,wrong) in enumerate([(72, 72, 70, 60, 0), (22, 6, 6, 8, 0), (60, 60, 60, 48, 0), (22, 11, 11, 8, 0), (24, 21, 21, 18, 0), (12, 8, 8, 12, 4), (12, 11, 11, 12, 0), (36, 24, 24, 24, 12), (36, 36, 36, 24, 0), (36, 0, 0, 84, 0), (36, 36, 35, 84, 0), (18, 12, 12, 6, 0), (72, 72, 69, 60, 0), (22, 6, 6, 8, 0), (60, 60, 56, 48, 0), (22, 11, 11, 8, 0), (24, 21, 20, 18, 0), (12, 8, 7, 12, 4), (12, 11, 10, 12, 0), (36, 24, 24, 24, 12), (36, 36, 36, 24, 0), (36, 0, 0, 84, 0), (36, 36, 35, 84, 0), (18, 12, 12, 6, 0)]):
-                        page.select_option('#ordinary-bank',index=j//12)
-                        page.select_option('#ordinary-set',index=j%12)
+                    for stage in [0,1]:
+                        for step in [0,1,2]:
+                            page.select_option('#ordinary-set',index=12+step*2+stage)
+                            assert ('144','108','96')[step] in page.inner_text('#ordinary-explain')
+                    page.select_option('#ordinary-set',index=18)
+                    assert '24 new histories' in page.inner_text('#ordinary-explain')
+                    if width in [390,1280] and os.environ.get('CAPTURE'):
+                        page.locator('#ordinary-lab').screenshot(path=f'chapel{width}.png')
+                    for j,(total,found,said,controls,wrong) in enumerate([(72, 72, 70, 60, 0), (22, 6, 6, 8, 0), (60, 60, 60, 48, 0), (22, 11, 11, 8, 0), (24, 21, 21, 18, 0), (12, 8, 8, 12, 4), (12, 11, 11, 12, 0), (36, 24, 24, 24, 12), (36, 36, 36, 24, 0), (36, 0, 0, 84, 0), (36, 36, 35, 84, 0), (18, 12, 12, 6, 0), (60, 0, 0, 84, 0), (60, 60, 60, 84, 0), (36, 0, 0, 72, 0), (36, 36, 36, 72, 0), (24, 0, 0, 72, 0), (24, 20, 20, 72, 0), (15, 9, 9, 9, 0), (72, 72, 69, 60, 0), (22, 6, 6, 8, 0), (60, 60, 56, 48, 0), (22, 11, 11, 8, 0), (24, 21, 20, 18, 0), (12, 8, 7, 12, 4), (12, 11, 10, 12, 0), (36, 24, 24, 24, 12), (36, 36, 36, 24, 0), (36, 0, 0, 84, 0), (36, 36, 35, 84, 0), (18, 12, 12, 6, 0), (60, 0, 0, 84, 0), (60, 60, 60, 84, 0), (36, 0, 0, 72, 0), (36, 36, 36, 72, 0), (24, 0, 0, 72, 0), (24, 20, 20, 72, 0), (15, 9, 9, 9, 0)]):
+                        page.select_option('#ordinary-bank',index=j//19)
+                        page.select_option('#ordinary-set',index=j%19)
                         assert page.inner_text('#ordinary-source')==f"{found} of {total}"
                         assert page.inner_text('#ordinary-said')==f"{said} of {total}"
                         assert f"On {controls} separate" in page.inner_text('#ordinary-control')
@@ -290,7 +298,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('chapel-questions', 'short-questions', 'which-pilot', 'ordinary-reports', 'event-return', 'source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
