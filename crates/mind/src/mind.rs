@@ -393,6 +393,17 @@ impl<R: Reader> Mind<R> {
                 drafts.push(suggestion);
             }
         }
+        #[cfg(feature = "experimental-presence")]
+        if let Some((word, support, cohesion)) = self.store.argument_proposal(cue.text) {
+            if !drafts.iter().any(|d| d.text.eq_ignore_ascii_case(&word)) {
+                let mut suggestion = self.weighed(cue.state, cue, 0.0, word)?;
+                suggestion.answers += support;
+                if let Some(value) = cohesion {
+                    suggestion.holds = value;
+                }
+                drafts.push(suggestion);
+            }
+        }
         for (agrees, draft) in agree(&drafts).into_iter().zip(&mut drafts) {
             draft.agrees = agrees;
         }

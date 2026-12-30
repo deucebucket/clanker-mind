@@ -5,6 +5,7 @@ mod event;
 
 #[derive(Default)]
 pub(in crate::store) struct Meanings {
+    arguments: Option<event::arguments::Arguments>,
     school: Option<event::School>,
     targets: Option<event::Targets>,
     pending_event: Option<Option<event::Event>>,
@@ -433,6 +434,39 @@ impl Local {
         m.targets = Some(event::Targets::default());
         true
     }
+    /// Learn which event participant a question requests in an offline trial.
+    pub fn argument_school(&mut self, data: &str, weighted: bool) -> bool {
+        let Some(m) = self.meanings.as_mut() else {
+            return false;
+        };
+        let Some(school) = m.school.as_ref() else {
+            return false;
+        };
+        let Some(lessons) = event::arguments::Arguments::learn(school, data, weighted) else {
+            return false;
+        };
+        m.arguments = Some(lessons);
+        true
+    }
+    /// A single projected participant, its source turn and distinct votes.
+    pub fn reviewed_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
+        let m = self.meanings.as_ref()?;
+        let lessons = m.arguments.as_ref()?;
+        let mentioned: BTreeSet<_> = tokenize(question)
+            .filter(|w| m.accepted.contains_key(w))
+            .collect();
+        if mentioned.len() != 1 {
+            return None;
+        }
+        let label = mentioned.first()?;
+        let event = m.events.get(label)?.as_ref()?;
+        let (word, n) = lessons.project(m.school.as_ref()?, event, label, question)?;
+        let (source, evidence) = m.accepted.get(label)?;
+        if !evidence.contains(word) || tokenize(question).any(|w| w == word) {
+            return None;
+        }
+        Some((word, *source, n))
+    }
     /// Inspect the same projection before the turn commits.
     pub fn reviewed_name(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.meanings.as_ref()?.identify(question)
@@ -446,6 +480,31 @@ impl Local {
 }
 
 impl MemoryStore {
+    /// Use the ordinary judge for an offline single-argument proposal.
+    /// Credit a verified local binding by the information of its action,
+    /// discounted by the number of distinct structural observations.
+    pub fn argument_proposal(&self, question: &str) -> Option<(String, f64, Option<f64>)> {
+        let local = self.local.as_ref()?;
+        let (word, _, votes) = local.reviewed_argument(question)?;
+        let m = local.meanings.as_ref()?;
+        let label = tokenize(question).find(|w| m.events.contains_key(w))?;
+        let action = &m.events.get(&label)?.as_ref()?.action;
+        let reliability = votes as f64 / (votes as f64 + 1.);
+        let information = self
+            .all
+            .voice
+            .subject_information(action)
+            .unwrap_or_default();
+        if m.arguments.as_ref()?.weighted && information > 0. {
+            Some((
+                word.to_owned(),
+                information * reliability,
+                Some(reliability.ln()),
+            ))
+        } else {
+            Some((word.to_owned(), 0., None))
+        }
+    }
     /// Dice overlap times mean information in the settled voice. Unseen
     /// words give no weight. This is a score, not a factual probability.
     pub fn naming_support(&self, question: &str) -> (f64, Option<f64>) {

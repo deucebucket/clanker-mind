@@ -1,0 +1,228 @@
+//! Bind one requested argument to one reviewed event. The teaching pairs
+//! contrast agent and patient questions about the same report. Retain counts
+//! over grammatical features, never a question, an answer, or lesson actors.
+use super::*;
+
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+struct Shape {
+    asker: String,
+    helpers: BTreeSet<String>,
+    progressive: bool,
+}
+
+#[derive(Default)]
+pub(in super::super) struct Arguments {
+    votes: BTreeMap<Shape, [BTreeSet<String>; 2]>,
+    pub(in super::super) weighted: bool,
+}
+
+fn shape(school: &School, event: &Event, label: &str, question: &str) -> Option<Shape> {
+    if !single_affirmative(question)
+        || !question.trim_end().ends_with('?')
+        || question.contains([';', ':', '(', ')', '—'])
+        || question.matches(',').count() > 1
+    {
+        return None;
+    }
+    let ws = words(question);
+    let mut asks = ws
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| closed(w) == Some(Part::Asker));
+    let (ask, asker) = asks.next()?;
+    let mut predicates = ws
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| school.corresponds(&event.action, w));
+    let (verb, action) = predicates.next()?;
+    if predicates.next().is_some()
+        || asks.next().is_some()
+        || ask >= verb
+        || ws.iter().filter(|w| w.as_str() == label).count() != 1
+    {
+        return None;
+    }
+    let mut helpers = BTreeSet::new();
+    for (i, w) in ws.iter().enumerate() {
+        if i == ask || i == verb || w == label {
+            continue;
+        }
+        match closed(w) {
+            Some(Part::Helper) if i > ask && i < verb => {
+                if !helpers.insert(w.clone()) {
+                    return None;
+                }
+            }
+            Some(Part::Link | Part::Marker) if i < ask || i > verb => {}
+            _ if w == "someone" && i == verb + 1 => {}
+            _ => return None,
+        }
+    }
+    Some(Shape {
+        asker: asker.clone(),
+        helpers,
+        progressive: action.ends_with("ing"),
+    })
+}
+
+impl Arguments {
+    pub(in super::super) fn learn(school: &School, data: &str, weighted: bool) -> Option<Self> {
+        let mut result = Self {
+            weighted,
+            ..Self::default()
+        };
+        for line in data.lines() {
+            let row: Vec<_> = line.split('\t').collect();
+            let [label, report, actor, patient] = row.as_slice() else {
+                return None;
+            };
+            if !single_affirmative(report)
+                || !report.ends_with('.')
+                || !label.chars().all(char::is_alphabetic)
+                || label.is_empty()
+            {
+                return None;
+            }
+            let event = Event::read(&format!("A {label} means that {report}"), school)??;
+            if event.actors.len() != 1 || event.actors.contains(&event.affected) {
+                return None;
+            }
+            let left = shape(school, &event, label, actor)?;
+            let right = shape(school, &event, label, patient)?;
+            if left == right {
+                return None;
+            }
+            for (i, s) in [left, right].into_iter().enumerate() {
+                result.votes.entry(s).or_default()[i].insert(event.action.clone());
+            }
+        }
+        (!result.votes.is_empty()).then_some(result)
+    }
+
+    pub(in super::super) fn project<'a>(
+        &self,
+        school: &School,
+        event: &'a Event,
+        label: &str,
+        question: &str,
+    ) -> Option<(&'a str, usize)> {
+        let key = shape(school, event, label, question)?;
+        let counts = self.votes.get(&key)?;
+        if event.actors.contains(&event.affected) || event.indirect.is_some() {
+            return None;
+        }
+        match (counts[0].len(), counts[1].len()) {
+            (n, 0) if n >= 2 && event.actors.len() == 1 => Some((event.actors.first()?, n)),
+            (0, n) if n >= 2 => Some((&event.affected, n)),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const FORMS:&str=include_str!("../../../../../../../tools/event_forms.tsv");
+    const LESSONS:&str=include_str!("../../../../../../../tools/argument_lessons.tsv");
+
+    fn local()->Local{
+        let mut local=Local::default();
+        assert!(!local.argument_school(LESSONS,true));
+        assert!(local.event_school(FORMS));
+        assert!(local.argument_school(LESSONS,true));
+        local
+    }
+
+    fn introduce(l:&mut Local,s:&str,turn:u64){
+        l.meanings.as_mut().unwrap().observe(s);
+        assert!(l.review_meaning("pelva",turn,turn,true));
+    }
+
+    #[test]
+    fn separate_the_requested_argument_from_the_reported_voice() {
+        for (a,b) in [("guide","student"),("student","guide"),("cook","guest"),("guest","cook")]{
+            for (present,past,ongoing) in [("guides","guided","guiding"),("escorts","escorted","escorting"),
+                                           ("carries","carried","carrying"),("films","filmed","filming")]{
+                for report in [
+                    format!("A pelva means that the {a} {present} the {b}."),
+                    format!("A pelva means that the {a} {past} the {b}."),
+                    format!("A pelva means that the {b} was {past} by the {a}."),
+                    format!("A pelva means that the {a} is {ongoing} the {b}."),
+                ] {
+                    let mut l=local();
+                    introduce(&mut l,&report,1);
+                    for (question,expected) in [
+                        (format!("Who {past} someone in a pelva?"),a),
+                        (format!("During a pelva, who was {past}?"),b),
+                        (format!("Who is {ongoing} someone during a pelva?"),a),
+                        (format!("Who is being {past} in a pelva?"),b),
+                    ]{
+                        let value=l.reviewed_argument(&question);
+                        assert_eq!(value.map(|r|r.0),Some(expected),"{report} / {question}");
+                        let (_,source,n)=value.unwrap();
+                        assert!(source==1 && n>=2);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn multiple_actors_unknown_targets_and_unreviewed_revisions_abstain() {
+        let mut l=local();
+        let mut separate=local();
+        let active="Who guided someone during a pelva?";
+        let passive="Who was guided in a pelva?";
+        introduce(&mut l,"A pelva means that a doctor and a nurse guided a visitor.",1);
+        assert_eq!(l.reviewed_argument(active),None);
+        assert_eq!(l.reviewed_argument(passive).unwrap().0,"visitor");
+        assert_eq!(separate.reviewed_argument(passive),None);
+        introduce(&mut separate,"A pelva means that a farmer guided a baker.",1);
+        assert_eq!(separate.reviewed_argument(active).unwrap().0,"farmer");
+        assert_eq!(l.reviewed_argument(active),None);
+        l.meanings.as_mut().unwrap().observe("A pelva means that a visitor guided a nurse.");
+        assert_eq!(l.reviewed_argument(passive),None);
+        assert!(l.review_meaning("pelva",2,2,true));
+        assert_eq!(l.reviewed_argument(active).unwrap().0,"visitor");
+        assert_eq!(l.reviewed_argument(passive).unwrap().0,"nurse");
+        for q in [
+            "Who guided someone during a different event?",
+            "Who guided someone during a pelva or another event?",
+            "Who might have guided someone during a pelva?",
+            "Who never guided someone in a pelva?",
+            "Did anyone guide anyone during a pelva?",
+            "Who guided whom during a pelva?",
+            "Who claimed the visitor guided someone during a pelva?",
+            "When was someone guided during a pelva?",
+            "Who greeted someone during a pelva?",
+            "Who guided someone during a pelva",
+            "Who guided someone? Was it during a pelva?",
+            "Who guided someone in a pelva and a pelva?",
+            "What is a pelva?",
+        ] {assert_eq!(l.reviewed_argument(q),None,"{q}");}
+        assert!(!l.review_meaning("pelva",1,3,false));
+        assert!(l.review_meaning("pelva",2,3,false));
+        assert!(!l.review_meaning("pelva",2,2,true));
+        assert_eq!(l.reviewed_argument(active),None);
+        assert_eq!(l.reviewed_argument(passive),None);
+        assert_eq!(separate.reviewed_argument(active).unwrap().0,"farmer");
+    }
+
+    #[test]
+    fn duplicated_lessons_are_one_vote_and_conflicting_requests_do_not_decide() {
+        let mut l=local();
+        introduce(&mut l,"A pelva means that a driver guided a cyclist.",1);
+        let q="Who guided someone in a pelva?";
+        let sample=LESSONS.lines().next().unwrap();
+        assert!(l.argument_school(&format!("{sample}\n").repeat(9),true));
+        assert_eq!(l.reviewed_argument(q),None);
+        assert!(!l.argument_school("A fragment",true));
+        assert_eq!(l.reviewed_argument(q),None);
+        assert!(l.argument_school(LESSONS,true));
+        assert_eq!(l.reviewed_argument(q).unwrap().0,"driver");
+        let mut pair=sample.split('\t').collect::<Vec<_>>();
+        pair.swap(2,3);
+        assert!(l.argument_school(&format!("{LESSONS}{}",pair.join("\t")),true));
+        assert_eq!(l.reviewed_argument(q),None);
+    }
+}

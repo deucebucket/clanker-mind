@@ -1,0 +1,82 @@
+"""Trace source, draft pool and winner independently. No answer key enters chat."""
+from collections import Counter, defaultdict
+import ast
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from check_meaning_transfer import words
+from check_scope_bridge import snapshot
+
+ROOT = Path(__file__).parent
+
+
+def probes():
+    rows = (ROOT/"event_argument_holdout.tsv").read_text().splitlines()
+    assert len(rows)==24
+    seen=set()
+    for row in rows:
+        term,statement,a,b,left,right,other=row.split("\t")
+        assert term not in seen and term not in words(statement) and a!=b and statement.endswith(".")
+        seen.add(term)
+        intro=f"A {term} means that {statement[0].lower()}{statement[1:]}"
+        for kind,q,target in [("agent",left,a),("patient",right,b),("control",other,None)]:
+            assert q.endswith("?") and term in words(q)
+            assert not {a,b}.intersection(words(q)),term
+            yield term,kind,target,{a,b},[intro,f"@review\t{term}\t1\t1\ttrue",q]
+
+
+def main(binary,bank,engine,mode):
+    assert mode in ("base","raw","weighted")
+    env=dict(os.environ,CLANKER_EVENT_FORMS=str(ROOT/"event_forms.tsv"),
+             CLANKER_NAMING_CONTRASTS=str(ROOT/"naming_contrasts.tsv"))
+    env.pop("CLANKER_ARGUMENT_FORMS",None)
+    if mode!="base":
+        env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
+    flags=["--weight-argument"] if mode=="weighted" else []
+    rows=list(probes())
+    data="\n\n".join("\n".join(turns) for *_,turns in rows)
+    before=snapshot(Path(bank))
+    assert before
+    start=time.monotonic()
+    p=subprocess.run([binary,bank,engine,"roles","volatile-baseline","--review-terms",
+                      "--argument-trace","--score-trace",*flags],
+                     env=env,input=data+"\n",capture_output=True,text=True,timeout=1200)
+    if p.returncode:
+        raise RuntimeError(p.stderr[-500:])
+    assert snapshot(Path(bank))==before
+    assert p.stderr.count("reviewed true")==len(rows)
+    lines=p.stdout.splitlines()
+    assert len(lines)==2*len(rows)
+    totals=defaultdict(Counter)
+    passed=defaultdict(list)
+    for (term,kind,target,people,turns),line in zip(rows,lines[1::2],strict=True):
+        arg,source,n,scores,said,pool,filled=map(ast.literal_eval,line.split("\t"))
+        assert len(pool)==len(scores)
+        assert not filled and (not said or said in pool)
+        for score,parts in scores:
+            assert abs(score-sum(v for _,v in parts))<1e-7
+        exact=said.lower()==target
+        participants=words(said)&people
+        if arg:
+            assert source==1 and n>=2 and arg in pool
+        else:
+            assert not source and not n
+        present=target is not None and any(d.lower()==target for d in pool)
+        passed[term].append(exact if target else not participants and not arg)
+        totals[kind].update(rows=1,correct_proposal=bool(arg and arg==target),
+                            wrong_proposal=bool(arg and arg!=target),available=present,
+                            won=exact,other_mentioned=bool(participants-{target}),
+                            copied=said in turns)
+        if arg or participants or present:
+            print(term,kind,source,n,arg,repr(said))
+    print(mode,"complete",sum(all(r) for r in passed.values()),"of",len(passed),
+          "elapsed",round(time.monotonic()-start,2))
+    for kind,c in totals.items():
+        print(kind,dict(c))
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])

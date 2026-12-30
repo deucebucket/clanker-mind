@@ -69,6 +69,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let events = std::env::var_os("CLANKER_EVENT_FORMS")
         .map(std::fs::read_to_string)
         .transpose()?;
+    let arguments = std::env::var_os("CLANKER_ARGUMENT_FORMS")
+        .map(std::fs::read_to_string)
+        .transpose()?;
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
@@ -88,6 +91,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             if args.iter().any(|s| s == "--check-event-target") {
                 assert!(chat.check_event_target(), "event school required");
+            }
+            if let Some(data) = &arguments {
+                assert!(
+                    chat.argument_school(data, args.iter().any(|s| s == "--weight-argument")),
+                    "invalid argument contrasts"
+                );
             }
             for (i, line) in naming.lines().enumerate() {
                 let (a, b) = line.split_once('\t').expect("missing contrast");
@@ -179,6 +188,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let listen = trace && text.starts_with("~ ");
         m.compose_replies(!listen && !read_only);
         let text = if listen { &text[2..] } else { &text };
+        if args.iter().any(|s| s == "--argument-trace") {
+            let (term, source, count) = chat.reviewed_argument(text).unwrap_or_default();
+            print!("{term:?}\t{source}\t{count}\t");
+        }
         if args.iter().any(|s| s == "--naming-trace") {
             let (term, source, count) = chat.reviewed_name(text).unwrap_or_default();
             print!("{term:?}\t{source}\t{count}\t");

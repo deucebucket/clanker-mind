@@ -4,6 +4,7 @@
 //! passive alignment and abstention tests are Clanker's own experiment.
 //! Only the complete visitor statement can supply the reported roles.
 use super::*;
+pub(super) mod arguments;
 use crate::tagger::closed;
 
 #[derive(Default)]

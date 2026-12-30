@@ -43,6 +43,14 @@ impl Presence {
     pub fn check_event_target(&mut self) -> bool {
         self.local.as_mut().unwrap().check_event_target()
     }
+    /// Learn role questions without retaining the lessons.
+    pub fn argument_school(&mut self, data: &str, weighted: bool) -> bool {
+        self.local.as_mut().unwrap().argument_school(data, weighted)
+    }
+    /// Inspect a single event participant before the visitor turn commits.
+    pub fn reviewed_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
+        self.local.as_ref()?.reviewed_argument(question)
+    }
     /// Compare different requests about the same subject in an offline trial.
     pub fn naming_lesson(&mut self, id: u64, naming: &str, other: &str) -> bool {
         self.local
