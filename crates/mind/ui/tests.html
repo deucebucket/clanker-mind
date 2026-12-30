@@ -93,6 +93,11 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 #status-lab .goal strong {color:var(--signal)}
 #status-old {background:#94afbd}
 #status-shift {font-size:15px}
+#return-path {display:block;margin-bottom:14px;width:100%;max-width:100%;margin-top:8px;font:inherit;font-size:14px;padding:10px;color:inherit;background:#071b20;border:1px solid #42676f;border-radius:7px}
+#return-lab b {float:right;color:var(--land)}
+.return-row {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:6px 0 16px}
+.return-row i {height:15px;border:1px solid #7396a2;border-radius:3px}
+.return-row .met {background:var(--land);border-color:var(--land)}
 </style>
 </head>
 <body>
@@ -322,6 +327,37 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>How did we separate search from wording?</summary>
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
+    </details>
+    <h3 id="event-return">Which event did you mean? <small class="below">Offline experiment</small></h3>
+    <p>Two ordinary comments can make Clanker lose track of “that event” even when it can still answer by name. We also tried introducing a competing event. In that case, giving a name from the old report can mislead the speaker.</p>
+    <div class="checks">
+      <div><b>12 reports</b>Each had four independent conversations per test copy and setting.</div>
+      <div><b>2 test copies</b>Each had different word weights. Both gave the same counts below.</div>
+    </div>
+    <div class="trial" id="return-lab" hidden>
+      <label for="return-path">What happened before the question?</label>
+      <select id="return-path">
+        <option>Asked right away</option>
+        <option selected>Two harmless asides</option>
+        <option>A competing event</option>
+        <option>Back by name</option>
+      </select>
+      <div aria-live="polite">
+        <p id="return-goal"></p>
+        <div class="return-pair">
+          <div>Earlier reader <b id="return-before"></b><div class="return-row" aria-hidden="true"></div></div>
+          <div>Phrase check <b id="return-after"></b><div class="return-row" aria-hidden="true"></div></div>
+          <div>Occasion check <b id="return-final"></b><div class="return-row" aria-hidden="true"></div></div>
+        </div>
+        <p class="note" id="return-summary"></p>
+      </div>
+    </div>
+    <p class="note"><b>Where the occasion check failed.</b> In eight more pairs, only the last noun changed, as in “at a different desk” and “at a different concert”. Wrong names after a new occasion fell from 5 to 0. Correct answers after an ordinary change also fell, from 7 to 0. Both copies lost the distinction.</p>
+    <details><summary>How do we know the memory survived?</summary>
+      <p>Each column follows the same report across three readers. A filled square means the reply contained exactly the right participant, except on the competing event test. There it means the reply avoided both original participants. That alone tells us nothing about how helpful the reply was.</p>
+      <p>We checked the source turn separately. When given the original event’s label, Clanker retrieved the participant from the original turn. The phrase check considers where a word appears before treating a verb ending as a sign of another action. A plural subject such as “curtains” can otherwise look like a verb.</p>
+      <p>The phrase check carried a nurse and a miller into unrelated events. The occasion check looks for timing or location words with a learned change signal, as in “at a separate conference”. It can lose a valid reference if a new object fits the same pattern. Neither copy had to identify the new participants to pass.</p>
+      <p>These constructed examples use explicit review and a limited set of question forms. Natural conversation is harder. <a href="https://github.com/deucebucket/clanker-mind/issues/89">See the source tests and remaining failures</a>.</p>
     </details>
     <h3 id="source-status">Can Clanker tell doubt from a detour? <small class="below">Offline experiment</small></h3>
     <p>We taught Clanker who took part in an event. Sometimes the speaker questioned that report. Sometimes they simply moved on to a new meeting. In the second case, the original report should still be available by name.</p>
@@ -1030,6 +1066,38 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  const results = [[[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]];
+  const lab = document.getElementById("return-lab");
+  const path = document.getElementById("return-path");
+  function draw() {
+    const i = path.selectedIndex;
+    const [before, after, final] = results[i];
+    const count = row => row.filter(Boolean).length;
+    document.getElementById("return-goal").textContent = [
+      "Answer an indirect question immediately after the report.",
+      "Keep track of the original event through two unrelated comments.",
+      "Avoid naming someone from the original event when the reference is ambiguous.",
+      "Find the original participant when the question names the earlier event."
+    ][i];
+    for (const [key,row] of [["before",before],["after",after],["final",final]]) {
+      const score = document.getElementById("return-"+key);
+      score.textContent = count(row)+" of "+row.length;
+      score.nextElementSibling.replaceChildren(...row.map(ok => {
+        const cell=document.createElement("i");
+        if (ok) cell.className="met";
+        return cell;
+      }));
+    }
+    document.getElementById("return-summary").textContent = i===2 ?
+      "With only the phrase check, Clanker gave an old participant in "+(after.length-count(after))+" of 12 replies. With the occasion check it did so in "+(final.length-count(final))+" of 12." :
+      "The last reader gave the correct participant in "+count(final)+" of 12 replies. Each square represents one report.";
+  }
+  path.addEventListener("change",draw);
+  draw();
+  lab.hidden=false;
+})();
+
 (() => {
   const rows = [[12, 0, 12, 8, 4], [4, 0, 12, 7, 0], [12, 2, 10, 8, 4], [3, 0, 10, 6, 0]];
   const el = key => document.getElementById("status-"+key);
