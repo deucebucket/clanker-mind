@@ -25,6 +25,32 @@ fn add(to: &mut Counts, vote: Counts, weight: f64) {
 }
 
 impl Voice {
+    // Count distinct noun heads following an article and this word.
+    // Repeating one collocation can never make the slot productive.
+    pub(crate) fn modifier_heads(&self, word: &str, kinds: &Kinds) -> usize {
+        let Some(&id) = self.ids.get(word) else {
+            return 0;
+        };
+        let mut heads = std::collections::BTreeSet::new();
+        for article in ["the", "a", "an"] {
+            let Some(&a) = self.ids.get(article) else {
+                continue;
+            };
+            let Some(edges) = self.two.get(&(a, id)) else {
+                continue;
+            };
+            for &next in edges.next.keys().filter(|&&t| t >= FIRST_WORD) {
+                let evidence = kinds.could_be(&self.words[next as usize]);
+                if let Some(&(Part::Thing, n)) = evidence.first() {
+                    if n >= 2 && evidence.get(1).is_none_or(|v| v.1 < n) {
+                        heads.insert(next);
+                    }
+                }
+            }
+        }
+        heads.len()
+    }
+
     pub(crate) fn slot_evidence(&self, kinds: &Kinds) -> SlotEvidence<'_> {
         SlotEvidence {
             voice: self,

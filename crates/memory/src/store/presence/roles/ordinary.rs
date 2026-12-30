@@ -23,8 +23,14 @@ fn article(w: &str) -> bool {
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Details {
+    pub(super) uncertain: bool,
     actor: BTreeSet<String>,
     object: BTreeSet<String>,
+}
+impl Details {
+    pub(super) fn matches(&self, fact: &Self) -> bool {
+        self.actor.is_subset(&fact.actor) && self.object.is_subset(&fact.object)
+    }
 }
 type Report = (Key, String, Option<String>, Details);
 struct Request {
@@ -101,14 +107,16 @@ impl School {
         ws.truncate(at);
         Some(Some(link))
     }
-    pub(super) fn report(&self, text: &str, kinds: &Kinds) -> Option<Report> {
+    pub(super) fn report(&self, text: &str, base: &Weights) -> Option<Report> {
         if let Some((k, a, t)) = self.read(text) {
             return Some((k, a, t, Details::default()));
         }
         if self.links.is_empty() {
             return None;
         }
-        let mut ws = tokens(text, '.')?;
+        self.analyse(tokens(text, '.')?, base)
+    }
+    fn analyse(&self, mut ws: Vec<String>, base: &Weights) -> Option<Report> {
         let scope = self.scope(&mut ws)?;
         let mut verbs = ws
             .iter()
@@ -118,7 +126,8 @@ impl School {
         if verbs.next().is_some() {
             return None;
         }
-        let noun = |span: &[String]| {
+        let mut uncertain = false;
+        let mut noun = |span: &[String]| {
             let [m, descriptions @ .., head] = span else {
                 return None;
             };
@@ -127,7 +136,7 @@ impl School {
             }
             let mut mods = BTreeSet::new();
             for word in descriptions {
-                let evidence = kinds.could_be(word);
+                let evidence = base.kinds.could_be(word);
                 let support = evidence
                     .iter()
                     .find(|(part, _)| *part == Part::Describer)
@@ -137,12 +146,14 @@ impl School {
                     .filter(|(part, _)| *part != Part::Describer)
                     .map(|v| u64::from(v.1))
                     .sum();
-                if closed(word).is_some()
-                    || support < 2
-                    || u64::from(support) <= competing
-                    || !mods.insert(word.clone())
-                {
+                if closed(word).is_some() || !mods.insert(word.clone()) {
                     return None;
+                }
+                let descriptive = support >= 2 && u64::from(support) > competing;
+                if !descriptive && base.voice.modifier_heads(word, &base.kinds) < 2 {
+                    // A weak candidate can make another reading ambiguous.
+                    // It never supplies a participant.
+                    uncertain = true;
                 }
             }
             Some((head.clone(), mods))
@@ -163,6 +174,7 @@ impl School {
             actor,
             scope,
             Details {
+                uncertain,
                 actor: a,
                 object: b,
             },
@@ -201,25 +213,32 @@ impl School {
         }
         Some(((action.clone(), object.clone()), actor.clone(), when))
     }
-    pub(super) fn denial(&self, text: &str) -> Option<(Key, String)> {
-        let ws = tokens(text, '.')?;
-        let (actor, past, object) = match ws.as_slice() {
-            [m, a, did, not, base, n, b]
-                if article(m) && article(n) && did == "did" && not == "not" =>
-            {
-                (a, self.past.get(base)?, b)
-            }
-            [m, a, never, past, n, b] if article(m) && article(n) && never == "never" => {
-                (a, past, b)
-            }
-            [m, b, was, not, past, by, n, a]
-                if article(m) && article(n) && was == "was" && not == "not" && by == "by" =>
-            {
-                (a, past, b)
-            }
-            _ => return None,
-        };
-        Some(((past.clone(), object.clone()), actor.clone()))
+    pub(super) fn denial(&self, text: &str, base: &Weights) -> Option<Report> {
+        let mut ws = tokens(text, '.')?;
+        let i = ws
+            .iter()
+            .position(|w| matches!(w.as_str(), "never" | "not"))?;
+        if ws[i] == "never" || (i > 0 && ws[i - 1] == "was") {
+            ws.remove(i);
+        } else if i > 0 && ws[i - 1] == "did" {
+            let past = self.past.get(ws.get(i + 1)?)?.clone();
+            ws.splice(i - 1..=i + 1, [past]);
+        } else {
+            return None;
+        }
+        if self.links.is_empty() {
+            let (a, v, b) = match ws.as_slice() {
+                [m, a, v, n, b] if article(m) && article(n) => (a, v, b),
+                [m, b, was, v, by, n, a]
+                    if article(m) && article(n) && was == "was" && by == "by" =>
+                {
+                    (a, v, b)
+                }
+                _ => return None,
+            };
+            return Some(((v.clone(), b.clone()), a.clone(), None, Details::default()));
+        }
+        self.analyse(ws, base)
     }
 
     fn learn(forms: &str, questions: &str) -> Option<Self> {
@@ -278,7 +297,7 @@ impl Roles {
                     (actor, object)
                 };
                 if *given == q.known {
-                    if answer.is_some() {
+                    if detail.uncertain || answer.is_some() {
                         return None;
                     }
                     answer = Some((unknown.as_str(), *turn, n, verb.as_str()));
@@ -420,5 +439,80 @@ mod tests {
             &LESSONS.replace("Who guided the guest?", "Who guided the painter?")
         )
         .is_none());
+    }
+    fn detailed() -> Local {
+        let mut l = learner();
+        assert!(l.report_details(include_str!("../../../../../../tools/event_modifiers.tsv")));
+        l
+    }
+    #[test]
+    fn repetition_is_not_diversity_and_an_unknown_can_block_but_never_answer() {
+        let mut base = Weights::default();
+        for s in ["I saw the pilot.", "I saw the artist."] {
+            for _ in 0..3 {
+                let parsed = tag(s, &base.kinds);
+                base.kinds.learn(&parsed);
+            }
+        }
+        for _ in 0..12 {
+            base.voice.read("We saw the mellow pilot.");
+        }
+        assert_eq!(base.voice.modifier_heads("mellow", &base.kinds), 1);
+        base.voice.read("We saw a mellow artist.");
+        assert_eq!(base.voice.modifier_heads("mellow", &base.kinds), 2);
+        for report in [
+            "The baker helped the mellow pilot.",
+            "The mellow pilot was helped by the baker.",
+        ] {
+            let mut l = detailed();
+            l.roles.commit(report, &base, l.meanings.as_ref());
+            let q = "Who helped the mellow pilot?";
+            assert_eq!(l.ordinary_argument(q), Some(("baker", 1, 4)));
+            assert_eq!(l.ordinary_argument("Who did the mellow baker help?"), None);
+            l.roles.commit(
+                "The chef helped the sevia pilot.",
+                &base,
+                l.meanings.as_ref(),
+            );
+            assert_eq!(l.ordinary_argument("Who helped the pilot?"), None);
+            assert_eq!(l.ordinary_argument("Who helped the sevia pilot?"), None);
+            assert_eq!(l.ordinary_argument(q), Some(("baker", 1, 4)));
+            l.roles.commit(
+                "The baker did not help the sevia pilot.",
+                &base,
+                l.meanings.as_ref(),
+            );
+            assert_eq!(l.ordinary_argument(q), Some(("baker", 1, 4)));
+            l.roles.commit(
+                "The mellow pilot was not helped by the baker.",
+                &base,
+                l.meanings.as_ref(),
+            );
+            assert_eq!(l.ordinary_argument(q), None);
+        }
+    }
+    #[test]
+    fn time_specific_denials_reach_old_reports_in_both_voices() {
+        for denial in [
+            "The teacher was not helped by the baker after lunch.",
+            "The baker never helped the teacher after lunch.",
+            "The baker did not help the teacher after lunch.",
+        ] {
+            let mut l = detailed();
+            hear(&mut l, "The baker helped the teacher after lunch.");
+            hear(&mut l, "The teacher was helped by the pilot before lunch.");
+            for _ in 0..8 {
+                hear(&mut l, "The coffee is warm.");
+            }
+            assert_eq!(l.ordinary_argument("Who helped the teacher?"), None);
+            let q = "Who helped the teacher after lunch?";
+            assert_eq!(l.ordinary_argument(q), Some(("baker", 1, 4)));
+            hear(&mut l, denial);
+            assert_eq!(l.ordinary_argument(q), None, "{denial}");
+            assert_eq!(
+                l.ordinary_argument("Who helped the teacher before lunch?"),
+                Some(("pilot", 2, 4))
+            );
+        }
     }
 }

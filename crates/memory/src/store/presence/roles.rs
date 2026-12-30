@@ -173,11 +173,17 @@ impl Roles {
             return None;
         }
         let (key, _, when) = relation(text, p)?;
+        if self.ordinary.is_some() && self.ordinary_answer(text).is_none() {
+            return None;
+        }
         let older = !self.recent.contains_key(&key);
         let found = self.recent.get(&key).or_else(|| self.older.get(&key))?;
         let collect = |items: &Witnesses| {
             let mut latest = BTreeMap::new();
-            for ((name, time, _), turn) in items {
+            for ((name, time, d), turn) in items {
+                if d.uncertain {
+                    continue;
+                }
                 if when.is_none() || time == &when {
                     let n = latest.entry(name.clone()).or_insert(0u64);
                     *n = (*n).max(*turn);
@@ -187,7 +193,7 @@ impl Roles {
         };
         let bindings = found
             .iter()
-            .filter(|((_, time, _), _)| when.is_none() || time == &when)
+            .filter(|((_, time, d), _)| !d.uncertain && (when.is_none() || time == &when))
             .map(|((a, t, _), n)| (a.clone(), t.clone(), *n))
             .collect();
         let withdrawn = self.retired.get(&key).map(collect).unwrap_or_default();
@@ -359,7 +365,9 @@ impl Roles {
             if p.question {
                 continue;
             }
-            if let Some((key, actor)) = self.ordinary.as_ref().and_then(|s| s.denial(body)) {
+            if let Some((key, actor, time, scope)) =
+                self.ordinary.as_ref().and_then(|s| s.denial(body, base))
+            {
                 if single {
                     let removed = self
                         .recent
@@ -367,7 +375,9 @@ impl Roles {
                         .or_else(|| self.older.get(&key))
                         .into_iter()
                         .flat_map(|w| w.keys())
-                        .filter(|(a, _, _)| a == &actor)
+                        .filter(|(a, t, details)| {
+                            a == &actor && (time.is_none() || t == &time) && scope.matches(details)
+                        })
                         .cloned()
                         .collect::<Vec<_>>();
                     for id in removed {
@@ -384,7 +394,7 @@ impl Roles {
                 if !single {
                     continue;
                 }
-                school.report(body, &base.kinds)
+                school.report(body, base)
             } else {
                 relation(body, &p).map(|(k, a, t)| (k, a, t, ordinary::Details::default()))
             };
