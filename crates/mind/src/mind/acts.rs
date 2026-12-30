@@ -50,13 +50,26 @@ fn state(bank: &MemoryStore, words: &[&str], short: bool) -> bool {
         ["doing" | "feeling", rest @ ..] => rest,
         _ => body,
     };
+    // Evaluate both sides of a coordinated description. An unsupported
+    // complement (including an object or another subject) stays unresolved.
+    let body = match body {
+        [rest @ .., "right", "now"] | [rest @ .., "today" | "now" | "tonight"] => rest,
+        _ => body,
+    };
+    body.split(|word| *word == "and")
+        .all(|description| state_description(bank, description))
+}
+
+fn state_description(bank: &MemoryStore, body: &[&str]) -> bool {
     let body = body.strip_prefix(&["not"]).unwrap_or(body);
     let body = match body {
-        ["pretty" | "really" | "very" | "quite", rest @ ..] => rest,
+        ["a", "little" | "bit", rest @ ..] | ["kind" | "sort", "of", rest @ ..] => rest,
+        ["pretty" | "really" | "very" | "quite" | "much" | "too" | "so" | "fairly" | "rather"
+        | "extremely", rest @ ..] => rest,
         _ => body,
     };
     let body = match body {
-        [rest @ .., "right", "now"] | [rest @ .., "today" | "now"] => rest,
+        [rest @ .., "at", "all"] | [rest @ .., "enough"] => rest,
         _ => body,
     };
     let [word] = body else { return false };
