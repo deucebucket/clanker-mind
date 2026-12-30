@@ -118,6 +118,7 @@ pub struct Local {
     attributes: Option<attributes::Bindings>,
     pub(super) reports: states::Reports,
     frozen: bool,
+    answered_questions: bool,
     thread_roles: Option<thread_roles::ThreadRoles>,
     choices: Option<choice::Choices>,
     ownership: bool,
@@ -132,6 +133,11 @@ pub struct Local {
     shared: Arc<Links<f64>>,
 }
 impl Local {
+    /// Enable only within a disposable frozen replay.
+    pub fn track_answers(&mut self) {
+        assert!(self.frozen);
+        self.answered_questions = true;
+    }
     /// The visitor alone supplies these decaying word weights.
     pub fn track_subject(&mut self) {
         assert!(self.frozen);
@@ -321,6 +327,13 @@ impl MemoryStore {
     #[doc(hidden)]
     pub fn weights_frozen(&self) -> bool {
         self.local.as_ref().is_some_and(|local| local.frozen)
+    }
+    /// Whether the frozen answered-question experiment is enabled.
+    #[doc(hidden)]
+    pub fn tracking_answers(&self) -> bool {
+        self.local
+            .as_ref()
+            .is_some_and(|l| l.frozen && l.answered_questions)
     }
     /// Whether this turn is restricted to volatile learning.
     #[doc(hidden)]

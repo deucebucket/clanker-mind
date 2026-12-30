@@ -19,6 +19,18 @@ pub struct Presence {
     experiences: BTreeMap<String, crate::experiences::Experience>,
 }
 impl Presence {
+    /// Compare the existing score with answered-question freshness offline.
+    pub fn track_answers(&mut self) {
+        self.local.as_mut().unwrap().track_answers();
+    }
+    /// Source turns for this conversation only.
+    pub fn answer_sources(&self) -> [u64; 3] {
+        self.last
+            .get(&self.source)
+            .map(|l| l.exchange.sources())
+            .unwrap_or_default()
+    }
+
     /// Keep reviewed word associations in this chat alone.
     pub fn track_meanings(&mut self) {
         self.local.as_mut().unwrap().track_meanings();

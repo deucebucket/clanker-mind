@@ -1,4 +1,6 @@
 #[cfg(feature = "experimental-presence")]
+pub mod acts;
+#[cfg(feature = "experimental-presence")]
 mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{Forecast, Presence};
@@ -263,6 +265,8 @@ struct Last {
     seen: Subject,
     /// What it said to them of late, and how freshly: 1 when just said.
     lately: BTreeMap<String, f64>,
+    #[cfg(feature = "experimental-presence")]
+    exchange: acts::Exchange,
     /// Whether the mind was there. What it was only told of is not learned
     /// from: it cannot know that those were its own words.
     witnessed: bool,
@@ -580,9 +584,19 @@ impl<R: Reader> Mind<R> {
         }
         observe("score");
         let mut lately = last.as_ref().map(|l| l.lately.clone()).unwrap_or_default();
+        #[cfg(feature = "experimental-presence")]
+        let mut exchange = last.as_ref().map(|l| l.exchange).unwrap_or_default();
+        #[cfg(feature = "experimental-presence")]
+        if self.store.tracking_answers() {
+            exchange.hear(&self.store, text);
+        }
         if filled.is_none() {
             for draft in &mut drafts {
                 draft.repeats = lately.get(&draft.text).copied().unwrap_or(0.0);
+                #[cfg(feature = "experimental-presence")]
+                if self.store.tracking_answers() {
+                    draft.repeats = draft.repeats.max(exchange.repeat(&self.store, &draft.text));
+                }
             }
         }
         #[cfg(feature = "experimental-presence")]
@@ -692,6 +706,10 @@ impl<R: Reader> Mind<R> {
             #[cfg(feature = "experimental-deliberation")]
             subject.hear_whole(&said.text);
             seen.hear(&said.text);
+            #[cfg(feature = "experimental-presence")]
+            if self.store.tracking_answers() {
+                exchange.said(&self.store, &said.text);
+            }
             lately.insert(said.text.clone(), 1.0);
         }
         self.last.insert(
@@ -701,6 +719,8 @@ impl<R: Reader> Mind<R> {
                 subject,
                 seen,
                 lately,
+                #[cfg(feature = "experimental-presence")]
+                exchange,
                 text: text.to_owned(),
                 told: said.as_ref().map(|s| (s.text.clone(), s.reading)),
                 witnessed: true,
@@ -870,6 +890,8 @@ impl<R: Reader> Mind<R> {
             subject: Subject::default(),
             seen: Subject::default(),
             lately: BTreeMap::new(),
+            #[cfg(feature = "experimental-presence")]
+            exchange: acts::Exchange::default(),
             witnessed: false,
         };
         for &(side, text) in lines {
@@ -878,6 +900,15 @@ impl<R: Reader> Mind<R> {
             last.subject.hear(text);
             #[cfg(feature = "experimental-deliberation")]
             last.subject.hear_whole(text);
+            #[cfg(feature = "experimental-presence")]
+            if self.store.tracking_answers() {
+                match side {
+                    Side::Mind => last.exchange.said(&self.store, text),
+                    Side::Them => {
+                        last.exchange.hear(&self.store, text);
+                    }
+                }
+            }
             match side {
                 Side::Mind => {
                     last.told = Some((text.to_owned(), felt));

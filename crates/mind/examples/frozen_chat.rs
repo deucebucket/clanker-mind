@@ -136,6 +136,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return chat;
         }
         chat.freeze_weights();
+        if args.iter().any(|arg| arg == "--answered") {
+            chat.track_answers();
+        }
         if lessons.is_some() || school.is_some() {
             chat.use_attributes(&attributes);
         }
@@ -217,11 +220,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         chat
     };
     let mut chat = fresh(&m);
+    let mut exchange = clanker_mind::acts::Exchange::default();
     eprintln!("settled={} ties={:?}", m.memory().len(), m.memory().ties());
     for line in io::stdin().lock().lines() {
         let text = line?;
         if text.is_empty() {
             chat = fresh(&m);
+            exchange = Default::default();
+            continue;
+        }
+        if read_only && args.get(4).is_some_and(|s| s == "act-probe") {
+            let (side, line) = text.split_once('\t').ok_or("missing side")?;
+            let mut repeat = 0.;
+            let roles = match side {
+                "user" => exchange.hear(m.memory(), line),
+                "mind" => {
+                    exchange.said(m.memory(), line);
+                    Vec::new()
+                }
+                "draft" => {
+                    repeat = exchange.repeat(m.memory(), line);
+                    Vec::new()
+                }
+                _ => return Err("unknown side".into()),
+            };
+            let spans = roles
+                .iter()
+                .map(|r| (r.span.start, r.span.end, format!("{:?}", r.function)))
+                .collect::<Vec<_>>();
+            println!("{spans:?}\t{:?}\t{repeat}", exchange.sources());
             continue;
         }
         if read_only && args.get(4).is_some_and(|s| s == "action-information") {
@@ -424,6 +451,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .unwrap_or(("", 0, 0));
             let pool: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
             println!("{report:?}\t{said:?}\t{pool:?}");
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "answer-trial") {
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let pool = reply
+                .drafts
+                .iter()
+                .map(|d| (&d.text, d.worth(), d.contributions()))
+                .collect::<Vec<_>>();
+            println!("{said:?}\t{pool:?}\t{:?}", chat.answer_sources());
             continue;
         }
         if args.get(4).is_some_and(|s| s == "choices") {
