@@ -52,6 +52,29 @@ def relations():
                     intro, f"@review\t{term}\t1\t1\ttrue", q]
 
 
+def intervals():
+    """All control words occur in the report. Only the attachment changes."""
+    rows = (ROOT / "argument_intervals.tsv").read_text().splitlines()
+    assert len(rows) == 8
+    seen = set()
+    for row in rows:
+        term, statement, a, b = row.split("\t")
+        assert term not in seen and statement.endswith(".")
+        seen.add(term)
+        _, actor, verb, _, patient, first, x, second, y = statement[:-1].split()
+        assert (actor, patient, first, second) == (a, b, "after", "before") and x != y
+        intro = f"A {term} means that {statement[0].lower()}{statement[1:]}"
+        for kind, request, target in [("agent", f"{verb} someone", a),
+                                      ("patient", f"was {verb}", b)]:
+            for link, bound, other in [(first, x, y), (second, y, x)]:
+                for ref in (bound, other):
+                    q = f"Who {request} {link} {ref} in the {term} event?"
+                    assert not {a,b}.intersection(words(q))
+                    match = ref == bound
+                    yield term, kind if match else "control", target if match else None, {a,b}, [
+                        intro, f"@review\t{term}\t1\t1\ttrue", q]
+
+
 def main(binary,bank,engine,mode,*flags):
     assert mode in ("base","raw","weighted")
     env=dict(os.environ,CLANKER_EVENT_FORMS=str(ROOT/"event_forms.tsv"),
@@ -59,12 +82,13 @@ def main(binary,bank,engine,mode,*flags):
     env.pop("CLANKER_ARGUMENT_FORMS",None)
     if mode!="base":
         env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
-    contrast="--relations" in flags
+    interval="--intervals" in flags
+    contrast="--relations" in flags or interval
     general="--general" in flags
     transfer="--transfer" in flags
     rotations="--modifiers" in flags
     flags=["--weight-argument"] if mode=="weighted" else []
-    rows=list(relations() if contrast else probes(transfer,general))
+    rows=list(intervals() if interval else relations() if contrast else probes(transfer,general))
     data="\n\n".join("\n".join(turns) for *_,turns in rows)
     before=snapshot(Path(bank))
     assert before

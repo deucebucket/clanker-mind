@@ -150,6 +150,9 @@ impl Arguments {
         question: &str,
         evidence: &BTreeSet<String>,
     ) -> Option<(&'a str, usize)> {
+        if !anchors(&words(question), school, Some(label))?.is_subset(&event.anchors) {
+            return None;
+        }
         let (key, head, extra) = shape(school, event, label, question)?;
         for word in extra {
             if !evidence.contains(&word) && self.complements.get(&word)?.len() < 2 {
@@ -190,6 +193,40 @@ mod tests {
     fn introduce(l: &mut Local, s: &str, turn: u64) {
         l.meanings.as_mut().unwrap().observe(s);
         assert!(l.review_meaning("pelva", turn, turn, true));
+    }
+
+    #[test]
+    fn temporal_references_follow_their_own_links() {
+        for (a, b) in [("visitor", "teacher"), ("teacher", "visitor")] {
+            for verb in ["guided", "escorted", "filmed", "greeted"] {
+                for (x, y) in [("dawn", "sunset"), ("sunset", "dawn"), ("lunch", "dinner")] {
+                    let mut l = local();
+                    introduce(
+                        &mut l,
+                        &format!("A pelva means that the {a} {verb} the {b} after {x} before {y}."),
+                        1,
+                    );
+                    for (request, expected) in
+                        [(format!("{verb} someone"), a), (format!("was {verb}"), b)]
+                    {
+                        for (link, target, valid) in [
+                            ("after", x, true),
+                            ("before", y, true),
+                            ("after", y, false),
+                            ("before", x, false),
+                            ("during", x, false),
+                        ] {
+                            let q = format!("Who {request} {link} {target} in the pelva event?");
+                            assert_eq!(
+                                l.reviewed_argument(&q).map(|v| v.0),
+                                valid.then_some(expected),
+                                "{q}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

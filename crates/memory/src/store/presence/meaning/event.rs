@@ -210,10 +210,39 @@ impl Targets {
 
 #[derive(Clone)]
 pub(super) struct Event {
+    anchors: BTreeSet<Pair>,
     actors: BTreeSet<String>,
     pub(super) action: String,
     affected: String,
     indirect: Option<String>,
+}
+
+// Keep each modifier attached to its reference. An unordered set of
+// individual words cannot distinguish before X / after Y from the reverse.
+fn anchors(ws: &[String], school: &School, label: Option<&str>) -> Option<BTreeSet<Pair>> {
+    let mut result = BTreeSet::new();
+    for (i, link) in ws.iter().enumerate() {
+        if !matches!(link.as_str(), "before" | "after" | "during") && !school.boundary(link) {
+            continue;
+        }
+        let mut tail = ws[i + 1..]
+            .iter()
+            .skip_while(|w| closed(w) == Some(Part::Marker));
+        let first = tail.next()?;
+        // A question may refer to the labelled event itself.
+        if link == "during" && Some(first.as_str()) == label {
+            continue;
+        }
+        if !nominal(first) || school.boundary(first) {
+            return None;
+        }
+        let reference = tail
+            .take_while(|w| nominal(w) && !school.boundary(w))
+            .last()
+            .unwrap_or(first);
+        result.insert((link.clone(), reference.clone()));
+    }
+    Some(result)
 }
 
 fn nominal(w: &str) -> bool {
@@ -317,6 +346,7 @@ impl Event {
                 if action.ends_with("ing") && school.finite(action) {
                     let tail = object_tail(&ws[i + 2..])?;
                     return Some(Self {
+                        anchors: BTreeSet::new(),
                         actors: actors(&ws[..i], school)?,
                         action: action.clone(),
                         affected: head(tail, school)?.clone(),
@@ -331,6 +361,7 @@ impl Event {
                     return None;
                 }
                 return Some(Self {
+                    anchors: BTreeSet::new(),
                     actors: ws[by + 1..]
                         .split(|w| w == "and")
                         .map(|g| head(g, school).cloned())
@@ -350,6 +381,7 @@ impl Event {
                 let tail = object_tail(&ws[i + 1..])?;
                 let affected = head(tail, school)?;
                 return Some(Self {
+                    anchors: BTreeSet::new(),
                     actors: subjects,
                     action: action.clone(),
                     affected: affected.clone(),
@@ -358,7 +390,10 @@ impl Event {
             }
             None
         };
-        Some(parse())
+        Some(parse().and_then(|mut event| {
+            event.anchors = anchors(&tokens[at + 1..], school, None)?;
+            Some(event)
+        }))
     }
 
     pub(super) fn supports(&self, question: &str, school: &School) -> bool {
