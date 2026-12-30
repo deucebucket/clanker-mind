@@ -63,6 +63,20 @@ def interruptions(fresh=False):
             f"@review\t{label}\t1\t1\ttrue",aside,question]
 
 
+def aside_controls():
+    """Compare the same safe event with and without an aside and an explicit label."""
+    for fresh in (False, True):
+        for label,kind,people,expected,source,cmds in interruptions(fresh):
+            if kind != 'aside':
+                continue
+            start,review,aside,question=cmds
+            named=question.replace('this event',f'the {label} event').replace('that event',f'the {label} event')
+            assert label in words(named)
+            for route,q in [('named',named),('indirect',question)]:
+                for stage,extra in [('before',[]),('after',[aside])]:
+                    yield label,stage+'_'+route,people,expected,source,[start,review,*extra,q]
+
+
 def commitments(transfer=False):
     """Separate changing the subject from changing the status of a claim."""
     reports = (ROOT/'event_references.tsv').read_text().splitlines()
@@ -91,9 +105,12 @@ def commitments(transfer=False):
 def main(binary,bank,engine,*options):
     inspect_questions = '--inquiry' in options or '--source-school' in options
     options = [o for o in options if o!='--inquiry']
-    panels = set(options).intersection({'--interruptions', '--fresh', '--commitments', '--novel'})
+    panels = set(options).intersection({'--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
-    if panels & {'--commitments','--novel'}:
+    if '--aside-controls' in panels:
+        rows=list(aside_controls())
+        assert len(rows)==64 and len({row[0] for row in rows})==16
+    elif panels & {'--commitments','--novel'}:
         rows = list(commitments('--novel' in panels))
     elif panels:
         rows = list(interruptions('--fresh' in panels))
