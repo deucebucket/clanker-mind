@@ -2,6 +2,12 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #89 · Corrections must preserve neighbouring reports
+
+Draft #82 at e8f027a, offline. Restrict replacement and resolution of doubts to matching descriptions and event scope. A weak reading cannot retire another report. Run tools/check_ordinary_reports.py BINARY BANK clanker --ordinary-reports --report-details --contrasts. On each frozen copy, 60 constructed histories crossed five conditions with twelve actions. Exact supported replies rose from 24/36 to 36/36. Both copies recovered the unaffected participant in 12/12 instead of 0/12, kept all twelve corrected participants and preserved all twelve events at a different time. Unsupported proposals fell from 12/24 to 0/24. In the twelve same-time checks after replacement, unrelated drafts still mentioned a tracked person once on the smaller copy and twice on the larger. This is word overlap, not a judgment about whether the reply made a false claim. All 133 release memory tests and strict Clippy passed.
+
+These tests reuse descriptions and correction forms. The experiment still cannot reliably tell whether changing a description changes a person’s identity. It conservatively keeps distinct descriptions apart. A correction to the description itself needs further work.
+
 ### 29 Dec · #85 #89 · Which pilot did the speaker mean?
 
 Draft #82 at f2297ee. Frozen experimental copies only. The same role index now carries descriptions separately for each participant and a time or place for the event. The trial uses existing part counts or evidence that a modifier followed an article before at least two distinct supported nouns. Repeating a single phrase cannot meet the second test. An unfamiliar description can block a competing answer without supplying a person. A denial uses the same participant and event analysis across active and passive forms. The trial adds no shared facts, stored sentences or scripted replies.
