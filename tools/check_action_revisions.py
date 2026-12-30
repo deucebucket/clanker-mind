@@ -2,6 +2,7 @@
 import ast
 from collections import Counter
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -79,6 +80,8 @@ def main(binary, bank, engine, arm):
     totals = {}
     output = iter(p.stdout.splitlines())
     complete = 0
+    fallback = Counter()
+    units = Counter()
     for label, people, turns, _ in rows:
         passed = True
         for question,kind,target in turns:
@@ -93,6 +96,11 @@ def main(binary, bank, engine, arm):
                 assert n >= 2 and arg in pool and source == (1 if kind=='before' else 3)
             else:
                 assert not source and not n
+            if kind in ('wrong_time','withdrawn','implicit'):
+                fallback[said] += 1
+                # Count a recurring sentence at most once per reply. This
+                # measures concentration, not whether the wording was helpful.
+                units.update(set(re.split(r'(?<=[?!.]) +', said)))
             exact = said.lower() == target
             stray = bool((words(said) & people) - {target})
             passed &= exact if target else not arg and not stray
@@ -102,6 +110,10 @@ def main(binary, bank, engine, arm):
             print(label,kind,arg or '-',source,repr(said))
         complete += passed
     assert next(output, None) is None
+    assert fallback.total() == 3*len(rows)
+    print("followups", fallback.total(), "distinct", len(fallback),
+          "most_common_reply", max(fallback.values()),
+          "most_common_sentence", max(units.values()))
     print(arm,'complete',complete,'of',len(rows))
     for kind,count in totals.items():
         print(kind,dict(count))
