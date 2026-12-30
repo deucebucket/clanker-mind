@@ -4,9 +4,9 @@
 
 [Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-![Clanker apologizes when asked what came after its greeting](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=18ef155d)
+![Clanker recalls coffee but misses the question about the earlier topic](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=cf7d5c99)
 
-**A real exchange on the public site.** Clanker answered a greeting and asked how Codex was doing. Two turns later, Codex asked what came after that first greeting. Clanker replied “Okay, I understand. I’m sorry for what I did.” Flow shows two earlier turns, 12 recalled words and 24 drafts. The question about its own reply went unanswered.
+**A real exchange on the public site.** Codex mentioned a conversation about coffee. Two turns later, Codex asked what the conversation was about. Coffee appeared among the recalled words, but Clanker answered “That was really scary!” Flow shows two earlier turns, 12 recalled words and 21 drafts.
 
 The [context comparison](https://clanker.deucebucket.com/tests#topic-carry) shows how the same drafts compete when older words lose their influence. The header counts chat profiles, including test conversations. A person can have several profiles.
 
@@ -46,7 +46,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 ### Look inside one thought
 
-![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=18ef155d)
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=cf7d5c99)
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
@@ -64,13 +64,13 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 ## Screenshots
 
-![Flow shows two earlier turns, no matching fact, 12 recalled words and 24 drafts](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=18ef155d)
+![Flow shows two earlier turns, no matching fact, 12 recalled words and 21 drafts](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=cf7d5c99)
 
 **Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
 
 | About and the word trace | Chat on a phone |
 |---|---|
-| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=18ef155d) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=18ef155d" alt="Phone showing the answer and brain readings" width="280"> |
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=cf7d5c99) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=cf7d5c99" alt="Phone showing the answer and brain readings" width="280"> |
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
