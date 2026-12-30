@@ -63,10 +63,10 @@ def interruptions(fresh=False):
             f"@review\t{label}\t1\t1\ttrue",aside,question]
 
 
-def commitments():
+def commitments(transfer=False):
     """Separate changing the subject from changing the status of a claim."""
     reports = (ROOT/'event_references.tsv').read_text().splitlines()
-    rows = (ROOT/'event_commitments.tsv').read_text().splitlines()
+    rows = (ROOT/('event_commitment_transfer.tsv' if transfer else 'event_commitments.tsv')).read_text().splitlines()
     assert len(rows) == 32 and len(set(rows)) == 32
     for i,row in enumerate(rows):
         kind, aside = row.split('\t')
@@ -89,9 +89,14 @@ def commitments():
 
 
 def main(binary,bank,engine,*options):
-    panels = set(options).intersection({'--interruptions', '--fresh', '--commitments'})
+    panels = set(options).intersection({'--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
-    rows = list(commitments() if '--commitments' in panels else interruptions('--fresh' in panels) if panels else cases())
+    if panels & {'--commitments','--novel'}:
+        rows = list(commitments('--novel' in panels))
+    elif panels:
+        rows = list(interruptions('--fresh' in panels))
+    else:
+        rows = list(cases())
     options = [o for o in options if o not in panels]
     before = snapshot(Path(bank))
     assert before
