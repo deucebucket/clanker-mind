@@ -465,3 +465,70 @@ mod tests {
         assert_eq!(m.identify(rev).unwrap().0, "palvek");
     }
 }
+
+// Separate request recognition from role alignment. This reads synthetic
+// examples only in test builds. It never passes an answer to the reader.
+#[cfg(test)]
+mod audit {
+    use super::*;
+    #[test]
+    fn report_event_gates() {
+        let lessons = include_str!("../../../../../../tools/event_forms.tsv");
+        let contrasts = include_str!("../../../../../../tools/naming_contrasts.tsv");
+        for (panel, data) in [
+            (
+                "first",
+                include_str!("../../../../../../tools/role_transfer.tsv"),
+            ),
+            (
+                "replacement",
+                include_str!("../../../../../../tools/role_holdout.tsv"),
+            ),
+            (
+                "exchange",
+                include_str!("../../../../../../tools/role_finals.tsv"),
+            ),
+        ] {
+            let mut tally = BTreeMap::new();
+            let mut total = 0;
+            for row in data.lines() {
+                let mut local = Local::default();
+                assert!(local.event_school(lessons));
+                let m = local.meanings.as_mut().unwrap();
+                for (id, line) in contrasts.lines().enumerate() {
+                    let (yes, no) = line.split_once('\t').unwrap();
+                    assert!(m.lesson(id as u64, yes, no));
+                }
+                let mut cols = row.split('\t');
+                let label = cols.next().unwrap();
+                let fact = cols.next().unwrap();
+                let report = format!("A {label} means that {fact}");
+                m.observe(&report);
+                assert!(m.review(label, 1, 1, true));
+                let school = m.school.as_ref().unwrap();
+                for (i, q) in cols.enumerate() {
+                    total += 1;
+                    let event = m.events[label].as_ref();
+                    let parsed = event.is_some();
+                    let aligned = event.is_some_and(|e| e.supports(q, school));
+                    let request = m.request_clues(q).is_some();
+                    let selected = m.identify(q).is_some();
+                    assert!(!selected || (aligned && request));
+                    let counts = tally.entry(i).or_insert([0usize; 6]);
+                    for (n, pass) in counts.iter_mut().zip([
+                        parsed,
+                        aligned,
+                        request,
+                        aligned && !request,
+                        selected,
+                        request && !aligned,
+                    ]) {
+                        *n += usize::from(pass);
+                    }
+                }
+            }
+            assert_eq!(total, if panel == "replacement" { 96 } else { 72 });
+            println!("{panel} parsed aligned request aligned_only proposed request_only {tally:?}");
+        }
+    }
+}

@@ -275,7 +275,7 @@ impl Meanings {
         true
     }
 
-    fn identify(&self, question: &str) -> Option<(&str, u64, usize)> {
+    fn request_clues(&self, question: &str) -> Option<BTreeSet<String>> {
         if self.naming.is_empty()
             || !question.trim_end().ends_with('?')
             || !single_affirmative(question)
@@ -319,6 +319,11 @@ impl Meanings {
         if vote < 2 || (self.grounded && !positioned) {
             return None;
         }
+        Some(clues)
+    }
+
+    fn identify(&self, question: &str) -> Option<(&str, u64, usize)> {
+        let clues = self.request_clues(question)?;
         // The requested operation is separate from the clues identifying
         // its object. Multiple plausible labels leave the question open.
         let mut matches = self
