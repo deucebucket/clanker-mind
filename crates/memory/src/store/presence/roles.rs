@@ -4,7 +4,7 @@ use super::*;
 mod ordinary;
 
 type Key = (String, String);
-type Binding = (String, Option<String>);
+type Binding = (String, Option<String>, ordinary::Details);
 type Witnesses = BTreeMap<Binding, u64>;
 
 // A pronoun can only revise the immediately preceding single report. Keep
@@ -177,7 +177,7 @@ impl Roles {
         let found = self.recent.get(&key).or_else(|| self.older.get(&key))?;
         let collect = |items: &Witnesses| {
             let mut latest = BTreeMap::new();
-            for ((name, time), turn) in items {
+            for ((name, time, _), turn) in items {
                 if when.is_none() || time == &when {
                     let n = latest.entry(name.clone()).or_insert(0u64);
                     *n = (*n).max(*turn);
@@ -187,8 +187,8 @@ impl Roles {
         };
         let bindings = found
             .iter()
-            .filter(|((_, time), _)| when.is_none() || time == &when)
-            .map(|((a, t), n)| (a.clone(), t.clone(), *n))
+            .filter(|((_, time, _), _)| when.is_none() || time == &when)
+            .map(|((a, t, _), n)| (a.clone(), t.clone(), *n))
             .collect();
         let withdrawn = self.retired.get(&key).map(collect).unwrap_or_default();
         let witnesses = collect(found);
@@ -271,7 +271,11 @@ impl Roles {
             });
         {
             let key = (past, object.word.clone());
-            let id = (head.word.clone(), when.clone());
+            let id = (
+                head.word.clone(),
+                when.clone(),
+                ordinary::Details::default(),
+            );
             let was_suspended = self.settle(&key, &id, false);
             if let Some(w) = self
                 .recent
@@ -363,7 +367,7 @@ impl Roles {
                         .or_else(|| self.older.get(&key))
                         .into_iter()
                         .flat_map(|w| w.keys())
-                        .filter(|(a, _)| a == &actor)
+                        .filter(|(a, _, _)| a == &actor)
                         .cloned()
                         .collect::<Vec<_>>();
                     for id in removed {
@@ -380,12 +384,12 @@ impl Roles {
                 if !single {
                     continue;
                 }
-                school.read(body)
+                school.report(body, &base.kinds)
             } else {
-                relation(body, &p)
+                relation(body, &p).map(|(k, a, t)| (k, a, t, ordinary::Details::default()))
             };
-            if let Some((key, name, when)) = observed {
-                let actor = (name, when.clone());
+            if let Some((key, name, when, detail)) = observed {
+                let actor = (name, when.clone(), detail);
                 if repair.is_some() && self.ordinary.is_some() {
                     if let Some((old, prior)) = &previous {
                         if old.0 == key.0
@@ -410,7 +414,7 @@ impl Roles {
                             .or_default()
                             .insert(name.clone(), self.turn);
                     }
-                    active.retain(|(_, time), _| *time != when);
+                    active.retain(|(_, time, _), _| *time != when);
                 }
                 if let Some(old) = self.retired.get_mut(&key) {
                     old.remove(&actor);

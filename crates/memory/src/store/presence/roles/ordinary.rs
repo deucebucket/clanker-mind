@@ -5,6 +5,7 @@ use crate::tagger::closed;
 
 #[derive(Default)]
 pub(super) struct School {
+    links: BTreeSet<String>,
     past: BTreeMap<String, String>,
     votes: BTreeMap<(String, Option<String>), [BTreeSet<String>; 2]>,
 }
@@ -20,14 +21,45 @@ fn tokens(text: &str, end: char) -> Option<Vec<String>> {
 fn article(w: &str) -> bool {
     matches!(w, "the" | "a" | "an")
 }
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Details {
+    actor: BTreeSet<String>,
+    object: BTreeSet<String>,
+}
+type Report = (Key, String, Option<String>, Details);
 struct Request {
+    scope: Option<String>,
+    modifiers: BTreeSet<String>,
     form: (String, Option<String>),
     action: String,
     known: String,
 }
 impl School {
     fn request(&self, text: &str) -> Option<Request> {
-        let words = tokens(text, '?')?;
+        let mut words = tokens(text, '?')?;
+        let scope = self.scope(&mut words)?;
+        let mut modifiers = BTreeSet::new();
+        if !self.links.is_empty() {
+            // Only reduce a description in the participant slot. Its words
+            // still have to agree with the same side of the source.
+            let end = if words
+                .get(1)
+                .is_some_and(|w| closed(w) == Some(Part::Helper))
+            {
+                words.len().checked_sub(1)?
+            } else {
+                words.len()
+            };
+            if let Some(m) = words.iter().position(|w| article(w)) {
+                if m + 2 < end {
+                    for word in words.drain(m + 1..end - 1) {
+                        if closed(&word).is_some() || !modifiers.insert(word) {
+                            return None;
+                        }
+                    }
+                }
+            }
+        }
         let (ask, helper, known, past) = match words.as_slice() {
             [ask, past, m, object] if article(m) && self.past.values().any(|v| v == past) => {
                 (ask, None, object, past)
@@ -38,10 +70,103 @@ impl School {
             _ => return None,
         };
         (closed(ask) == Some(Part::Asker) && closed(known).is_none()).then(|| Request {
+            scope,
+            modifiers,
             form: (ask.clone(), helper),
             action: past.clone(),
             known: known.clone(),
         })
+    }
+    // A trailing adjunct is eligible only at a learned rotation boundary
+    // or a time link. Preserve both the direction and the requested head.
+    fn scope(&self, ws: &mut Vec<String>) -> Option<Option<String>> {
+        if self.links.is_empty() {
+            return Some(None);
+        }
+        let Some(at) = ws
+            .iter()
+            .position(|w| self.links.contains(w) || matches!(w.as_str(), "before" | "after"))
+        else {
+            return Some(None);
+        };
+        let head = match &ws[at + 1..] {
+            [head] => head,
+            [m, head] if article(m) => head,
+            _ => return None,
+        };
+        if closed(head).is_some() || self.past.values().any(|v| v == head) {
+            return None;
+        }
+        let link = format!("{}:{}", ws[at], head);
+        ws.truncate(at);
+        Some(Some(link))
+    }
+    pub(super) fn report(&self, text: &str, kinds: &Kinds) -> Option<Report> {
+        if let Some((k, a, t)) = self.read(text) {
+            return Some((k, a, t, Details::default()));
+        }
+        if self.links.is_empty() {
+            return None;
+        }
+        let mut ws = tokens(text, '.')?;
+        let scope = self.scope(&mut ws)?;
+        let mut verbs = ws
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| self.past.values().any(|p| p == *w));
+        let (i, action) = verbs.next()?;
+        if verbs.next().is_some() {
+            return None;
+        }
+        let noun = |span: &[String]| {
+            let [m, descriptions @ .., head] = span else {
+                return None;
+            };
+            if !article(m) || closed(head).is_some() {
+                return None;
+            }
+            let mut mods = BTreeSet::new();
+            for word in descriptions {
+                let evidence = kinds.could_be(word);
+                let support = evidence
+                    .iter()
+                    .find(|(part, _)| *part == Part::Describer)
+                    .map_or(0, |v| v.1);
+                let competing: u64 = evidence
+                    .iter()
+                    .filter(|(part, _)| *part != Part::Describer)
+                    .map(|v| u64::from(v.1))
+                    .sum();
+                if closed(word).is_some()
+                    || support < 2
+                    || u64::from(support) <= competing
+                    || !mods.insert(word.clone())
+                {
+                    return None;
+                }
+            }
+            Some((head.clone(), mods))
+        };
+        let ((actor, a), (object, b)) = if ws.get(i + 1).is_some_and(|w| w == "by") {
+            if ws.get(i.checked_sub(1)?)? != "was" {
+                return None;
+            }
+            (noun(&ws[i + 2..])?, noun(&ws[..i - 1])?)
+        } else {
+            (noun(&ws[..i])?, noun(&ws[i + 1..])?)
+        };
+        if actor == object {
+            return None;
+        }
+        Some((
+            (action.clone(), object),
+            actor,
+            scope,
+            Details {
+                actor: a,
+                object: b,
+            },
+        ))
     }
     pub(super) fn read(&self, text: &str) -> Option<(Key, String, Option<String>)> {
         let (body, when) = if let Some((before, rest)) = text.trim().split_once(',') {
@@ -138,7 +263,15 @@ impl Roles {
             if *verb != q.action {
                 continue;
             }
-            for ((actor, _), turn) in witnesses {
+            for ((actor, time, detail), turn) in witnesses {
+                let descriptions = if want_actor {
+                    &detail.object
+                } else {
+                    &detail.actor
+                };
+                if (q.scope.is_some() && q.scope != *time) || !q.modifiers.is_subset(descriptions) {
+                    continue;
+                }
                 let (given, unknown) = if want_actor {
                     (object, actor)
                 } else {
@@ -166,6 +299,20 @@ impl Local {
             return false;
         };
         self.roles.ordinary = Some(school);
+        true
+    }
+    /// Let existing lexical evidence qualify a participant in this trial.
+    pub fn report_details(&mut self, rotations: &str) -> bool {
+        let Some(school) = self.roles.ordinary.as_mut() else {
+            return false;
+        };
+        let Some(links) = meaning::learned_links(rotations) else {
+            return false;
+        };
+        if links.is_empty() || self.roles.turn != 0 {
+            return false;
+        }
+        school.links = links;
         true
     }
     /// This source is a visitor report, with no implication of verification.

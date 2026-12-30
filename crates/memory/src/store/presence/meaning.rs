@@ -115,6 +115,21 @@ pub(super) fn aligned_past(data: &str) -> Option<BTreeMap<String, String>> {
     Some(pairs)
 }
 
+pub(super) fn learned_links(data: &str) -> Option<BTreeSet<String>> {
+    let mut school = event::School::default();
+    for row in data.lines() {
+        if row.split('\t').count() != 2 || !school.learn(row) {
+            return None;
+        }
+    }
+    Some(
+        data.split_whitespace()
+            .map(str::to_lowercase)
+            .filter(|w| school.boundary(w))
+            .collect(),
+    )
+}
+
 // The review signal is explicit. Even so, suppress ambiguous surfaces
 // rather than strip punctuation or a negation and expose stale evidence.
 fn single_affirmative(text: &str) -> bool {

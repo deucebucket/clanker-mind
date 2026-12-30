@@ -189,6 +189,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 include_str!("../../../tools/ordinary_questions.tsv")
             ));
         }
+        if args.iter().any(|s| s == "--report-details") {
+            assert!(chat.report_details(&format!(
+                "{}\n{}",
+                include_str!("../../../tools/event_modifiers.tsv").trim(),
+                include_str!("../../../tools/ordinary_modifiers.tsv").trim()
+            )));
+        }
         chat
     };
     let mut chat = fresh(&m);

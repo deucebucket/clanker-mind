@@ -69,6 +69,12 @@ impl Presence {
             .as_mut()
             .is_some_and(|l| l.ordinary_reports(forms, questions))
     }
+    /// Enable the frozen modifier comparison.
+    pub fn report_details(&mut self, rotations: &str) -> bool {
+        self.local
+            .as_mut()
+            .is_some_and(|l| l.report_details(rotations))
+    }
     /// Inspect a local participant without treating the report as a reviewed fact.
     pub fn ordinary_argument(&self, question: &str) -> Option<(&str, u64, usize)> {
         self.local.as_ref()?.ordinary_argument(question)

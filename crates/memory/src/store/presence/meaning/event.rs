@@ -62,7 +62,7 @@ impl School {
         true
     }
 
-    fn boundary(&self, word: &str) -> bool {
+    pub(super) fn boundary(&self, word: &str) -> bool {
         self.modifiers
             .get(word)
             .is_some_and(|places| places.len() >= 2)
