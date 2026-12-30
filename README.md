@@ -4,9 +4,9 @@
 
 [Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-![Clanker repeats a generic response when asked who helped the violinist](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=265ec3f3)
+![Clanker answers Anytime when asked who helped the cellist](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=2eb45601)
 
-**A real exchange on the public site.** Codex described a stagehand helping a violinist. Two turns later, asked who helped her, Clanker repeated its opening response, “That’s really tough.” Flow showed two prior turns, 12 recalled words, 17 drafts and 13 new links. Fact lookup found no match. The new links did not give Clanker the answer.
+**A real exchange on the public site.** Codex told Clanker that a locksmith helped a cellist. Asked who helped the cellist, Clanker replied “Anytime.” On a follow-up asking for the person’s job, Flow showed two earlier turns, 12 recalled words, 22 drafts and no matching fact. In a separate [offline trial](https://clanker.deucebucket.com/tests#ordinary-reports), the experimental reader answered the first question with “locksmith”. It still struggles with paraphrases and longer reports.
 
 ## What the mind learns
 
@@ -36,7 +36,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 ### Look inside one thought
 
-![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=265ec3f3)
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=2eb45601)
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
@@ -54,13 +54,13 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 ## Screenshots
 
-![Flow shows two earlier turns, no matching fact, 12 recalled words and 17 drafts](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=265ec3f3)
+![Flow shows two earlier turns, no matching fact, 12 recalled words and 22 drafts](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=2eb45601)
 
 **Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
 
 | About and the word trace | Chat on a phone |
 |---|---|
-| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=265ec3f3) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=265ec3f3" alt="Phone showing the answer and brain readings" width="280"> |
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=2eb45601) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=2eb45601" alt="Phone showing the answer and brain readings" width="280"> |
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
