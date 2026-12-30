@@ -2,6 +2,20 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 30 Dec · #65 #215 · What survives between lessons?
+
+At 8f86186, run tools/check_affect_frames.py and tools/school_affect_frames.py with the experimental frozen_chat binary, a disposable bank and the engine. The second check needs the teach example alongside frozen_chat. The full shell tests use separate copies of 32,510 and 44,531 words. The role analysis has no write or ranking path.
+
+Across 18 words and 64 constructed variants per word, 832 of 1,152 and 896 of 1,152 matched all expected fields. All remaining supported inputs abstained. All 1,728 unsupported inputs per copy abstained. Four state words lacked two supporting contexts on both. “Afraid” had five endings in one context on the smaller copy and 18 across three on the larger. The role grammar also accepted 36 of 48 other descriptions and all six bare ambiguous subjects with “calm” per copy. A capitalized mention does not prove personhood and a predicate is not necessarily an emotion.
+
+Three observations in three contexts per word did not unlock any new grammar checks after rest on either copy. Three observations using one linking context helped “afraid” on the smaller copy and “pleased” on the larger. They already had one different context. No unrelated changes in the measured set. The fresh-bank experiment isolates why. Two 36-sentence lessons together preserved all 12 varied words, but resting between them dropped all 12. With only one linking context, none qualified under either schedule.
+
+At 4a0776c the separate PredicateSchool experiment requires two independent reviewed source IDs per supporting context and two such contexts. It counts contrary contexts immediately. It retains per-word masks and revisions only. Replaying, correcting, withdrawing and reloading evidence, conflicts, corrupted bytes and new quoted subjects are exercised by cargo test --release -p clanker-mind --features experimental-presence --test affect_school --test state_scope. All eight tests passed. Source independence must be established by the caller. No automatic ingestion, live storage, reply benefit or emotional accuracy is established.
+
+At 8f86186, tools/audit_role_swaps.py runs both readers on 360 synthetic three-turn histories with fresh private conversations, generated replies, the same intervening turn, the same final question and two names swapped within each pair. The smaller bank completed both runs with identical outputs for all 360 histories and unchanged bank hashes. There were 36 pairs each for indirect attribution, direct quotation, explicit cause, negated contrast and correction.
+
+Across 180 swaps the initial listener vector was unchanged on 67 pairs. Only 85 final lists including scores were identical, yet all 180 final winners were unchanged. No final draft contained the expected name without its competitor. There were no empty final winners or full normalized visitor lines copied as final winners. These lexical measures cannot establish meaning, exclude shorter copying or judge emotional fit. The new grammatical analysis is separate from these runs.
+
 ### 30 Dec · #213 · Recovering offline tests
 
 The [archive](docs/experiment-archive.md) indexes seven published trial revisions. Fetching only the archive tags into an empty repository recovered all seven expected commits and the earlier research source at 4b33314. Git integrity checks passed. Branch cleanup now has a documented check for uncovered work. The running mind is unchanged.

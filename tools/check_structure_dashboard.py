@@ -18,6 +18,16 @@ def check(url):
                 page.goto(url + target)
                 if target.startswith('/tests'):
                     page.locator('#structure').wait_for()
+                    for anchor, figures in (("role-school", ("12 of 12", "0 of 12", "2 sightings")),
+                                            ("role-swaps", ("832 of 1,152", "896 of 1,152", "36 of 48"))):
+                        page.locator(f'a[href="#{anchor}"]').first.click()
+                        panel = page.locator(f"#{anchor} + p + .checks")
+                        assert all(value in panel.inner_text() for value in figures)
+                        detail = page.locator(f"#{anchor} + p + .checks + details")
+                        detail.locator("summary").click()
+                        assert detail.locator("p").first.is_visible()
+                        assert detail.locator("a").count() == 1
+                        detail.locator("summary").click()
                     page.get_by_text('Did Clanker use the new reading?').click()
                     assert '18 of 36' in page.locator('#tests').inner_text()
                     assert "shared 59 routes" in page.locator("#idle-sample ~ details").first.text_content()
