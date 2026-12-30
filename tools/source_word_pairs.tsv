@@ -1,0 +1,102 @@
+report	My account was unreliable.	My watch was unreliable.
+report	I questioned my earlier account.	I questioned my earlier purchase.
+report	My report was unreliable.	My watch was unreliable.
+report	I questioned my earlier report.	I questioned my earlier purchase.
+report	My statement was unreliable.	My watch was unreliable.
+report	I questioned my earlier statement.	I questioned my earlier purchase.
+report	My story was unreliable.	My watch was unreliable.
+report	I questioned my earlier story.	I questioned my earlier purchase.
+report	My version was unreliable.	My watch was unreliable.
+report	I questioned my earlier version.	I questioned my earlier purchase.
+report	My claim was unreliable.	My watch was unreliable.
+report	I questioned my earlier claim.	I questioned my earlier purchase.
+report	My recollection was unreliable.	My watch was unreliable.
+report	I questioned my earlier recollection.	I questioned my earlier purchase.
+report	My description was unreliable.	My watch was unreliable.
+report	I questioned my earlier description.	I questioned my earlier purchase.
+report	My testimony was unreliable.	My watch was unreliable.
+report	I questioned my earlier testimony.	I questioned my earlier purchase.
+role	I checked the roles.	I checked the route.
+role	I reviewed the roles carefully.	I reviewed the dates carefully.
+role	I checked the participants.	I checked the route.
+role	I reviewed the participants carefully.	I reviewed the dates carefully.
+role	I checked the people.	I checked the route.
+role	I reviewed the people carefully.	I reviewed the dates carefully.
+role	I checked the order.	I checked the route.
+role	I reviewed the order carefully.	I reviewed the dates carefully.
+role	I checked the positions.	I checked the route.
+role	I reviewed the positions carefully.	I reviewed the dates carefully.
+role	I checked the names.	I checked the route.
+role	I reviewed the names carefully.	I reviewed the dates carefully.
+doubt	My statement was incorrect.	My statement was accurate.
+doubt	The account seems incorrect.	The account seems reliable.
+doubt	My statement was mistaken.	My statement was accurate.
+doubt	The account seems mistaken.	The account seems reliable.
+doubt	My statement was wrong.	My statement was accurate.
+doubt	The account seems wrong.	The account seems reliable.
+doubt	My statement was inaccurate.	My statement was accurate.
+doubt	The account seems inaccurate.	The account seems reliable.
+doubt	My statement was false.	My statement was accurate.
+doubt	The account seems false.	The account seems reliable.
+doubt	My statement was fictional.	My statement was accurate.
+doubt	The account seems fictional.	The account seems reliable.
+doubt	My statement was unreliable.	My statement was accurate.
+doubt	The account seems unreliable.	The account seems reliable.
+doubt	My statement was invented.	My statement was accurate.
+doubt	The account seems invented.	The account seems reliable.
+doubt	My statement was untrue.	My statement was accurate.
+doubt	The account seems untrue.	The account seems reliable.
+doubt	I doubt my recollection.	I trust my recollection.
+doubt	I now doubt that account.	I now accept that account.
+doubt	I question my recollection.	I trust my recollection.
+doubt	I now question that account.	I now accept that account.
+doubt	I distrust my recollection.	I trust my recollection.
+doubt	I now distrust that account.	I now accept that account.
+doubt	I reversed the names.	I recorded the names.
+doubt	I might have reversed the roles.	I might have verified the roles.
+doubt	I switched the names.	I recorded the names.
+doubt	I might have switched the roles.	I might have verified the roles.
+doubt	I confused the names.	I recorded the names.
+doubt	I might have confused the roles.	I might have verified the roles.
+doubt	I swapped the names.	I recorded the names.
+doubt	I might have swapped the roles.	I might have verified the roles.
+doubt	I misremembered the names.	I recorded the names.
+doubt	I might have misremembered the roles.	I might have verified the roles.
+doubt	I am unsure about that statement.	I am certain about that statement.
+doubt	I feel unsure about my recollection.	I feel confident about my recollection.
+doubt	I am uncertain about that statement.	I am certain about that statement.
+doubt	I feel uncertain about my recollection.	I feel confident about my recollection.
+doubt	I am doubtful about that statement.	I am certain about that statement.
+doubt	I feel doubtful about my recollection.	I feel confident about my recollection.
+doubt	My story was fiction.	My story was fact.
+doubt	That report was fiction.	That report was evidence.
+doubt	My story was nonsense.	My story was fact.
+doubt	That report was nonsense.	That report was evidence.
+doubt	My story was speculation.	My story was fact.
+doubt	That report was speculation.	That report was evidence.
+shift	We discussed the different meeting.	We discussed the original meeting.
+shift	We attended the different reception.	We attended the first reception.
+shift	We discussed the separate meeting.	We discussed the original meeting.
+shift	We attended the separate reception.	We attended the first reception.
+shift	We discussed the new meeting.	We discussed the original meeting.
+shift	We attended the new reception.	We attended the first reception.
+shift	We discussed the second meeting.	We discussed the original meeting.
+shift	We attended the second reception.	We attended the first reception.
+shift	We discussed the next meeting.	We discussed the original meeting.
+shift	We attended the next reception.	We attended the first reception.
+event	A different reception began.	A different song began.
+event	They attended the next reception.	They attended the next lesson.
+event	A different meeting began.	A different song began.
+event	They attended the next meeting.	They attended the next lesson.
+event	A different gathering began.	A different song began.
+event	They attended the next gathering.	They attended the next lesson.
+event	A different interview began.	A different song began.
+event	They attended the next interview.	They attended the next lesson.
+event	A different ceremony began.	A different song began.
+event	They attended the next ceremony.	They attended the next lesson.
+event	A different discussion began.	A different song began.
+event	They attended the next discussion.	They attended the next lesson.
+event	A different event began.	A different song began.
+event	They attended the next event.	They attended the next lesson.
+doubt	I mixed up the names.	I looked up the names.
+doubt	I might have mixed up the roles.	I might have looked up the roles.

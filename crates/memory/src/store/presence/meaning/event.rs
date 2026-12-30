@@ -195,7 +195,7 @@ impl School {
         (count > 0).then_some(sum / f64::from(count + 1))
     }
 
-    fn corresponds(&self, from: &str, to: &str) -> bool {
+    pub(super) fn corresponds(&self, from: &str, to: &str) -> bool {
         from == to
             || self.changes.iter().any(|((before, after), votes)| {
                 votes.len() >= 2

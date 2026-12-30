@@ -1,6 +1,7 @@
 //! Explicit review of a term in the most recent visitor statement. The
 //! evidence guides search only. It cannot fill a fact.
 use super::*;
+mod commitment;
 mod event;
 
 #[derive(Default)]
@@ -8,6 +9,8 @@ pub(in crate::store) struct Meanings {
     arguments: Option<event::arguments::Arguments>,
     follow_events: bool,
     focused: Option<String>,
+    commitment: Option<commitment::School>,
+    challenges: BTreeMap<String, Vec<commitment::Receipt>>,
     spelling_support: Option<event::School>,
     school: Option<event::School>,
     targets: Option<event::Targets>,
@@ -199,6 +202,31 @@ impl Meanings {
         self.pending_roles.clear();
         self.pending_event = None;
         let eligible = single_affirmative(text);
+        if let (Some(label), Some(school), Some(forms)) =
+            (&self.focused, &self.commitment, &self.school)
+        {
+            let change = self
+                .events
+                .get(label)
+                .and_then(Option::as_ref)
+                .and_then(|event| school.assess(text, &event.action, forms));
+            if let Some(kind) = change {
+                if kind == commitment::Change::Disputed {
+                    if let Some((source, _)) = self.accepted.remove(label) {
+                        self.challenges.entry(label.clone()).or_default().push(
+                            commitment::Receipt {
+                                source,
+                                revision: self.revisions[label],
+                                challenged: self.turn,
+                            },
+                        );
+                    }
+                    self.roles.remove(label);
+                    self.events.remove(label);
+                }
+                self.focused = None;
+            }
+        }
         if let Some(label) = self.focused.as_ref() {
             // A single unattributed statement may suspend the earlier source.
             // Never treat a question, quotation or embedded clause as a review.
@@ -545,6 +573,25 @@ impl Local {
         }
         m.spelling_support = Some(school);
         true
+    }
+    /// Install a reviewed word-contrast school in this offline presence.
+    pub fn commitment_school(&mut self, data: &str) -> bool {
+        let Some(m) = self.meanings.as_mut() else {
+            return false;
+        };
+        if !m.follow_events || m.turn != 0 {
+            return false;
+        }
+        let Some(school) = commitment::School::learn(data) else {
+            return false;
+        };
+        m.commitment = Some(school);
+        true
+    }
+    /// Inspect source turn, review revision and challenge turn without chat text.
+    pub fn challenged_source(&self, label: &str) -> Option<(u64, u64, u64)> {
+        let receipt = self.meanings.as_ref()?.challenges.get(label)?.last()?;
+        Some((receipt.source, receipt.revision, receipt.challenged))
     }
     /// Track one reviewed event across compatible turns in this presence.
     pub fn follow_reviewed_events(&mut self) {

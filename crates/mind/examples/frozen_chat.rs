@@ -75,6 +75,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let spellings = std::env::var_os("CLANKER_ACTION_SUPPORT")
         .map(std::fs::read_to_string)
         .transpose()?;
+    let commitment = std::env::var_os("CLANKER_COMMITMENT_FORMS")
+        .map(std::fs::read_to_string)
+        .transpose()?;
     let fresh = |m: &Mind<EngineProcess>| {
         let mut chat = m.presence("fresh");
         chat.use_forms(&forms);
@@ -103,6 +106,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             if args.iter().any(|s| s == "--follow-events") {
                 chat.follow_reviewed_events();
+            }
+            if let Some(data) = &commitment {
+                assert!(chat.commitment_school(data), "invalid source contrasts");
             }
             if let Some(data) = &spellings {
                 assert!(
@@ -189,6 +195,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if read_only && args.get(4).is_some_and(|s| s == "question-links") {
             let words = text.split_whitespace().collect::<Vec<_>>();
             println!("{:?}", m.memory().question_links(&words));
+            continue;
+        }
+        if let Some(label) = text
+            .strip_prefix("@challenge\t")
+            .filter(|_| review && commitment.is_some())
+        {
+            eprintln!("challenge {:?}", chat.challenged_source(label));
             continue;
         }
         if let Some(command) = text.strip_prefix("@review\t").filter(|_| review) {

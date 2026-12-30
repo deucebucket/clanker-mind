@@ -51,6 +51,14 @@ impl Presence {
     pub fn support_action_forms(&mut self, data: &str) -> bool {
         self.local.as_mut().unwrap().support_action_forms(data)
     }
+    /// Load source contrasts for this isolated conversation.
+    pub fn commitment_school(&mut self, data: &str) -> bool {
+        self.local.as_mut().unwrap().commitment_school(data)
+    }
+    /// Inspect the latest local source challenge without storing a quotation.
+    pub fn challenged_source(&self, label: &str) -> Option<(u64, u64, u64)> {
+        self.local.as_ref()?.challenged_source(label)
+    }
     /// Keep a reviewed event available for indirect questions in this presence.
     pub fn follow_reviewed_events(&mut self) {
         self.local.as_mut().unwrap().follow_reviewed_events();

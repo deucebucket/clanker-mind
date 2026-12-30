@@ -98,6 +98,13 @@ def main(binary,bank,engine,*options):
     env = dict(os.environ,CLANKER_NAMING_CONTRASTS=str(ROOT/'naming_contrasts.tsv'),
                CLANKER_ARGUMENT_FORMS=str(ROOT/'argument_lessons.tsv'),
                CLANKER_ACTION_SUPPORT=str(ROOT/'action_support.tsv'))
+    env.pop('CLANKER_COMMITMENT_FORMS',None)
+    if '--source-school' in options:
+        assert '--follow-events' in options
+        env['CLANKER_COMMITMENT_FORMS']=str(ROOT/'source_word_pairs.tsv')
+        options=[o for o in options if o!='--source-school']
+        for *_,cmds in rows:
+            cmds.insert(-1,'@challenge\t'+cmds[0].split()[1])
     data = '\n\n'.join('\n'.join(cmds) for *_,cmds in rows)
     start = time.monotonic()
     with tempfile.TemporaryDirectory() as d:
@@ -112,9 +119,12 @@ def main(binary,bank,engine,*options):
     if p.returncode:
         raise RuntimeError(p.stderr[-600:])
     assert p.stderr.count('reviewed true')==data.count('@review') and 'reviewed false' not in p.stderr
+    traces=[s for s in p.stderr.splitlines() if s.startswith('challenge ')]
+    if 'CLANKER_COMMITMENT_FORMS' in env:
+        assert len(traces)==len(rows)
     output=iter(p.stdout.splitlines())
     by_kind=defaultdict(Counter)
-    for label,kind,people,expected,turn,cmds in rows:
+    for index,(label,kind,people,expected,turn,cmds) in enumerate(rows):
         for cmd in cmds:
             if cmd and not cmd.startswith('@'):
                 line=next(output)
@@ -130,6 +140,11 @@ def main(binary,bank,engine,*options):
         by_kind[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),
                              exact=said.lower()==expected,stray=bool(words(said)&(people-{expected})),
                              copied=bool(said and said in cmds))
+        if traces:
+            if traces[index]!='challenge None':
+                assert traces[index]=='challenge Some((1, 1, 2))'
+                assert not arg
+                by_kind[kind].update(challenged=1)
         print(label,kind,arg or '-',source,repr(said))
     assert next(output,None) is None
     print('seconds',round(time.monotonic()-start,2))
