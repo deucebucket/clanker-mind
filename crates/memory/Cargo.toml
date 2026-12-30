@@ -20,3 +20,7 @@ experimental-seed-coverage = []
 experimental-deliberation = []
 experimental-presence = []
 experimental-long-web = []
+
+[[test]]
+name = "attribute_school"
+required-features = ["experimental-presence"]

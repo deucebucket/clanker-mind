@@ -82,6 +82,7 @@ def main(binary,bank,engine,mode,*flags):
     env.pop("CLANKER_ARGUMENT_FORMS",None)
     if mode!="base":
         env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
+    explain="--explain" in flags
     interval="--intervals" in flags
     contrast="--relations" in flags or interval
     general="--general" in flags
@@ -129,6 +130,17 @@ def main(binary,bank,engine,mode,*flags):
                             won=exact,wrong_winner=bool(arg and arg!=target and said.lower()==arg),
                             other_mentioned=bool(participants-{target}),
                             copied=said in turns)
+        if explain and target and arg == target and said and not exact:
+            # Compare the delivered draft with the reviewed candidate. A
+            # score difference explains a ranking, never the truth of a fact.
+            chosen = scores[pool.index(said)]
+            proposed = scores[pool.index(arg)]
+            margin = chosen[0] - proposed[0]
+            terms = [(a, x-y) for (a,x),(b,y) in zip(chosen[1], proposed[1], strict=True)
+                     if a == b]
+            assert len(terms) == 14 and abs(sum(v for _,v in terms)-margin) < 1e-7
+            print("margin", term, kind, round(margin, 6),
+                  {k:round(v, 6) for k,v in terms if abs(v) > 1e-7})
         if arg or participants or present:
             print(term,kind,source,n,arg,repr(said),turns[-1] if contrast else "")
     print(mode,"complete",sum(all(r) for r in passed.values()),"of",len(passed),
