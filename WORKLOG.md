@@ -2,6 +2,16 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #87 #89 · How much can the current word web distinguish?
+
+Read-only in draft #82. Run the release example event_neighbors with experimental-presence and a frozen bank path. Inputs frozen at 1a42747. Seven reviewed pairs provide event and location anchors. Compute the unit vector of all positive web link strengths from MemoryStore::links for each word without a mood bias. Its score sums cosine similarities to event anchors minus cosine similarities to location anchors. Positive votes for event, negative for location, zero abstains. No input sentence is recalled by this experiment. It never enters chat or changes a weight.
+
+The location and event readings here are intended senses in the supplied frames. A single word can have many senses. On the earlier eight one-word contrasts, one pair shared a lesson word and was excluded. On the remaining seven, both smaller snapshots ordered six correctly, classified 10/14 words and got both signs right for 3/7. The larger copy ordered six correctly, classified 9/14 and got both right on 2/7. One word lacked positive links in each copy.
+
+The second exercise reserved 16 pairs with disjoint final nouns. All three snapshots ordered 14/16 correctly. The two smaller copies classified 23/32 words correctly, with both right on 9/16. The larger copy classified 21/32 with both right on 7/16. Each abstained on one word with no links. Exhaustively reversing subsets of the seven lesson labels, 3/128 assignments including the original equaled or exceeded nine joint successes on each smaller copy. On the larger copy 21/128 equaled or exceeded seven. The smaller copies share data. These are neither independent replications nor a blind benchmark. Relative ordering relies on both candidates being available. A real user often supplies only one word.
+
+The first checksum command referenced a different small snapshot from the one opened. Reran against all three actual paths twice, comparing the output byte for byte and verifying each input and existing companion files before and after. All checks passed, as did strict example Clippy and the score arithmetic test. This is evidence for a retrieval cue, insufficient to authorize an answer. Test multiple senses of the same noun in full clauses, unpaired requests, contradictory evidence, word frequency controls and appropriate clarification before any influence on selection.
+
 ### 29 Dec · #89 #68 · Following a report through asides and competing occasions
 
 Offline only in draft #82. Test copies used fixed word banks and independent histories. Compare b629625 with e7fc994 via tools/check_event_references.py BINARY BANK ENGINE --follow-events --source-school. Each initial report received explicit approval. The measurements check source turn, role selected and the winning reply. Each answer about a participant must be that exact word. In competing cases we check whether either original participant occurred in the final reply. A vague reply can pass that last condition. These exercises are constructed, not blind estimates of conversation quality.
