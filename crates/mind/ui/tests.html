@@ -75,6 +75,15 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 #replay-counts .track i+i {background:var(--signal)}
 #replay-lab p:last-child {margin:0}
 @media(max-width:510px){.replay-fields{grid-template-columns:minmax(0,1fr)}}
+
+.participant-key {display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.participant-key span::before {content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--land)}
+.participant-key span+span::before {background:#9abcef}
+#participant-stages .stage {margin:16px 0;font-size:15px}
+#participant-stages .stage>div {display:grid;grid-template-columns:minmax(0,1fr) 8ch;gap:10px;align-items:center}
+#participant-stages .stage>div+div i {background:#9abcef}
+#participant-stages strong {text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+#participant-errors {margin-bottom:0}
 </style>
 </head>
 <body>
@@ -304,6 +313,34 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>How did we separate search from wording?</summary>
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
+    </details>
+    <h3 id="participants">Can Clanker tell you who did it? <small class="below">29 Dec · offline</small></h3>
+    <p>Clanker heard a word for an event. We asked who acted, who received the action, and a third question that called for neither name. A group passed only when both people were identified correctly and the third reply avoided both names with no participant proposed.</p>
+    <div class="checks">
+      <div><b>16 events</b>New questions after the latest lessons. Some actions and pairs of people had appeared before.</div>
+      <div><b>48 questions</b>Per test copy and setting. A fresh chat and explicit confirmation preceded each question.</div>
+    </div>
+    <div class="trial" id="participant-lab" hidden>
+      <div class="eyebrow">Recorded decisions · one word per answer</div>
+      <div class="replay-fields">
+        <label>Test copy<select id="participant-bank"><option>Smaller</option><option>Larger</option></select></label>
+        <label>Role evidence<select id="participant-mode"><option>Off</option><option>Propose a word</option><option>Propose and weigh</option></select></label>
+      </div>
+      <div id="participant-evidence" aria-live="polite" aria-atomic="true">
+        <div class="checks">
+          <div><b id="participant-pass"></b>Complete groups</div>
+          <div><b id="participant-wrong"></b>Incorrect proposals</div>
+        </div>
+        <div class="participant-key"><span>Actor</span><span>Affected person</span></div>
+        <div id="participant-stages"></div>
+        <p id="participant-errors" class="note"></p>
+      </div>
+    </div>
+    <details><summary>Where can the right person get lost?</summary>
+      <p>The reader first tries to bind a person to the requested role. Then we look for that word among the drafts, no matter how it arrived. Finally we check whether it won. Only an exact one-word answer earns a positive score. A longer answer could be helpful and still miss that mark.</p>
+      <p>We also checked what happened when the reader stayed silent. The smaller copy answered “Okay. The doctor.” when asked who scheduled a scan. All it knew was that the doctor reassured the patient afterward. In another reply, “judge” was a verb. Both counted as word matches. Only the first suggests an unsupported answer about a person.</p>
+      <p>On an earlier exercise, both copies called “beside” a person when the witness stood beside some steps. The next lessons moved location phrases from the end of a report to the start to help find the end of a person’s description. The 16 events here are a separate exercise.</p>
+      <p>Both copies saw the same questions. Choosing a correct word cannot establish that Clanker could explain the event. An unrelated reply on the third question may still be poor. The live chat does not use these trials. <a href="https://github.com/deucebucket/clanker-mind/issues/173">Evidence and open questions</a></p>
     </details>
     <h3 id="event-transfer">Who did what to whom? <small class="below">29 Dec · offline</small></h3>
     <p>A clerk and a porter thank a traveler. Now the clerk and the traveler thank the porter. The same people are there, but a name for the first event should no longer fit. Each test changed either the participants’ roles or the action.</p>
@@ -913,6 +950,45 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  // Smaller and larger copies. Each arm records proposed, available and
+  // selected counts for the actor and affected participant respectively.
+  const trials = [[{"passed": 0, "roles": [[0, 0, 0], [0, 0, 0]], "incorrect": 0, "stray": 2, "wrong": 0}, {"passed": 0, "roles": [[5, 5, 0], [4, 4, 0]], "incorrect": 0, "stray": 2, "wrong": 0}, {"passed": 1, "roles": [[5, 5, 2], [4, 4, 2]], "incorrect": 0, "stray": 2, "wrong": 0}], [{"passed": 0, "roles": [[0, 0, 0], [0, 0, 0]], "incorrect": 0, "stray": 1, "wrong": 0}, {"passed": 0, "roles": [[5, 5, 0], [4, 4, 0]], "incorrect": 0, "stray": 1, "wrong": 0}, {"passed": 2, "roles": [[5, 5, 2], [4, 4, 2]], "incorrect": 0, "stray": 1, "wrong": 0}]];
+  const el = key => document.getElementById("participant-" + key);
+  const bank = el("bank"), mode = el("mode");
+  mode.selectedIndex = 2;
+  function show() {
+    const row = trials[bank.selectedIndex][mode.selectedIndex];
+    el("pass").textContent = row.passed + " of 16";
+    el("wrong").textContent = row.wrong + " of 48";
+    el("errors").textContent = row.incorrect + " incorrect proposals won. On the 16 other questions, " +
+      row.stray + (row.stray === 1 ? " reply mentioned a participant." : " replies mentioned a participant.");
+    el("stages").replaceChildren();
+    ["Proposed from memory", "Available in the drafts", "Chosen as the reply"].forEach((title,i) => {
+      const stage = document.createElement("div");
+      stage.className = "stage";
+      stage.textContent = title;
+      row.roles.forEach((role,j) => {
+        const line = document.createElement("div");
+        const bar = document.createElement("span"), fill = document.createElement("i");
+        bar.className = "track";
+        fill.style.width = (100 * role[i] / 16) + "%";
+        bar.append(fill);
+        const number = document.createElement("strong");
+        number.textContent = role[i] + " of 16";
+        number.setAttribute("aria-label", (j ? "Affected person " : "Actor ") + number.textContent);
+        line.append(bar,number);
+        stage.append(line);
+      });
+      el("stages").append(stage);
+    });
+  }
+  bank.addEventListener("change", show);
+  mode.addEventListener("change", show);
+  show();
+  el("lab").hidden = false;
+})();
+
 // Public synthetic evaluation inputs and measured label flags only.
 (() => {
   const events = [

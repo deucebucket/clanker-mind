@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('participants', 'Where can the right person get lost?', '16 events'),
                         ('event-transfer', 'Why count all three together?', '0 → 7 of 24'),
                         ('name-transfer', 'Does it know who did what?', '0 → 7 of 24'),
                         ('score-replay', 'How did we replay the decision?', '22 of 24'),
@@ -73,6 +74,35 @@ def check(url):
                         page.locator(f'#{section}').evaluate('el=>el.scrollIntoView()')
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
+                    participant_rows = page.evaluate("""() => {
+                        const get = id => document.getElementById("participant-" + id);
+                        const visits = [];
+                        function choose(field,index) {
+                            get(field).selectedIndex=index;
+                            get(field).dispatchEvent(new Event("change"));
+                        }
+                        for (let i=0; i<2; i++) {
+                            choose("bank",i);
+                            for (let j=0; j<3; j++) {
+                                choose("mode",j);
+                                const blocks = get("stages").querySelectorAll("strong");
+                                if (blocks.length!==6) throw Error("missing participant stage");
+                                const counts = [...blocks].map(el=>parseInt(el.textContent));
+                                for (let k=0;k<6;k++) {
+                                    const bar = blocks[k].previousElementSibling.firstElementChild;
+                                    if(parseFloat(bar.style.width)!==counts[k]*100/16) throw Error("bar scale");
+                                }
+                                visits.push([parseInt(get("pass").textContent),parseInt(get("wrong").textContent),...counts]);
+                                for(const el of get("lab").querySelectorAll("div,select,strong,p")) {
+                                    if(el.scrollWidth>el.clientWidth+1) throw Error("role overflow");
+                                }
+                            }
+                        }
+                        choose("mode",2);
+                        choose("bank",0);
+                        return visits;
+                    }""")
+                    assert participant_rows == [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 5, 4, 5, 4, 0, 0], [1, 0, 5, 4, 5, 4, 2, 2], [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 5, 4, 5, 4, 0, 0], [2, 0, 5, 4, 5, 4, 2, 2]], participant_rows
                     event_results = page.evaluate("""() => {
                         const field = id => document.getElementById("event-" + id);
                         const totals = [[0,0,0],[0,0,0]];
@@ -198,7 +228,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1
