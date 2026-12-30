@@ -146,18 +146,44 @@ def shift_transfer():
         assert not target or target in words([first,second][int(n)-1])
         yield i,kind,None,None,[first,second,ask,short],target,int(n)
 
+def paragraphs():
+    """Hold event words fixed across paragraph boundaries, denials and doubt."""
+    for i,row in enumerate((ROOT/'ordinary_reports.tsv').read_text().splitlines()):
+        a,past,base,b=row.split('\t')
+        first=f"The {a} {past} the {b} inside the hall."
+        second=f"The tailor {past} the {b} outside the hall."
+        q=f"Who {past} the {b} inside the hall?"
+        r=f"Who {past} the {b} outside the hall?"
+        both=first+' '+second
+        doubt="I may have reversed the roles."
+        for kind,story,ask,target in [
+            ('first_clause',[both],q,a),
+            ('second_clause',[both],r,'tailor'),
+            ('reverse_order',[second+' '+first],q,a),
+            ('switch',[both,q],'What about outside the hall?','tailor'),
+            ('keep_neighbour',[both,r,doubt],q,a),
+            ('doubted',[both,r,doubt],r,None),
+            ('ambiguous',[both],f"Who {past} the {b}?",None),
+            ('withdrawal',[both+' I made that up.'],q,None),
+            ('quotation',[f'“{first}” {second}'],q,None),
+            ('condition',[first+' If that happened, I missed it.'],q,None),
+            ('clipped',[first+' The tailor was.'],q,None),
+            ('denial',[first+f" The {a} did not {base} the {b} inside the hall."],q,None),
+        ]:
+            yield i,kind,a,b,story+[ask],target,int(bool(target))
+
 def main(binary,bank,engine,*flags):
-    extra='--repairs' in flags
-    fresh='--transfer' in flags
-    detail='--details' in flags
-    multi='--disambiguate' in flags
-    contrast='--contrasts' in flags
-    follow='--followups' in flags
-    shifts='--shifts' in flags
-    assert sum((extra,fresh,detail,multi,contrast,follow,shifts))<=1
-    flags=[f for f in flags if f not in ('--repairs','--transfer','--details','--disambiguate','--contrasts','--followups','--shifts')]
-    rows=list(shift_transfer() if shifts else followups() if follow else contrasts() if contrast else disambiguate() if multi else details() if detail else transfer() if fresh else repairs() if extra else cases())
-    assert len(rows)==(24 if shifts else 120 if follow else 60 if contrast else 24 if multi else 42 if detail else 30 if fresh else 108 if extra else 132)
+    panels={'--paragraphs':(paragraphs,144),'--shifts':(shift_transfer,24),
+            '--followups':(followups,120),'--contrasts':(contrasts,60),
+            '--disambiguate':(disambiguate,24),'--details':(details,42),
+            '--repairs':(repairs,108),'--transfer':(transfer,30)}
+    selected=[f for f in flags if f in panels]
+    assert len(selected)<=1
+    panel,count=panels[selected[0]] if selected else (cases,132)
+    flags=[f for f in flags if f not in panels]
+    rows=list(panel())
+    assert len(rows)==count
+    track=panel in (cases,repairs,contrasts,followups,paragraphs)
     for i,kind,a,b,cmds,target,turn in rows:
         assert all(not line or line.endswith(('.','?')) for line in cmds)
         assert not target or target not in words(cmds[-1])
@@ -186,11 +212,11 @@ def main(binary,bank,engine,*flags):
         assert (arg in pool and votes>=2 and source) if arg else (source==votes==0)
         ok=bool(arg and arg==target and source==turn)
         counts[kind].update(rows=1,bound=ok,wrong=bool(arg and not ok),exact=said.lower()==target,
-            stray=bool(not (fresh or detail or multi or shifts) and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
+            stray=bool(track and words(said)&({a,b,'guard'}-{target})),copy=said in cmds and bool(said))
         print(i,kind,arg or '-',source,repr(said))
     assert next(out,None) is None
     for kind,c in counts.items():
-        if fresh or detail or multi or shifts:
+        if not track:
             del c["stray"]
         print(kind,dict(c))
 if __name__=='__main__':
