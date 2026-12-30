@@ -2,6 +2,18 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 29 Dec · #68 #140 · What went wrong at the picnic?
+
+The live picnic in #200 ended with “Well, we can get!” after a question about packing something else because the thermos had a crack. At 8e821c0 the two frozen replays had 48 final drafts between them. None named strawberries, thermos, tea or crack. Draft #82 keeps the following experiments off the live engine.
+
+With tools/check_packed_choices.py BINARY BANK clanker, the original reader missed the offer on all 144 histories per copy. These are six sets of words in two orders and twelve conditions. At 95f67db add --assert. Both copies tracked the two heads and their offer turn in all 96 continuing decisions and dropped them on 48 interruptions. On 36 reports involving a possible problem per copy, the smaller copy had zero and the larger four pools with a question naming either relevant word. Neither sent one. A lexical overlap would still need independent review. On 36 direct inventory decisions the smaller copy said the expected word 32 times and the larger 36.
+
+That apparent success hid a serious error. In tools/check_of_scope.py BINARY BANK clanker both proposed an answer on all 32 misleading cases per copy. Having dogs cannot establish possession of a photo of dogs. The first model treated the second noun of every accepted “of” phrase as contents. On 16 ordinary transport cases it proposed the expected word 16 times and said it 12 times per copy. At 732df16 we required explicit evidence for the relationship. Both the 32 unsupported proposals and the 16 useful ones fell to zero per copy. This is a costly abstention rule. It cannot use general knowledge to infer a likely relationship.
+
+With tools/check_relation_lesson.py BINARY BANK clanker, the speaker states the inventory, then explains a use, changes the inventory, reports a problem or confirms the container can still be used. Four unrelated word sets in both orders and ten conditions yielded 80 histories per copy. The test checks the exact source of the association, the inventory and both option roles. All 24 supported words entered the pool per copy. The smaller voice said 8/8 after an explanation, 8/8 after a correction and 8/8 after confirmation. The larger voice said 6/8, 8/8 and 4/8. Neither proposed a decision or answered with a lone option on the other 56 histories per copy. Those include quotation, withdrawal, wrong item, wrong owner, wrong contents, missing relation and new damage. No final reply matched a whole input turn. That does not rule out copied spans or irrelevant replies.
+
+The experiment uses programmed grammatical forms and speaker-local evidence. It never treats a generated question or a defect as evidence of stock. A new report can suspend a choice and an explicit confirmation can clear the concern without creating an inventory. Unrecognized wording can still erase the decision. A separate source for the confirmation is not exposed in the winning proof. No durable semantic change, open conversation gain or useful spontaneous clarification has been established. The memory release suite passed 150 tests and strict Clippy passed for memory and the frozen example.
+
 ### 29 Dec · #140 #145 · What did art night reveal?
 
 In the live exchange recorded in #198, the speaker had paints and blank cards and linked a shortage of glue to lanterns. Clanker apologized. The reader needed to distinguish a missing requirement for postcards from missing stock. Neither the comparison nor these tests teach a permanent preference or a reusable reply.
