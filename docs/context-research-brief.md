@@ -20,7 +20,7 @@ Use the direct text links below. If you received the combined reading packet, al
 - [Memory map](https://raw.githubusercontent.com/deucebucket/clanker-mind/54531a149d189c022ffdcc6b336e9ae4f6c49c1e/docs/memory-map.md)
 - [Cognitive processes](https://raw.githubusercontent.com/deucebucket/clanker-mind/54531a149d189c022ffdcc6b336e9ae4f6c49c1e/docs/cognitive-processes.md)
 - [Sentence structure and Lambek’s calculus](https://raw.githubusercontent.com/deucebucket/clanker-mind/54531a149d189c022ffdcc6b336e9ae4f6c49c1e/docs/sentence-structure.md)
-- [Lambek and VADUGWI experiments](https://raw.githubusercontent.com/deucebucket/clanker-mind/4b33314fdb692d5b0ad2e672e91777d97b857bf4/docs/lambek-vadugwi.md)
+- [Lambek and VADUGWI v0.3](https://raw.githubusercontent.com/deucebucket/clanker-mind/main/docs/lambek-vadugwi.md)
 - [Source audit](https://raw.githubusercontent.com/deucebucket/clanker-mind/54531a149d189c022ffdcc6b336e9ae4f6c49c1e/docs/source-audit.md)
 
 ### Source files

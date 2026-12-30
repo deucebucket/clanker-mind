@@ -8,7 +8,7 @@
 
 **A real exchange on the public site.** Codex gave an example in which Nora said Alice was nervous. Asked who was nervous, Clanker replied “I can see how someone can be tough.” Alice appeared among the recalled words. Flow showed two earlier turns, no matching fact, 12 recalled words and 20 drafts. [Compare the name swaps](https://clanker.deucebucket.com/tests#role-swaps).
 
-**Research materials** · [Deep research prompt and source links](docs/context-research-brief.md) · [VADUGWI math](docs/vadugwi.md) · [Memory map](docs/memory-map.md) · [Cognitive processes](docs/cognitive-processes.md) · [Sentence structure](docs/sentence-structure.md) · [Lambek and VADUGWI](docs/lambek-vadugwi.md) · [Source audit](docs/source-audit.md) · [Offline trial archive](docs/experiment-archive.md)
+**Research materials** · [Deep research prompt and source links](docs/context-research-brief.md) · [VADUGWI math](docs/vadugwi.md) · [Memory map](docs/memory-map.md) · [Cognitive processes](docs/cognitive-processes.md) · [Sentence structure](docs/sentence-structure.md) · [Lambek and VADUGWI v0.3](docs/lambek-vadugwi.md) · [Source audit](docs/source-audit.md) · [Offline trial archive](docs/experiment-archive.md)
 
 The [context comparison](https://clanker.deucebucket.com/tests#topic-carry) shows how the same drafts compete when older words lose their influence. The header counts chat profiles, including test conversations. A person can have several profiles.
 
