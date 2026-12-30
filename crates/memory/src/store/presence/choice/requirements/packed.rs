@@ -7,6 +7,7 @@ pub(super) struct Packed {
     vessel: String,
     contents: String,
     concern: Option<u64>,
+    relation: Option<u64>,
 }
 
 fn noun(w: &str) -> bool {
@@ -74,6 +75,7 @@ impl Decision {
             vessel,
             contents,
             concern: None,
+            relation: None,
         });
         *self = next;
         Some(())
@@ -91,6 +93,16 @@ impl Decision {
             .split_whitespace()
             .collect::<Vec<_>>();
         match words.as_slice() {
+            // "A picture of fruit" does not require fruit in stock.
+            // Bind the complement only to an explicitly reported use.
+            ["we", "use", "the", v, "to", "carry" | "hold" | "store" | "transport", c]
+            | ["we", "carry" | "store" | "transport", c, "in", "the", v]
+                if *v == p.vessel && *c == p.contents =>
+            {
+                let role = if o.left.head == *c { &o.left } else { &o.right };
+                *self.needs.get_mut(role)?.get_mut(*c)? = turn;
+                p.relation = Some(turn);
+            }
             [h, "sounds" | "sound", "good" | "fine" | "great"]
                 if !repair && (*h == o.left.head || *h == o.right.head) => {}
             ["i" | "we", "found" | "noticed" | "saw", "a", problem, "in" | "on", "the", v]
@@ -122,7 +134,14 @@ impl Decision {
     }
     pub(super) fn concern(&self) -> Option<(&str, &str, u64)> {
         let p = self.packed.as_ref()?;
-        Some((&p.contents, &p.vessel, p.concern?))
+        // The incident and an unresolved relation are different gaps.
+        // Resolving either must not resolve the other.
+        let source = match (p.concern, p.relation) {
+            (Some(turn), _) => turn,
+            (None, None) => self.offer.as_ref()?.turn,
+            (None, Some(_)) => return None,
+        };
+        Some((&p.contents, &p.vessel, source))
     }
 }
 
@@ -187,19 +206,19 @@ mod tests {
         d.advance("The bottle has a crack. What should we pack instead?", 2);
         assert_eq!(d.gaps(), vec![("water", "bottle", 2)]);
         d.advance(
-            "We can still use the bottle. What should we pack instead?",
+            "We carry water in the bottle. We can still use the bottle. What should we pack instead?",
             3,
         );
         assert_eq!(d.proof(), None);
         assert_eq!(
             d.gaps(),
-            vec![("biscuits", "biscuits", 1), ("water", "water", 1)]
+            vec![("biscuits", "biscuits", 1), ("water", "water", 3)]
         );
         d.advance(
             "We have water. We have no biscuits. Which would you choose?",
             4,
         );
-        assert_eq!(d.proof(), Some(("water", 1, vec![1, 4, 1, 4])));
+        assert_eq!(d.proof(), Some(("water", 1, vec![1, 4, 3, 4])));
         d.advance("The bottle has a hole. What should we take instead?", 5);
         assert_eq!(d.proof(), None);
         assert_eq!(d.gaps(), vec![("water", "bottle", 5)]);
@@ -222,13 +241,44 @@ mod tests {
         let mut d = Decision::default();
         d.advance("Would you pack a tin of beans or rice?", 1);
         d.advance(
-            "We have beans. We have no rice. What could we take instead?",
+            "We use the tin to store beans. We have beans. We have no rice. What could we take instead?",
             2,
         );
-        assert_eq!(d.proof(), Some(("beans", 1, vec![1, 2, 1, 2])));
+        assert_eq!(d.proof(), Some(("beans", 1, vec![2, 2, 1, 2])));
         d.advance("Would you bring rice or a box of beans?", 3);
         assert_eq!(d.proof(), None);
         d.advance("The tin has a hole. What should we bring instead?", 4);
         assert_eq!(d.pair(), None);
+    }
+
+    #[test]
+    fn possession_does_not_identify_the_relation() {
+        for (description, ok) in [
+            ("We store coins in the chest.", true),
+            ("We use the chest to hold coins.", true),
+            ("We transport coins in the chest.", true),
+            ("We use the chest to carry stamps.", false),
+            ("We store coins in the drawer.", false),
+            ("We might store coins in the chest.", false),
+            ("We never store coins in the chest.", false),
+            ("They store coins in the chest.", false),
+            ("We can still use the chest.", false),
+        ] {
+            let mut d = Decision::default();
+            d.advance("Would you take a chest of coins or rings?", 1);
+            d.advance(
+                "We have coins. We have no rings. What should we pack instead?",
+                2,
+            );
+            assert_eq!(d.proof(), None);
+            assert_eq!(d.gaps(), vec![("coins", "chest", 1)]);
+            d.advance(description, 3);
+            d.advance("Which would you choose?", 4);
+            assert_eq!(
+                d.proof(),
+                ok.then_some(("coins", 1, vec![3, 2, 1, 2])),
+                "{description}"
+            );
+        }
     }
 }

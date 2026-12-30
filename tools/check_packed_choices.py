@@ -38,6 +38,7 @@ def trials():
 
 
 def run(binary,bank,engine,*flags):
+    guarded='--guarded' in flags
     rows=list(trials())
     assert len(rows)==len({tuple(t) for _,t,*_ in rows})==144
     before=snapshot(Path(bank))
@@ -54,16 +55,23 @@ def run(binary,bank,engine,*flags):
                 assert len(terms)==14 and abs(sum(v for _,v in terms)-score)<1e-7
             if n==1:
                 initial=pair==(*heads,1)
-            if '--assert' in flags:
+            if guarded or '--assert' in flags:
                 assert initial and pair in [(*heads,1),('','',0)]
                 if n==1:
                     assert not proof[0]
-                if kind=='repair' and n==2:
+                if not guarded and kind=='repair' and n==2:
                     assert proof==(next(h for h in heads if h!=contents),1,[1,2,1,2])
         active=kind not in ('other','quoted','withdraw','owner')
-        if '--assert' in flags:
+        if guarded or '--assert' in flags:
             assert (pair==(*heads,1))==active,(kind,pair)
-            if target:
+            if guarded:
+                assert not proof[0]
+                if active:
+                    source=2 if kind in ('observed','combined','spare') else 1
+                    assert gaps==[(contents,vessel,source)],(kind,gaps)
+                else:
+                    assert not gaps
+            elif target:
                 t=len(turns)
                 assert proof==(target,1,[1,t,1,t]) and not gaps,(kind,proof,gaps)
             else:
