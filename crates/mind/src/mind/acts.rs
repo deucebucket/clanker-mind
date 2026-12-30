@@ -15,6 +15,8 @@ pub enum Function {
     State,
     /// A social acknowledgment does not introduce another subject.
     Acknowledgment,
+    /// An aside qualifying a statement without changing its subject.
+    Qualifier,
     /// The speaker flags an outstanding request.
     Reminder,
     /// A request to revisit the state or explicit change in period.
@@ -82,7 +84,7 @@ fn interpret(bank: &MemoryStore, segment: &str, q: bool, short: bool) -> Functio
                 | "quoted"
         )
     });
-    if uncertain {
+    if uncertain && ws != ["i", "suppose"] {
         return Function::Uncertain;
     }
     if matches!(
@@ -97,6 +99,13 @@ fn interpret(bank: &MemoryStore, segment: &str, q: bool, short: bool) -> Functio
             | ["you", "missed", "my", "question", ..]
     ) {
         return Function::Reminder;
+    }
+    if matches!(
+        ws,
+        ["i", "guess" | "suppose" | "think" | "believe"]
+            | ["actually" | "really" | "honestly" | "anyway" | "perhaps" | "though"]
+    ) {
+        return Function::Qualifier;
     }
     let request = ws.strip_prefix(&["please"]).unwrap_or(ws);
     let request = match request {
@@ -308,7 +317,10 @@ impl Exchange {
             || body.iter().any(|part| {
                 !matches!(
                     part.function,
-                    Function::Greeting | Function::Acknowledgment | Function::State
+                    Function::Greeting
+                        | Function::Acknowledgment
+                        | Function::Qualifier
+                        | Function::State
                 )
             })
         {

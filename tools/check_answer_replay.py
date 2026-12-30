@@ -1,5 +1,6 @@
 """Does a local answer change the actual draft winner? Compare complete histories."""
 import ast
+import re
 import subprocess
 import sys
 from collections import Counter,defaultdict
@@ -36,7 +37,9 @@ def run(binary,bank,engine,*flags):
             input='\n\n'.join('\n'.join(t) for _,t in rows)+'\n',text=True,capture_output=True,check=True,timeout=1200)
         assert before==snapshot(Path(bank))
         return iter(r.stdout.splitlines())
-    old,new=(replay('--answered'),replay('--answer-parts')) if parts else (replay(),replay('--answered'))
+    old,new=(replay(),replay('--answer-parts')) if parts else (replay(),replay('--answered'))
+    def reciprocal(line):
+        return bool(re.search(r"\b(?:(?:how|what) about you|and you|how are you(?: doing| feeling)?|how'?s it going)\s*\?",line,re.I))
     counts=defaultdict(Counter)
     for kind,turns in rows:
         same=True
@@ -51,13 +54,16 @@ def run(binary,bank,engine,*flags):
             c=counts[kind,n]
             c.update(n=1,changed=left[0]!=right[0],copied=right[0] in turns,answered=bool(right[2][2]),
                      old_open='?' in left[0],new_open='?' in right[0],pending=bool(right[2][0]))
+            c.update(before_repeat=reciprocal(left[0]),after_repeat=reciprocal(right[0]))
+            if n==3 and kind=='state':
+                print('decision',repr(left[0]),repr(right[0]),right[2])
             if same:
                 if parts:
                     extra=right[1][len(left[1]):]
                     assert len(left[1])<=len(right[1])
                     for candidate,_,_ in extra:
                         assert candidate.endswith(('.','!')) and not candidate.endswith('...')
-                        assert any(d[0].startswith(candidate+' ') and dict(d[2])['repeats']<0 for d in left[1])
+                        assert any(d[0].startswith(candidate+' ') and reciprocal(d[0]) for d in left[1])
                     c.update(extra=len(extra),won=any(d[0]==right[0] for d in extra))
                 else:
                     assert len(left[1])==len(right[1])
@@ -65,7 +71,7 @@ def run(binary,bank,engine,*flags):
                 for (a,v,x),(b,w,y) in zip(left[1],right[1]):
                     assert a==b
                     if parts:
-                        assert all(i==j or i[0]==j[0]=='agrees' for i,j in zip(x,y))
+                        assert all(i==j or i[0]==j[0] and i[0] in ('agrees','repeats') for i,j in zip(x,y))
                         continue
                     assert all(i==j or i[0]==j[0]=='repeats' for i,j in zip(x,y))
                     assert w<=v+1e-8
