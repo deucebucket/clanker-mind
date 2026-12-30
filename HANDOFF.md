@@ -1,6 +1,21 @@
 # Clanker Mind: handoff
 
-Updated 2026-12-29. Start here. [README.md](README.md) says what this is, [WORKLOG.md](WORKLOG.md) holds every measurement, failures included, and the [issues](https://github.com/deucebucket/clanker-mind/issues) hold the open work.
+Updated 2026-12-30. Start here. [README.md](README.md) says what this is, [WORKLOG.md](WORKLOG.md) holds every measurement, failures included, and the [issues](https://github.com/deucebucket/clanker-mind/issues) hold the open work.
+
+## Start here · 30 December 2026
+
+**Live build `0.1.0+29d123d1`.** The [tests](https://clanker.deucebucket.com/tests#role-school), [changes](https://clanker.deucebucket.com/changes#lab) and real README exchange are current. The [versioned Lambek–VADUGWI v0.3 guide](docs/lambek-vadugwi.md) separates the deployed math from experimental work. Preserve that distinction when updating it. The research prompt links to the guide on main.
+
+**Goal still open.** Build a deterministic learning conversational mind. Preserve VADUGWI, the word web and learned weights. No scripted replies, sentence banks or reversible sentence encodings. Keep private conversations separate. An imagined event cannot corroborate itself. Prioritize visitors over background work. Behavioral gains cannot establish subjective experience.
+
+**Resume from [draft #82](https://github.com/deucebucket/clanker-mind/pull/82) at [01e912bf](https://github.com/deucebucket/clanker-mind/tree/01e912bf9b5528eeffa42a8aff2c76f89db06e70).** This branch includes experiments that failed. Keep it isolated. The other four draft PRs cover feedback, idle focus, operands and question scope. The [archive](docs/experiment-archive.md) gives branch-independent source revisions. Run `python3 tools/check_trial_archive.py` before any cleanup. A private restore-tested backup also exists. No branch cleanup is required to resume.
+
+1. **Finish the comparison.** On an isolated test worker, build the frozen example as in the [guide](docs/lambek-vadugwi.md). Run `python3 tools/audit_role_swaps.py "$BIN" "$BANK" clanker` on the larger disposable copy. The baseline finished. The restricted-reader half stopped during wrap-up. Record the comparison and hash check under [#65](https://github.com/deucebucket/clanker-mind/issues/65). Do not run probes through public chat.
+2. **Follow the missing role into generation.** A live chat retrieved Alice and answered about toughness. Both offline baselines missed the explicit name throughout the final pools. The shadow reader can separate sources, states and causes but still treats some physical descriptions as possible emotions. Connect only supported roles to experimental search. Test denials, quotes, ambiguous names, corrections, permission changes and unrelated controls. Keep complete short replies eligible.
+3. **Separate availability from ranking.** See the [factor comparison](https://github.com/deucebucket/clanker-mind/issues/210#issuecomment-8213077897) and [latest measurements](WORKLOG.md). Reserving a single topic slot did not fix the winners. Check relation correctness in every pool before tuning agreement. Track copying, emotional fit, latency, cross-chat leakage and independent conversation families. Keep the sealed final sets closed.
+4. **Review learning after rest.** [#215](https://github.com/deucebucket/clanker-mind/issues/215) reproduces the loss of varied observations between lessons. The isolated school accepts reviewed word-role evidence with correction and withdrawal. Independent origins still require review. Test transfer into real answers before considering live use.
+
+The earlier development comparisons below are historical. They do not certify the current experimental branch.
 
 ## In one minute
 

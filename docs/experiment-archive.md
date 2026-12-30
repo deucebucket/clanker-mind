@@ -11,6 +11,7 @@ The [work log](../WORKLOG.md) records results, including failed comparisons. Use
 | Operand order | [f08ad926](https://github.com/deucebucket/clanker-mind/tree/f08ad9266d85dedacec0ea9f0622839bd241408c) | `operand-order-55` |
 | Question coverage, topic binding and draft selection | [4833d5b4](https://github.com/deucebucket/clanker-mind/tree/4833d5b4b8ea02b703dbb9fb63782e2c2fd42e39) | `question-coverage` |
 | Rest schedules and reviewed word roles | [4a0776c2](https://github.com/deucebucket/clanker-mind/tree/4a0776c2f971a9b6774a9219db38db4fddfc7c7e) | `predicate-school` |
+| Fixed-budget topic search | [01e912bf](https://github.com/deucebucket/clanker-mind/tree/01e912bf9b5528eeffa42a8aff2c76f89db06e70) | `reserved-topic` |
 | Resuming an idle thread | [3529c063](https://github.com/deucebucket/clanker-mind/tree/3529c0632289424bdc8b20940e7e4461a14bb604) | `resume-thread-66` |
 | Word web recall | [c61fd266](https://github.com/deucebucket/clanker-mind/tree/c61fd266bd24cc92535d2a738531fc28decaef53) | `web-recall-20261229` |
 | Question scope | [75a34167](https://github.com/deucebucket/clanker-mind/tree/75a34167715e48b6ebbd3323938b3c338f4dc301) | `question-scope-62` |

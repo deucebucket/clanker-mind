@@ -2,6 +2,14 @@
 
 One file to read, or to send, for what Clanker Mind is, what was measured, and what did not work. New entries go on top. Every number here was measured; where it was measured is said beside it.
 
+### 30 Dec · #210 #65 · Fixed search budget and name swaps
+
+At 01e912bf in the frozen experiment run tools/audit_topic_route.py BINARY BANK clanker --topic-binding --reserve-topic for each bank. This reserves one supported word within the existing eight slots. Earlier --topic-focus could expand that budget. Each bank ran 60 three-turn histories including 24 controls. No bank file changed. Strict Clippy passed on the frozen example.
+
+The requested word entered all 36 supported searches per bank. On the smaller copy 27 pools contained it, on the larger 20, compared with 27 and 19 in the earlier expanded search. One winner per copy mentioned it. Both were still about history and neither demonstrated accurate recall. One winner per copy contained the competing topic. These are word hits, not semantic judgments. No ranking or learning change was deployed.
+
+The larger-bank baseline also finished all 360 histories in tools/audit_role_swaps.py. Of 180 name swaps, 176 gave identical final replies and zero of the 360 pools explicitly named the requested participant without the other. The paired restricted-reader rerun on the larger bank was stopped at session close. Its comparison and final hash assertion remain unverified. The smaller paired run completed and matched. Repeat the larger paired test on a disposable copy before drawing conclusions about that intervention.
+
 ### 30 Dec · #65 #215 · What survives between lessons?
 
 At 8f86186, run tools/check_affect_frames.py and tools/school_affect_frames.py with the experimental frozen_chat binary, a disposable bank and the engine. The second check needs the teach example alongside frozen_chat. The full shell tests use separate copies of 32,510 and 44,531 words. The role analysis has no write or ranking path.
