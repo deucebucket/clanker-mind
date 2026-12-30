@@ -77,6 +77,27 @@ def aside_controls():
                     yield label,stage+'_'+route,people,expected,source,[start,review,*extra,q]
 
 
+def returns():
+    """Compare two asides with a rival and a detour after the rival."""
+    lines=(ROOT/'event_return.tsv').read_text().splitlines()
+    assert len(lines)==len({line.split('\t')[0] for line in lines})==12
+    for line in lines:
+        label,report,q,target,first,second,rival=line.split('\t')
+        assert all(x.endswith('.') for x in (report,first,second,rival)) and q.endswith('?')
+        people={report.split()[1],report.split()[4]}
+        assert target in people and label not in words(report) and not people & words(q)
+        start=[f"A {label} means that {report[0].lower()}{report[1:]}",f"@review\t{label}\t1\t1\ttrue"]
+        named=q.replace('that event',f'the {label} event').replace('this event',f'the {label} event')
+        assert label in words(named)
+        for kind,extra,ask,answer in [
+            ('direct',[],q,target),
+            ('two_asides',[first,second],q,target),
+            ('rival',[first,rival,second],q,None),
+            ('return_named',[first,rival,second],named,target),
+        ]:
+            yield label,kind,people,answer,1 if answer else 0,start+extra+[ask]
+
+
 def commitments(transfer=False, detours=False):
     """Separate changing the subject from changing the status of a claim."""
     reports = (ROOT/'event_references.tsv').read_text().splitlines()
@@ -108,9 +129,11 @@ def commitments(transfer=False, detours=False):
 def main(binary,bank,engine,*options):
     inspect_questions = '--inquiry' in options or '--source-school' in options
     options = [o for o in options if o!='--inquiry']
-    panels = set(options).intersection({'--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
+    panels = set(options).intersection({'--returns', '--detours', '--aside-controls', '--interruptions', '--fresh', '--commitments', '--novel'})
     assert len(panels) <= 1
-    if '--detours' in panels:
+    if '--returns' in panels:
+        rows=list(returns())
+    elif '--detours' in panels:
         rows=list(commitments(detours=True))
     elif '--aside-controls' in panels:
         rows=list(aside_controls())
@@ -172,7 +195,7 @@ def main(binary,bank,engine,*options):
                              copied=bool(said and said in cmds))
         if traces:
             if traces[index]!='challenge None':
-                assert traces[index]=='challenge Some((1, 1, 2))'
+                assert traces[index] in {f'challenge Some((1, 1, {turn_id}))' for turn_id in range(2,len(cmds)-2)}
                 assert not arg
                 by_kind[kind].update(challenged=1)
         # Read the already scored pool only. This cannot add or promote a draft.
