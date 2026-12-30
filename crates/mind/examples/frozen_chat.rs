@@ -222,12 +222,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         chat
     };
+    let mut both = clanker_memory::Subject::default();
+    let mut visitor = clanker_memory::Subject::default();
     let mut chat = fresh(&m);
     let mut exchange = clanker_mind::acts::Exchange::default();
     eprintln!("settled={} ties={:?}", m.memory().len(), m.memory().ties());
     for line in io::stdin().lock().lines() {
         let text = line?;
         if text.is_empty() {
+            both = Default::default();
+            visitor = Default::default();
             chat = fresh(&m);
             exchange = Default::default();
             continue;
@@ -481,6 +485,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .unwrap_or(("", 0, 0));
             let pool: Vec<_> = reply.drafts.iter().map(|d| d.text.as_str()).collect();
             println!("{report:?}\t{said:?}\t{pool:?}");
+            continue;
+        }
+        if args.get(4).is_some_and(|s| s == "topic-trial") {
+            // All comparisons see exactly the same generated history. An
+            // empty line advances decay without adding the mind's own words.
+            let mut current = clanker_memory::Subject::default();
+            current.hear(text);
+            visitor.hear(text);
+            both.hear(text);
+            let said = reply.said.as_ref().map_or("", |d| d.text.as_str());
+            let mut pool = Vec::new();
+            for draft in &reply.drafts {
+                let mut copy = draft.clone();
+                let scores = [&both, &visitor, &current].map(|subject| {
+                    let cue = clanker_memory::Cue {
+                        text,
+                        earlier: None,
+                        subject,
+                        felt: reply.heard.felt,
+                        state: reply.speaker,
+                        target: reply.speaker,
+                    };
+                    copy.keeps = m.memory().keeps(&cue, &copy.text);
+                    copy.worth()
+                });
+                assert_eq!(scores[0], draft.worth());
+                pool.push((&draft.text, scores, draft.contributions()));
+            }
+            println!(
+                "{said:?}\t{pool:?}\t{:?}\t{:?}\t{:?}",
+                both.held(),
+                visitor.held(),
+                current.held()
+            );
+            if reply.said.is_some() {
+                both.hear(said);
+                visitor.hear("");
+            }
             continue;
         }
         if args.get(4).is_some_and(|s| s == "answer-trial") {
