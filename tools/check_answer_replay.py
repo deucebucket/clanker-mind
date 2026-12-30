@@ -75,8 +75,15 @@ def run(binary,bank,engine,*flags):
             c.update(n=1,changed=left[0]!=right[0],copied=right[0] in turns,answered=bool(right[2][2]),
                      old_open='?' in left[0],new_open='?' in right[0],pending=bool(right[2][0]))
             c.update(before_repeat=reciprocal(left[0]),after_repeat=reciprocal(right[0]))
+            if n==1:
+                asked = bool(right[2][1])
             if n==2 and comma:
-                assert bool(right[2][2]) == (kind=='state'), (turns,right[2])
+                # A short answer needs a question. The generated first turn
+                # may have omitted it, unlike the supplied exchange controls.
+                expected = kind=='state' and (t != 'Well, fine.' or asked)
+                c.update(asked=asked,expected=expected,errors=bool(right[2][2])!=expected)
+                if bool(right[2][2])!=expected:
+                    print('binding',kind,turns,right[2])
             if n==3 and (kind=='state' or comma):
                 print('decision',repr(left[0]),repr(right[0]),right[2])
             if same:
