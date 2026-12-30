@@ -576,6 +576,17 @@ impl MemoryStore {
         if receipt.witnesses.len() == 1 {
             return Vec::new();
         }
+        self.gap_question_paths([&receipt.action, &receipt.object], prompt, coherent)
+    }
+
+    /// Read-only search from an unresolved pair of word roles. No generated
+    /// question becomes an observation or participates in the current reply.
+    pub fn gap_question_paths(
+        &self,
+        anchors: [&str; 2],
+        prompt: &str,
+        coherent: bool,
+    ) -> Vec<(f64, String)> {
         let pull = HashMap::new();
         let moment = Moment {
             text: prompt,
@@ -585,9 +596,7 @@ impl MemoryStore {
             own_name: None,
             names: &self.all.names,
         };
-        self.all
-            .voice
-            .questions(&moment, [&receipt.action, &receipt.object], coherent)
+        self.all.voice.questions(&moment, anchors, coherent)
     }
 }
 
