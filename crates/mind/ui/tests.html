@@ -84,6 +84,12 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 #participant-stages .stage>div+div i {background:#9abcef}
 #participant-stages strong {text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 #participant-errors {margin-bottom:0}
+#action-path {margin-top:20px;font-size:14px;font-variant-numeric:tabular-nums}
+#action-path>div {display:grid;grid-template-columns:11ch minmax(0,1fr) 5ch;gap:10px;margin:6px 0;align-items:center}
+#action-path strong {text-align:right}
+#action-path>div:nth-child(2) {color:var(--signal)}
+#action-path>div:nth-child(2) i {background:var(--signal)}
+@media(max-width:420px){#action-path {font-size:12px}#action-path>div{gap:6px}}
 </style>
 </head>
 <body>
@@ -314,6 +320,45 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
     </details>
+    <h3 id="action-forms">When “greeted” has no weight <small class="below">Offline experiment</small></h3>
+    <p>Clanker could retrieve a baker from a story about a greeting, yet a vague reply won. Neither test copy had usable reply evidence for “greeted”. Both had evidence for “greet” and “greeting”. We tested whether that evidence could help a correct draft win.</p>
+    <div class="checks">
+      <div><b>39 of 120</b>Questions with the right person available as a one-word draft on each copy.</div>
+      <div><b>81 of 120</b>Questions missing that draft. Changing its score cannot help here.</div>
+    </div>
+    <div class="trial" id="action-lab" hidden>
+      <div class="eyebrow">Recorded scores · 60 earlier events</div>
+      <div class="replay-fields">
+        <label>Test copy<select id="action-copy"><option>Smaller</option><option>Larger</option></select></label>
+        <label>Action in the report<select id="action-verb"></select></label>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div id="action-path"></div>
+        <p id="action-origin"></p>
+        <div class="checks">
+          <div><b id="action-old"></b>Exact answers using the original spelling alone</div>
+          <div><b id="action-new"></b>Exact answers allowing related forms</div>
+        </div>
+        <p class="note">The totals cover all 120 questions on this copy. Changing the action only changes the word evidence above.</p>
+      </div>
+    </div>
+    <details><summary>How did one spelling help another?</summary>
+      <p>We taught 20 verbs using five complete sentences per verb. Each set kept the same people in the same roles across grammatical forms. Only the links between spellings were used for scoring. The people in the test came from separately confirmed reports.</p>
+      <p>The bars show how informative a word was in learned replies, with a discount for rare evidence. Zero means there was no usable reply evidence in this test. The scale runs from zero to ten in natural log units. If the exact spelling had no evidence, we added the positive scores for unambiguous related forms and divided by their count plus one. The result helped score a draft. It cannot prove a claim.</p>
+      <p>The five verbs here were selected after inspecting the earlier failures. We also checked 60 unrelated questions per copy. A fallback can still mention the wrong person. These are development results. Live chat uses its existing scores.</p>
+    </details>
+    <h4>What if the time changes?</h4>
+    <p>In a separate check, the same event happened after one milestone and before another. We swapped the two references in questions. Originally each copy sent a person’s name on 20 of 32 unsupported requests. Linking each time word to its own reference cut that to zero. Each kept 20 correct answers on 32 supported requests. That comparison preceded the spelling experiment.</p>
+    <h4>Can it follow a correction?</h4>
+    <p>In 16 new conversations, we taught an event, then swapped the people and explicitly confirmed the correction. We asked about the revised roles, changed the time, used “that event” and finally withdrew the report. These were constructed conversations with the same question patterns on both copies.</p>
+    <div class="checks" id="action-revisions">
+      <div><b>33 → 48</b>Exact answers on 48 named requests using the smaller copy</div>
+      <div><b>39 → 48</b>Exact answers on the same requests using the larger copy</div>
+      <div><b>0 of 16</b>Correct answers on the indirect follow-up in each setting</div>
+      <div><b>0 of 16</b>Conversations passing every check in each setting</div>
+    </div>
+    <p>The indirect question followed a question with a changed time, so the reference could be ambiguous. The test expected the last confirmed event. A request for clarification would still miss that strict mark. <a href="https://github.com/deucebucket/clanker-mind/issues/173">See what the reader could retrieve.</a></p>
+    <p>Some replies became more repetitive. Across the 48 time changes, indirect requests and withdrawals on the smaller copy, the most frequent reply appeared 9 times before and 14 times afterward. The larger copy still mentioned homelessness in four unrelated replies. Neither result supports releasing these scores to live chat.</p>
     <h3 id="participants">Can Clanker tell you who did it? <small class="below">29 Dec · offline</small></h3>
     <p>Clanker heard a word for an event. We asked who acted, who received the action, and a third question that called for neither name. A group passed only when both people were identified correctly and the third reply avoided both names with no participant proposed.</p>
     <div class="checks">
@@ -950,6 +995,45 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  const banks = [{"verbs": {"greeted": {"greets": 0.0, "greeted": 0.0, "greeting": 7.883356499295316, "greet": 8.616421884241321}, "praised": {"praises": 0.0, "praised": 0.0, "praising": 0.0, "praise": 9.414447524274692}, "escorted": {"escorts": 0.0, "escorted": 0.0, "escorting": 6.167930186354482, "escort": 6.167930186354482}, "comforted": {"comforts": 9.197147823815587, "comforted": 0.0, "comforting": 8.819535128492326, "comfort": 7.69514935027349}, "reassured": {"reassures": 0.0, "reassured": 0.0, "reassuring": 9.353378917562912, "reassure": 7.883356499295316}}, "before": 26, "after": 39}, {"verbs": {"greeted": {"greets": 0.0, "greeted": 0.0, "greeting": 8.191157389058441, "greet": 9.71247826162305}, "praised": {"praises": 6.398780853676826, "praised": 9.856561515169789, "praising": 0.0, "praise": 9.55825682015595}, "escorted": {"escorts": 0.0, "escorted": 0.0, "escorting": 6.398780853676826, "escort": 8.962697885224834}, "comforted": {"comforts": 9.863956465084893, "comforted": 6.398780853676826, "comforting": 8.785393552361363, "comfort": 7.345277737474523}, "reassured": {"reassures": 6.398780853676826, "reassured": 0.0, "reassuring": 9.25168259326742, "reassure": 9.789608320554608}}, "before": 30, "after": 39}];
+  const get = key => document.getElementById("action-" + key);
+  const copy = get("copy"), verb = get("verb");
+  Object.keys(banks[0].verbs).forEach(word => verb.add(new Option(word, word)));
+  const scale = Math.ceil(Math.max(...banks.flatMap(bank =>
+    Object.values(bank.verbs).flatMap(group => Object.values(group)))));
+  function update() {
+    const bank = banks[copy.selectedIndex], scores = bank.verbs[verb.value];
+    const path = get("path");
+    path.replaceChildren();
+    for (const [word, value] of Object.entries(scores)) {
+      const row = document.createElement("div");
+      const label = document.createElement("span");
+      label.textContent = word;
+      const bar = document.createElement("span"), fill = document.createElement("i");
+      bar.className = "track";
+      fill.style.width = (value * 100 / scale) + "%";
+      bar.append(fill);
+      const number = document.createElement("strong");
+      number.textContent = value.toFixed(2);
+      row.append(label, bar, number);
+      path.append(row);
+    }
+    const positive = Object.values(scores).filter(n => n > 0);
+    const direct = scores[verb.value];
+    const support = direct || positive.reduce((a,b) => a+b, 0) / (positive.length+1);
+    get("origin").textContent = direct ? "Kept the original score of " + direct.toFixed(2) + "." :
+      "Combined evidence from " + positive.length + (positive.length === 1 ? " related form" : " related forms") +
+      " gave “" + verb.value + "” a score of " + support.toFixed(2) + ".";
+    get("old").textContent = bank.before + " of 120";
+    get("new").textContent = bank.after + " of 120";
+  }
+  copy.addEventListener("change", update);
+  verb.addEventListener("change", update);
+  update();
+  get("lab").hidden = false;
+})();
+
 (() => {
   // Smaller and larger copies. Each arm records proposed, available and
   // selected counts for the actor and affected participant respectively.
