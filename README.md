@@ -6,7 +6,7 @@
 
 ![Clanker misses who greeted the singer before and after lunch](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=64fe1038)
 
-**A real exchange on the public site.** A photographer greeted the singer before lunch and a drummer did so afterward. Asked who greeted the singer before lunch, Clanker replied “Oh, yeah, definitely!” Asked “How about after lunch?” it replied “Yeah, it was really great lunch.” Flow shows three earlier turns and 12 recalled words. Neither answer identified the person. The [offline tests](https://clanker.deucebucket.com/tests#which-pilot) track which details survive and whether the right answer wins.
+**A real exchange on the public site.** A photographer greeted the singer before lunch and a drummer did so afterward. Asked who greeted the singer before lunch, Clanker replied “Oh, yeah, definitely!” Asked “How about after lunch?” it replied “Yeah, it was really great lunch.” Flow shows three earlier turns and 12 recalled words. Neither answer identified the person. The [short follow-up tests](https://clanker.deucebucket.com/tests#short-questions) track which details survive and whether the right answer wins.
 
 ## What the mind learns
 
