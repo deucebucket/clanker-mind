@@ -21,6 +21,12 @@ def cases():
                            ', but my friend is sad.', ', even though work is hard.',
                            ', so I can help.', ', for now.', ', especially today.'):
                 yield 'reported', report + suffix, True
+            for suffix in (', and she said she was sad.', ', but if it rains I will stay home.',
+                           ', but I asked if you were okay.', ', and I was late yesterday.',
+                           ', I was at work.', ', but he told me.', ', she said she was fine.',
+                           ', and my friend asked.', ', and I wonder if you are.',
+                           ', but I was tired yesterday.'):
+                yield 'separate clause', report + suffix, True
             for suffix in ('. Or are you?', '! If it rains, take cover.',
                            '. She said something.', '. My friend is not.', '. Or is he tired?'):
                 yield 'new sentence', report + suffix, True
@@ -28,7 +34,7 @@ def cases():
 
 def run(binary, bank, engine, *flags):
     rows = list(cases())
-    assert len(rows) == len(set(t for _, t, _ in rows)) == 625
+    assert len(rows) == len(set(t for _, t, _ in rows)) == 875
     before = snapshot(Path(bank))
     batch = ''.join("user\tHello.\nmind\tHow are you?\nuser\t" + t + "\n\n" for _, t, _ in rows)
     p = subprocess.run([binary, bank, engine, "roles", "act-probe", "--read-only", "--links"],

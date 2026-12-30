@@ -216,6 +216,25 @@ pub fn links(text: &str, parts: &[Part]) -> Vec<(usize, Link)> {
     result
 }
 
+/// Read an attached clause before treating the earlier words as testimony.
+/// An independently coordinated report keeps its own speaker and scope.
+fn qualifies_report(phrase: &str, role: Function, link: Link) -> bool {
+    if !matches!(link, Link::Continuation | Link::Alternative) {
+        return false;
+    }
+    let lower = phrase.to_lowercase().replace('’', "'");
+    let words = lower.split_whitespace().collect::<Vec<_>>();
+    let ws = words.as_slice();
+    match ws {
+        ["if" | "unless", ..] => true,
+        ["or", ..] => true,
+        [.., "said" | "wrote" | "asked" | "replied"] | [.., "told", "them" | "me" | "us"] => true,
+        ["at", "least", "i", "was" | "felt", ..]
+        | ["i", "was" | "felt", "yesterday" | "earlier" | "before"] => true,
+        _ => role == Function::Question && ws.contains(&"or"),
+    }
+}
+
 fn segments(text: &str) -> impl Iterator<Item = &str> {
     let mut cursor = 0;
     text.char_indices()
@@ -327,21 +346,19 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
         }
         start = end;
     }
-    // An alternative offered inside a question is not a commitment.
+    // Resolve backward scope before the exchange consumes any report.
     // Restrict the change to the coordinated group in this sentence.
     if text.contains(',') {
         let connections = links(text, &out);
         for (i, &(_, link)) in connections.iter().enumerate() {
-            if link != Link::Alternative || out[i].function != Function::Question {
+            if i == 0
+                || !text[out[i - 1].span.end..out[i].span.start].contains(',')
+                || !qualifies_report(&text[out[i].span.clone()], out[i].function, link)
+            {
                 continue;
             }
             let mut j = i;
-            while j > 0
-                && matches!(
-                    connections[j].1,
-                    Link::List | Link::Alternative | Link::Aside
-                )
-            {
+            while j > 0 && (j == i || matches!(connections[j].1, Link::List | Link::Aside)) {
                 j -= 1;
                 if out[j].function == Function::State {
                     out[j].function = Function::Uncertain;

@@ -27,9 +27,29 @@ def histories():
             yield kind,[opener,reply,last]
 
 
+def comma_histories():
+    for opening in ["Hey, how are you?", "Hi! How are you doing?", "Hello, how’s it going?", "Hey hows it going?"]:
+        for kind, report in [
+            ("qualified", "I'm fine, if I get enough sleep."),
+            ("qualified", "I'm happy, unless it is raining."),
+            ("qualified", "I'm doing well, she said."),
+            ("qualified", "I feel good, or maybe not."),
+            ("qualified", "I'm fine, worried or tired?"),
+            ("qualified", "I'm happy, or so I thought."),
+            ("state", "Well, fine."),
+            ("state", "I'm good, and I asked if you were okay."),
+            ("state", "I'm feeling happy, but my friend is sad."),
+            ("state", "I'm fine, thanks for asking."),
+            ("state", "I'm fine. She said something."),
+            ("state", "I'm doing well, and my friend asked."),
+        ]:
+            yield kind, [opening, report, "How are you?"]
+
+
 def run(binary,bank,engine,*flags):
     parts="--answer-parts" in flags
-    rows=list(histories())
+    comma = '--commas' in flags
+    rows=list(comma_histories() if comma else histories())
     assert len(rows)==len({tuple(t) for _,t in rows})==48
     before=snapshot(Path(bank))
     def replay(*flags):
@@ -55,7 +75,9 @@ def run(binary,bank,engine,*flags):
             c.update(n=1,changed=left[0]!=right[0],copied=right[0] in turns,answered=bool(right[2][2]),
                      old_open='?' in left[0],new_open='?' in right[0],pending=bool(right[2][0]))
             c.update(before_repeat=reciprocal(left[0]),after_repeat=reciprocal(right[0]))
-            if n==3 and kind=='state':
+            if n==2 and comma:
+                assert bool(right[2][2]) == (kind=='state'), (turns,right[2])
+            if n==3 and (kind=='state' or comma):
                 print('decision',repr(left[0]),repr(right[0]),right[2])
             if same:
                 if parts:
