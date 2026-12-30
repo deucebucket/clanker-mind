@@ -14,6 +14,7 @@ type Focus = (Key, Binding);
 /// A source qualified a previous assertion without denying it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Suspension {
+    details: ordinary::Details,
     /// Person named in the original report.
     pub actor: String,
     /// Time modifier of that report, if any.
@@ -223,7 +224,11 @@ impl Roles {
         let mut changed = false;
         if let Some(log) = self.revisions.get_mut(key) {
             for r in log {
-                if r.resolved.is_none() && r.when == actor.1 && (repair || r.actor == actor.0) {
+                if r.resolved.is_none()
+                    && r.details == actor.2
+                    && r.when == actor.1
+                    && (repair || r.actor == actor.0)
+                {
                     changed = true;
                     r.resolved = Some(self.turn);
                 }
@@ -242,6 +247,7 @@ impl Roles {
             return;
         };
         self.revisions.entry(key).or_default().push(Suspension {
+            details: actor.2,
             actor: actor.0,
             when: actor.1,
             report,
@@ -399,10 +405,15 @@ impl Roles {
                 relation(body, &p).map(|(k, a, t)| (k, a, t, ordinary::Details::default()))
             };
             if let Some((key, name, when, detail)) = observed {
+                // An explicit correction only replaces the same event scope.
+                // A weak reading can compete but cannot retire a witness.
+                let replace = repair.is_some() && !detail.uncertain;
                 let actor = (name, when.clone(), detail);
-                if repair.is_some() && self.ordinary.is_some() {
+                if replace && self.ordinary.is_some() {
                     if let Some((old, prior)) = &previous {
-                        if old.0 == key.0
+                        if prior.1 == when
+                            && prior.2 == actor.2
+                            && old.0 == key.0
                             && old.1 != key.1
                             && (prior.0 == actor.0 || (old.1 == actor.0 && prior.0 == key.1))
                         {
@@ -413,18 +424,19 @@ impl Roles {
                 if single {
                     self.focus = Some((key.clone(), actor.clone()));
                 }
-                self.settle(&key, &actor, repair.is_some());
+                self.settle(&key, &actor, replace);
                 self.touched.insert(key.clone(), self.turn);
                 let prior = self.older.remove(&key).unwrap_or_default();
                 let active = self.recent.entry(key.clone()).or_insert(prior);
-                if repair.is_some() {
-                    for name in active.keys().filter(|n| n.1 == when && **n != actor) {
+                if replace {
+                    let affected = |n: &Binding| n.1 == when && n.2 == actor.2;
+                    for name in active.keys().filter(|n| affected(n) && **n != actor) {
                         self.retired
                             .entry(key.clone())
                             .or_default()
                             .insert(name.clone(), self.turn);
                     }
-                    active.retain(|(_, time, _), _| *time != when);
+                    active.retain(|n, _| !affected(n));
                 }
                 if let Some(old) = self.retired.get_mut(&key) {
                     old.remove(&actor);

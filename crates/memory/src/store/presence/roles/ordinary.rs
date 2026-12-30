@@ -515,4 +515,30 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn correction_does_not_replace_a_different_event_or_settle_its_doubt() {
+        for reverse in [false, true] {
+            let mut l = detailed();
+            hear(&mut l, "The nurse greeted the chef after work.");
+            if reverse {
+                hear(&mut l, "Actually, the chef greeted the nurse before work.");
+            } else {
+                hear(&mut l, "Actually, the nurse greeted the pilot before work.");
+            }
+            let q = "Who greeted the chef after work?";
+            assert_eq!(l.ordinary_argument(q), Some(("nurse", 1, 4)));
+            hear(&mut l, "The nurse did not greet the chef after work.");
+            assert_eq!(l.ordinary_argument(q), None);
+            hear(
+                &mut l,
+                "Actually, the teacher greeted the chef before work.",
+            );
+            let key = ("greeted".to_string(), "chef".to_string());
+            assert_eq!(l.roles.revisions[&key][0].resolved, None);
+            hear(&mut l, "Actually, the teacher greeted the chef after work.");
+            assert_eq!(l.roles.revisions[&key][0].resolved, Some(5));
+            assert_eq!(l.ordinary_argument(q), Some(("teacher", 5, 4)));
+        }
+    }
 }
