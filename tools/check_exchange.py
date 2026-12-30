@@ -34,6 +34,14 @@ def run(binary,bank,engine,*flags):
     groups=[[('user',opening),('mind','Hello! How about you?'),('user',answer),
              ('mind','Thanks.'),('user',follow),('draft',candidate)]
             for _,opening,answer,follow,candidate,_ in rows]
+    controls = [(opening, report, settled)
+                for opening in sorted({r[1] for r in rows})
+                for settled, reports in [(False, ["Well, I'm doing.", "Well, what happened?", "Well, maybe.",
+                                                 "Well, I was good.", "Well, I feel tired tomorrow."]),
+                                         (True, ["Well, I'm doing fine.", "I'm fine today.", "I'm good right now.",
+                                                 "I am tired now.", "I'm feeling good today."])]
+                for report in reports]
+    groups.extend([("user",opening),("mind",report),("user",report)] for opening,report,_ in controls)
     before=snapshot(Path(bank))
     p=subprocess.run([binary,bank,engine,'roles','act-probe','--read-only'],
         input='\n\n'.join('\n'.join(side+'\t'+text for side,text in turns) for turns in groups)+'\n',
@@ -55,6 +63,8 @@ def run(binary,bank,engine,*flags):
                     cursor=b
             if i==0:
                 assert sources==[1,0,0] and [s[-1] for s in spans]==['Greeting','CheckIn'],(opening,spans,sources)
+            if i==2 and answer.endswith("missed the question."):
+                assert [s[-1] for s in spans]==["State","Contrast","Reminder"],spans
             if i==1:
                 assert sources==[1,1,0]
             if i==2 and kind!='unresolved' and sources!=[1,0,2]:
@@ -69,6 +79,14 @@ def run(binary,bank,engine,*flags):
                     failures[kind,follow if kind=='reopen' else answer,candidate]+=1
                 if repeat:
                     assert abs(repeat-.85)<1e-9,(answer,repeat)
+    for opening,report,settled in controls:
+        next(lines)
+        _,sources,_=map(ast.literal_eval,next(lines).split('\t'))
+        spans=ast.literal_eval(next(lines).split("\t")[0])
+        assert (sources[0]==0)==settled,(report,spans,sources)
+        if report.startswith("Well,"):
+            assert spans[0][-1]=="Qualifier"
+    print("opener and time controls",len(controls))
     assert next(lines,None) is None
     print('cases',dict(stats),'fails',sum(failures.values()))
     for error,n in failures.most_common():

@@ -55,6 +55,10 @@ fn state(bank: &MemoryStore, words: &[&str], short: bool) -> bool {
         ["pretty" | "really" | "very" | "quite", rest @ ..] => rest,
         _ => body,
     };
+    let body = match body {
+        [rest @ .., "right", "now"] | [rest @ .., "today" | "now"] => rest,
+        _ => body,
+    };
     let [word] = body else { return false };
     if matches!(
         *word,
@@ -96,7 +100,7 @@ fn interpret(bank: &MemoryStore, segment: &str, q: bool, short: bool) -> Functio
     if matches!(
         ws,
         ["you", "didn't" | "didnt" | "never", "answer", ..]
-            | ["you", "missed", "my", "question", ..]
+            | ["you", "missed", "my" | "the", "question", ..]
     ) {
         return Function::Reminder;
     }
@@ -207,6 +211,13 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
             }
         }
         for part in &mut out[first_part..] {
+            // A detached discourse opener supplies no answer on its own.
+            if segment.ends_with(',')
+                && !text[end..].trim().is_empty()
+                && text[part.span.clone()].eq_ignore_ascii_case("well")
+            {
+                part.function = Function::Qualifier;
+            }
             uncertain |= part.function == Function::Uncertain;
             if uncertain {
                 part.function = Function::Uncertain;
