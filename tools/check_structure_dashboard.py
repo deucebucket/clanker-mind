@@ -40,6 +40,7 @@ def check(url):
                         ('idle-exposure', 'Do opening words count?', '368 and 435'),
                         ('journal-trial', 'What stayed private in this test?', '318 of 318'),
                         ('route-isolation', 'How did we separate search from wording?', '9,599'),
+                        ('source-status', 'What counted as a disputed report?', '56 questions'),
                         ('action-forms', 'How did one spelling help another?', '39 of 120'),
                         ('participants', 'Where can the right person get lost?', '16 events'),
                         ('event-transfer', 'Why count all three together?', '0 → 7 of 24'),
@@ -76,6 +77,18 @@ def check(url):
                         if width in [390,1280] and os.environ.get('CAPTURE'):
                             page.screenshot(path=f'{section}{width}.png')
                     assert page.locator("#action-revisions b").all_text_contents() == ['33 → 48', '39 → 48', '0 of 16', '0 of 16']
+                    for i,(old,new,blocked,retain,shifted) in enumerate([[12, 0, 12, 8, 4], [4, 0, 12, 7, 0], [12, 2, 10, 8, 4], [3, 0, 10, 6, 0]]):
+                        page.select_option('#status-set',index=i//2)
+                        page.select_option('#status-route',index=i%2)
+                        assert page.inner_text('#status-mistakes')==f"{old} → {new} of 12"
+                        assert page.inner_text('#status-held')==f"{blocked} of 12"
+                        assert page.inner_text('#status-retain')==f"{retain} of 8"
+                        assert f"{shifted} of 4 replies" in page.inner_text('#status-shift')
+                        for key,value in [('old',old),('now',new)]:
+                            width_pct=page.locator('#status-'+key).evaluate('el=>parseFloat(el.style.width)')
+                            assert abs(width_pct-100*value/12)<0.001
+                        assert page.locator('#status-lab').evaluate('el=>[el,...el.querySelectorAll("div,select,strong,p")].every(e=>e.scrollWidth<=e.clientWidth+1)')
+                    page.select_option('#status-route',index=0)
                     action_rows = page.evaluate("""() => {
                         const el = id => document.getElementById("action-" + id);
                         const results = [];
@@ -260,7 +273,7 @@ def check(url):
                     if width in [390,1280] and os.environ.get('CAPTURE'):
                         page.screenshot(path=f'structure{width}.png')
                 else:
-                    for section in ('action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
+                    for section in ('source-status', 'action-forms', 'participants', 'event-transfer', 'name-transfer', 'score-replay', 'new-meanings', 'operand-order', 'choice-votes', 'question-scope', 'idle-sample', 'idle-length', 'idle-exposure', 'journal-trial', 'route-isolation', 'lesson-restart', 'attribute-scope', 'attribute-school', 'word-roles', 'search-depth', 'self-source', 'profile-recall', 'choice-review', 'choice-recall', 'predicate-transfer', 'event-permission', 'event-recall', 'pending-inquiry', 'voice-boundaries', 'withdrawals', 'question-forms', 'recall-gaps', 'recall-transfer', 'source-swaps'):
                         assert page.locator(f'#lab a[href="/tests#{section}"]').count() == 1
                     assert page.locator('#lab a[href="/tests#school"]').count() == 1
                     assert page.locator('#lab a[href="/tests#reports"]').count() == 1

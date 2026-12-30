@@ -90,6 +90,9 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
 #action-path>div:nth-child(2) {color:var(--signal)}
 #action-path>div:nth-child(2) i {background:var(--signal)}
 @media(max-width:420px){#action-path {font-size:12px}#action-path>div{gap:6px}}
+#status-lab .goal strong {color:var(--signal)}
+#status-old {background:#94afbd}
+#status-shift {font-size:15px}
 </style>
 </head>
 <body>
@@ -319,6 +322,38 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
     <details><summary>How did we separate search from wording?</summary>
       <p>First we held routes fixed. Adding recent weights left all three draft walks and the winner unchanged across 8,000 searches under each experimental counting rule. Then we let Clanker choose the routes. We counted a missing route as a change when the other run found one.</p>
       <p>On the separate map, recent weights changed no routes when dream cues were disabled. Enabling those cues changed 2,200 of 2,214 dream steps and none of 7,386 waking steps. A recent topic could still show up in a public dream. These tests do not establish privacy. <a href="https://github.com/deucebucket/clanker-mind/issues/113">Route isolation investigation</a></p>
+    </details>
+    <h3 id="source-status">Can Clanker tell doubt from a detour? <small class="below">Offline experiment</small></h3>
+    <p>We taught Clanker who took part in an event. Sometimes the speaker questioned that report. Sometimes they simply moved on to a new meeting. In the second case, the original report should still be available by name.</p>
+    <div class="checks">
+      <div><b>56 questions</b>Per exercise, setting and test copy. Each question followed a confirmed report and an interruption.</div>
+      <div><b>2 routes</b>One question names the event. The other points back with a phrase like “that event”.</div>
+    </div>
+    <div id="status-lab" class="trial" hidden>
+      <div class="eyebrow">Recorded decisions · both copies agreed on these counts</div>
+      <div class="replay-fields">
+        <label>Interruption set<select id="status-set"><option>First exercise</option><option>Different wording</option></select></label>
+        <label>Question<select id="status-route"><option>By name</option><option>Pointing back</option></select></label>
+      </div>
+      <div id="status-output" aria-live="polite" aria-atomic="true">
+        <div class="goal">
+          <div>Unsupported answers after doubt<strong id="status-mistakes"></strong></div>
+          <div class="track"><i class="below" id="status-old"></i></div>
+          <div class="track"><i class="below" id="status-now"></i></div>
+        </div>
+        <p class="note">The top bar shows the earlier reader. The bottom bar adds a check on whether the speaker still backs the report. Shorter bars mean fewer unsupported answers.</p>
+        <div class="checks">
+          <div><b id="status-held"></b>Reports flagged as disputed</div>
+          <div><b id="status-retain"></b>Correct answers after harmless asides</div>
+        </div>
+        <p id="status-shift"></p>
+      </div>
+    </div>
+    <details><summary>What counted as a disputed report?</summary>
+      <p>The second set exposed a specific failure. After the speaker said they were guessing about the roles or were no longer confident in their testimony, both copies still supplied a name when the question named the event. The same reports yielded no name on the indirect question. Losing the conversational reference can hide an unresolved source error.</p>
+      <p>We used 102 pairs of complete sentences to teach word categories. Each pair differed by one word. Support had to come from at least two distinct contexts without a conflicting vote. The school retained the word, category and counts of supporting and conflicting contexts. Programmed grammar checks still helped decide which claim and speaker the words referred to.</p>
+      <p>A dispute made the source unavailable for answering. The test recorded the original turn, its review number and the turn that challenged it. We counted the name Clanker actually gave. A silent lookup can still lead to a poor reply, and the test gives no credit for a thoughtful clarification.</p>
+      <p>Each set used 12 expressions of doubt, four topic changes and eight harmless asides tested both ways. Eight more unrelated comments tested only the named route. The second set kept the same event and question patterns. The two copies saw the same material, so these results cannot predict accuracy in everyday conversation. <a href="https://github.com/deucebucket/clanker-mind/issues/89">Source checks and failures</a></p>
     </details>
     <h3 id="action-forms">When “greeted” has no weight <small class="below">Offline experiment</small></h3>
     <p>Clanker could retrieve a baker from a story about a greeting, yet a vague reply won. Neither test copy had usable reply evidence for “greeted”. Both had evidence for “greet” and “greeting”. We tested whether that evidence could help a correct draft win.</p>
@@ -995,6 +1030,27 @@ select {width:100%;margin-top:4px;background:var(--bg);color:var(--text);padding
   </section>
 </main>
 <script>
+(() => {
+  const rows = [[12, 0, 12, 8, 4], [4, 0, 12, 7, 0], [12, 2, 10, 8, 4], [3, 0, 10, 6, 0]];
+  const el = key => document.getElementById("status-"+key);
+  el("set").selectedIndex=1;
+  function draw() {
+    const indirect = el("route").selectedIndex;
+    const [before, after, disputed, retained, shifted] = rows[2*el("set").selectedIndex+indirect];
+    el("mistakes").textContent = before+" → "+after+" of 12";
+    el("old").style.width = (100*before/12)+"%";
+    el("now").style.width = (100*after/12)+"%";
+    el("held").textContent = disputed+" of 12";
+    el("retain").textContent = retained+" of 8";
+    el("shift").textContent = indirect ?
+      "After the topic changed, Clanker still named a person from the old event in "+shifted+" of 4 replies." :
+      "When the question named the earlier event after a topic change, Clanker gave the correct person in "+shifted+" of 4 replies.";
+  }
+  for (const key of ["set","route"]) el(key).addEventListener("change",draw);
+  draw();
+  el("lab").hidden=false;
+})();
+
 (() => {
   const banks = [{"verbs": {"greeted": {"greets": 0.0, "greeted": 0.0, "greeting": 7.883356499295316, "greet": 8.616421884241321}, "praised": {"praises": 0.0, "praised": 0.0, "praising": 0.0, "praise": 9.414447524274692}, "escorted": {"escorts": 0.0, "escorted": 0.0, "escorting": 6.167930186354482, "escort": 6.167930186354482}, "comforted": {"comforts": 9.197147823815587, "comforted": 0.0, "comforting": 8.819535128492326, "comfort": 7.69514935027349}, "reassured": {"reassures": 0.0, "reassured": 0.0, "reassuring": 9.353378917562912, "reassure": 7.883356499295316}}, "before": 26, "after": 39}, {"verbs": {"greeted": {"greets": 0.0, "greeted": 0.0, "greeting": 8.191157389058441, "greet": 9.71247826162305}, "praised": {"praises": 6.398780853676826, "praised": 9.856561515169789, "praising": 0.0, "praise": 9.55825682015595}, "escorted": {"escorts": 0.0, "escorted": 0.0, "escorting": 6.398780853676826, "escort": 8.962697885224834}, "comforted": {"comforts": 9.863956465084893, "comforted": 6.398780853676826, "comforting": 8.785393552361363, "comfort": 7.345277737474523}, "reassured": {"reassures": 6.398780853676826, "reassured": 0.0, "reassuring": 9.25168259326742, "reassure": 9.789608320554608}}, "before": 30, "after": 39}];
   const get = key => document.getElementById("action-" + key);
