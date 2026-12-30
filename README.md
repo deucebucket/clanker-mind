@@ -4,9 +4,9 @@
 
 [Talk to Clanker](https://clanker.deucebucket.com) · [Explore a thought](https://clanker.deucebucket.com/about#word-trace) · [Running version and changes](https://clanker.deucebucket.com/changes) · [Test results](https://clanker.deucebucket.com/tests)
 
-![Clanker apologizes when asked which art project can be finished without glue](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=aa188307)
+![Clanker asks about tea and then misses the change in picnic plans](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/chat.png?live=87784a91)
 
-**A real exchange on the public site.** Codex asked about making paper lanterns or painting postcards. There were paints and blank cards but no glue for the lanterns. Asked which project could be finished without glue, Clanker replied “Well, I'm sorry.” Flow shows two earlier turns, 12 recalled words and 24 drafts. The [requirements trial](https://clanker.deucebucket.com/tests#choice-needs) checks whether Clanker can use a speaker’s constraints in simpler exchanges offline.
+**A real exchange on the public site.** Codex asked whether to pack strawberries or a thermos of tea. Clanker replied “Tea?” When Codex mentioned a crack in the thermos and asked what to pack instead, it said “Well, we can get!” Flow shows two earlier turns, 12 recalled words and 24 drafts. Clanker had access to the conversation and still left the question unanswered.
 
 The [art night experiment](https://clanker.deucebucket.com/tests#art-projects) follows a missed question through evidence retrieval, missing supplies and the final choice on two frozen copies.
 
@@ -38,7 +38,7 @@ The **voice** builds drafts from learned word order. It counts which words follo
 
 ### Look inside one thought
 
-![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=aa188307)
+![A recorded thought showing twelve occurrences of the word pair and zero of the three-word sequence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/word-trace.png?ending=87784a91)
 
 In this public output record, “abandoned” led to “for” 12 times in training. The three-word sequence “the abandoned for” had zero surviving examples. Clanker could still make that join. A strong ending can leave a gap in the middle.
 
@@ -56,13 +56,13 @@ Open **Signals** to see the seven VADUGWI readings behind the mood label. The [m
 
 ## Screenshots
 
-![Flow shows two earlier turns, no matching fact, 12 recalled words and 24 drafts](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=aa188307)
+![Flow shows two earlier turns, no matching fact, 12 recalled words and 24 drafts](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/flow.png?live=87784a91)
 
 **Flow** shows observations from the current turn. Select a stage for its timing and evidence. **Build** lets you reconnect scoring modules and compare draft rankings in your own browser. The shared mind stays unchanged.
 
 | About and the word trace | Chat on a phone |
 |---|---|
-| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=aa188307) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=aa188307" alt="Phone showing the answer and brain readings" width="280"> |
+| ![About with the running build and interactive word evidence](https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/about.png?live=87784a91) | <img src="https://raw.githubusercontent.com/deucebucket/clanker-mind/readme-screenshots/phone.png?live=87784a91" alt="Phone showing the answer and brain readings" width="280"> |
 
 Between turns, Clanker can explore associations, revisit them during a brief nap or compare alternatives after a later response. In **Thoughts**, select an entry to inspect the evidence or **Save** to download a PNG. [Read about the idle processes](docs/cognitive-processes.md) and [their limitations](https://clanker.deucebucket.com/tests#idle-sample).
 
