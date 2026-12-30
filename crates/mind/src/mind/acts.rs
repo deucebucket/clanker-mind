@@ -145,6 +145,102 @@ fn interpret(bank: &MemoryStore, segment: &str, q: bool, short: bool) -> Functio
     }
 }
 
+/// How a span joins its left neighbor. A comma never ends a sentence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Link {
+    /// First part, or a terminal mark intervened.
+    Start,
+    /// The preceding part opens the utterance.
+    Introduction,
+    /// A detached qualification or acknowledgment.
+    Aside,
+    /// A marked change in direction.
+    Contrast,
+    /// A coordinating word introduces more information.
+    Addition,
+    /// A choice, with a shared question or predicate.
+    Alternative,
+    /// Parallel items in an overtly coordinated list.
+    List,
+    /// Insufficient evidence to infer a stronger relationship.
+    Continuation,
+}
+
+/// Preserve sentence scope and the original separator without saving text.
+pub fn links(text: &str, parts: &[Part]) -> Vec<(usize, Link)> {
+    use Function as F;
+    let mut sentence = 0;
+    let mut result: Vec<(usize, Link)> = Vec::with_capacity(parts.len());
+    for (i, part) in parts.iter().enumerate() {
+        let prior = i.checked_sub(1).map(|index| &parts[index]);
+        let gap = &text[prior.map_or(0, |p| p.span.end)..part.span.start];
+        let first = text[part.span.clone()]
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_lowercase();
+        let left = prior.map(|p| p.function);
+        let link = if i == 0 || gap.contains(['.', '!', '?']) {
+            sentence += 1;
+            Link::Start
+        } else if part.function == F::Contrast || left == Some(F::Contrast) {
+            Link::Contrast
+        } else if left == Some(F::Greeting)
+            || (left == Some(F::Qualifier) && result[i - 1].1 == Link::Start)
+        {
+            Link::Introduction
+        } else if matches!(part.function, F::Qualifier | F::Acknowledgment) {
+            Link::Aside
+        } else if first == "or" {
+            Link::Alternative
+        } else if matches!(first.as_str(), "and" | "also" | "plus") {
+            Link::Addition
+        } else {
+            Link::Continuation
+        };
+        result.push((sentence, link));
+        // Propagate coordination through contiguous, short comma-separated
+        // items only. Never cross an opener, another sentence or a contrast.
+        if matches!(link, Link::Addition | Link::Alternative) && gap.contains(',') {
+            for j in (1..i).rev() {
+                if result[j].1 != Link::Continuation
+                    || !text[parts[j - 1].span.end..parts[j].span.start].contains(',')
+                    || text[parts[j].span.clone()].split_whitespace().count() != 1
+                {
+                    break;
+                }
+                result[j].1 = Link::List;
+            }
+        }
+    }
+    result
+}
+
+fn segments(text: &str) -> impl Iterator<Item = &str> {
+    let mut cursor = 0;
+    text.char_indices()
+        .chain(std::iter::once((text.len(), '\0')))
+        .filter_map(move |(i, c)| {
+            if i == text.len() {
+                return (cursor < i).then_some(&text[cursor..]);
+            }
+            if !matches!(c, '.' | ',' | '?' | '!' | ';' | ':' | '—' | '\n') {
+                return None;
+            }
+            let end = i + c.len_utf8();
+            if matches!(c, '.' | ',')
+                && i > 0
+                && text.as_bytes()[i - 1].is_ascii_digit()
+                && text.as_bytes().get(end).is_some_and(u8::is_ascii_digit)
+            {
+                return None;
+            }
+            let span = &text[cursor..end];
+            cursor = end;
+            Some(span)
+        })
+}
+
 /// Decompose once, without discarding the original input to the mind.
 pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
     let mut out = Vec::new();
@@ -162,7 +258,7 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
     }
     let mut start = 0;
     let mut uncertain = false;
-    for segment in text.split_inclusive(['.', ',', '?', '!', ';', ':', '—', '\n']) {
+    for segment in segments(text) {
         let end = start + segment.len();
         let first_part = out.len();
         let trimmed = segment
@@ -203,7 +299,10 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
             }
             if mark < stop {
                 let phrase = &text[mark..stop];
-                let answer = short && out.iter().all(|p| p.function == Function::Greeting);
+                let answer = short
+                    && out
+                        .iter()
+                        .all(|p| matches!(p.function, Function::Greeting | Function::Qualifier));
                 out.push(Part {
                     span: mark..stop,
                     function: interpret(bank, phrase, segment.ends_with('?'), answer),
@@ -227,6 +326,28 @@ pub fn parts(bank: &MemoryStore, text: &str, short: bool) -> Vec<Part> {
             uncertain = false;
         }
         start = end;
+    }
+    // An alternative offered inside a question is not a commitment.
+    // Restrict the change to the coordinated group in this sentence.
+    if text.contains(',') {
+        let connections = links(text, &out);
+        for (i, &(_, link)) in connections.iter().enumerate() {
+            if link != Link::Alternative || out[i].function != Function::Question {
+                continue;
+            }
+            let mut j = i;
+            while j > 0
+                && matches!(
+                    connections[j].1,
+                    Link::List | Link::Alternative | Link::Aside
+                )
+            {
+                j -= 1;
+                if out[j].function == Function::State {
+                    out[j].function = Function::Uncertain;
+                }
+            }
+        }
     }
     out
 }

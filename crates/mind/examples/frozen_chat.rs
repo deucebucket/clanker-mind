@@ -256,6 +256,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 _ => return Err("unknown side".into()),
             };
+            if args.iter().any(|a| a == "--links") {
+                let links = clanker_mind::acts::links(line, &roles);
+                let spans = roles
+                    .iter()
+                    .zip(links)
+                    .map(|(r, (n, link))| {
+                        (
+                            r.span.start,
+                            r.span.end,
+                            format!("{:?}", r.function),
+                            n,
+                            format!("{link:?}"),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                println!("{spans:?}\t{:?}\t{repeat}", exchange.sources());
+                continue;
+            }
             let spans = roles
                 .iter()
                 .map(|r| (r.span.start, r.span.end, format!("{:?}", r.function)))
