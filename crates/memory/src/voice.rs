@@ -3703,8 +3703,16 @@ impl Voice {
     // for a state predicate than the tagger's broad action label. Count only
     // observed three-token runs. Never infer a class from a suffix.
     pub(crate) fn state_evidence(&self, word: &str) -> (u64, usize, u64) {
+        let (support, alternatives) = self.predicate_counts(word);
+        (
+            support.iter().sum(),
+            support.iter().filter(|&&n| n > 0).count(),
+            alternatives.iter().sum(),
+        )
+    }
+    pub(crate) fn predicate_counts(&self, word: &str) -> ([u64; 15], [u64; 10]) {
         let Some(&id) = self.ids.get(word) else {
-            return (0, 0, 0);
+            return ([0; 15], [0; 10]);
         };
         let endings = |prefix: &str| -> u64 {
             let Some(&first) = self.ids.get(prefix) else {
@@ -3728,10 +3736,6 @@ impl Voice {
             "to", "will", "can", "could", "would", "a", "an", "the", "my", "your",
         ]
         .map(endings);
-        (
-            support.iter().sum(),
-            support.iter().filter(|&&n| n > 0).count(),
-            alternatives.iter().sum(),
-        )
+        (support, alternatives)
     }
 }

@@ -42,7 +42,7 @@ pub use passages::segments;
 #[cfg(feature = "experimental-presence")]
 pub use store::{
     AffectFrame, AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard,
-    PastForms, ReportGuard, RoleReceipt, StateReport, Suspension,
+    PastForms, PredicateSchool, ReportGuard, RoleReceipt, StateReport, Suspension,
 };
 
 #[cfg(feature = "experimental-presence")]

@@ -5,6 +5,8 @@ use super::*;
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 mod frames;
+mod predicate_school;
+pub use predicate_school::PredicateSchool;
 pub use frames::AffectFrame;
 mod choice;
 mod meaning;

@@ -54,7 +54,7 @@ fn closed(text: &str) -> Option<&str> {
     (!body.contains(['.', '!', '?', ';', ':'])).then_some(body)
 }
 
-fn parse(text: &str, licensed: impl Fn(&str) -> bool) -> Option<Vec<AffectFrame>> {
+pub(super) fn parse(text: &str, licensed: impl Fn(&str) -> bool) -> Option<Vec<AffectFrame>> {
     let (visible, quotes) = scan(text)?;
     let body = closed(&visible)?;
     let outer = |w: &str| mention(w, "@speaker", Some("@listener"));

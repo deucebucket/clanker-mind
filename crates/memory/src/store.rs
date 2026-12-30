@@ -3,7 +3,7 @@ mod presence;
 #[cfg(feature = "experimental-presence")]
 pub use presence::{
     AffectFrame, AttributeSchool, Attributes, Disagreement, DreamBank, Inquiry, Local, OwnershipGuard,
-    PastForms, ReportGuard, RoleReceipt, StateReport, Suspension,
+    PastForms, PredicateSchool, ReportGuard, RoleReceipt, StateReport, Suspension,
 };
 mod projection;
 pub use projection::{WebEdge, WebView};
