@@ -579,6 +579,27 @@ impl MemoryStore {
         self.gap_question_paths([&receipt.action, &receipt.object], prompt, coherent)
     }
 
+    /// Compare productive question positions without inserting a draft.
+    pub fn nominal_questions(
+        &self,
+        target: &str,
+        inventory: bool,
+        prompt: &str,
+    ) -> Vec<(usize, f64, String)> {
+        let pull = HashMap::new();
+        let moment = Moment {
+            text: prompt,
+            felt: Vadugwi::NEUTRAL,
+            earlier: None,
+            pull: &pull,
+            own_name: None,
+            names: &self.all.names,
+        };
+        self.all
+            .voice
+            .nominal_questions(&self.all.kinds, &moment, target, inventory)
+    }
+
     /// Read-only search from an unresolved pair of word roles. No generated
     /// question becomes an observation or participates in the current reply.
     pub fn gap_question_paths(

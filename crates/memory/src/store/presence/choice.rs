@@ -287,6 +287,14 @@ impl super::Local {
             .map(|d| d.gaps())
             .unwrap_or_default()
     }
+    /// Unresolved nominal target and whether this is an inventory question.
+    pub fn question_targets(&self) -> Vec<(&str, bool)> {
+        self.choices
+            .as_ref()
+            .and_then(|s| s.decision.as_ref())
+            .map(|d| d.question_targets())
+            .unwrap_or_default()
+    }
     /// Offer turn followed by requirement and availability turns for each
     /// resource in key order, left option first.
     pub fn choice_proof(&self) -> Option<(&str, u64, Vec<u64>)> {

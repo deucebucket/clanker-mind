@@ -145,6 +145,13 @@ impl Presence {
             .map(|l| l.choice_gaps())
             .unwrap_or_default()
     }
+    /// Role targets for read-only comparison with the learned question graph.
+    pub fn question_targets(&self) -> Vec<(&str, bool)> {
+        self.local
+            .as_ref()
+            .map(|l| l.question_targets())
+            .unwrap_or_default()
+    }
     /// Inspect the support for a provisional option.
     pub fn choice_proof(&self) -> Option<(&str, u64, Vec<u64>)> {
         self.local.as_ref()?.choice_proof()

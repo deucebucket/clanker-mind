@@ -4,6 +4,7 @@ use super::*;
 use crate::tagger::{closed, Part};
 
 const QUESTION: Token = 2;
+mod nominal;
 
 impl Voice {
     // Audit an externally supplied probe without adding transitions.

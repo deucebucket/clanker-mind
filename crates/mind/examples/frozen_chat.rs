@@ -440,6 +440,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .collect();
             if args.iter().any(|a| a == "--requirements") {
                 let proof = chat.choice_proof().unwrap_or_default();
+                if args.iter().any(|a| a == "--nominal-search") {
+                    let gaps = chat.choice_gaps();
+                    let searches = chat
+                        .question_targets()
+                        .into_iter()
+                        .map(|(target, stock)| {
+                            let paths = m.memory().nominal_questions(target, stock, text);
+                            (target, u8::from(stock), paths)
+                        })
+                        .collect::<Vec<_>>();
+                    println!("{pair:?}\t{said:?}\t{pool:?}\t{proof:?}\t{gaps:?}\t{searches:?}");
+                    continue;
+                }
                 if args.iter().any(|a| a == "--gap-search") {
                     let gaps = chat.choice_gaps();
                     let searches = gaps
