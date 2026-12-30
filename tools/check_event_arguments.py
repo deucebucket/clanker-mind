@@ -29,6 +29,29 @@ def probes(transfer=False, general=False):
             yield term,kind,target,{a,b},[intro,f"@review\t{term}\t1\t1\ttrue",q]
 
 
+def relations():
+    """Hold the action, label and object fixed and change only the relation."""
+    rows = (ROOT / "argument_relations.tsv").read_text().splitlines()
+    assert len(rows) == 12
+    seen = set()
+    for row in rows:
+        term, statement, a, b, original, substitute = row.split("\t")
+        assert term not in seen and original != substitute
+        seen.add(term)
+        assert statement.endswith(".") and term not in words(statement)
+        subject, actor, verb, article, patient, link, tail = statement[:-1].split(" ", 6)
+        assert (subject, actor, article, patient, link) == ("The", a, "the", b, original)
+        intro = f"A {term} means that {statement[0].lower()}{statement[1:]}"
+        for kind, request, target in [("agent", f"{verb} someone", a),
+                                      ("patient", f"was {verb}", b)]:
+            for prep in (original, substitute):
+                q = f"Who {request} {prep} {tail} in the {term} event?"
+                assert not {a,b}.intersection(words(q))
+                match = prep == original
+                yield term, kind if match else "control", target if match else None, {a,b}, [
+                    intro, f"@review\t{term}\t1\t1\ttrue", q]
+
+
 def main(binary,bank,engine,mode,*flags):
     assert mode in ("base","raw","weighted")
     env=dict(os.environ,CLANKER_EVENT_FORMS=str(ROOT/"event_forms.tsv"),
@@ -36,11 +59,12 @@ def main(binary,bank,engine,mode,*flags):
     env.pop("CLANKER_ARGUMENT_FORMS",None)
     if mode!="base":
         env["CLANKER_ARGUMENT_FORMS"]=str(ROOT/"argument_lessons.tsv")
+    contrast="--relations" in flags
     general="--general" in flags
     transfer="--transfer" in flags
     rotations="--modifiers" in flags
     flags=["--weight-argument"] if mode=="weighted" else []
-    rows=list(probes(transfer,general))
+    rows=list(relations() if contrast else probes(transfer,general))
     data="\n\n".join("\n".join(turns) for *_,turns in rows)
     before=snapshot(Path(bank))
     assert before
@@ -82,7 +106,7 @@ def main(binary,bank,engine,mode,*flags):
                             other_mentioned=bool(participants-{target}),
                             copied=said in turns)
         if arg or participants or present:
-            print(term,kind,source,n,arg,repr(said))
+            print(term,kind,source,n,arg,repr(said),turns[-1] if contrast else "")
     print(mode,"complete",sum(all(r) for r in passed.values()),"of",len(passed),
           "elapsed",round(time.monotonic()-start,2))
     for kind,c in totals.items():
